@@ -2643,7 +2643,7 @@
     "id": "pip-0166",
     "type": "pip",
     "category": "UUD NRI 1945 & Konstitusi",
-    "question": "Dalam ilmu hukum dikenal asas 'fiksi hukum' yang dinyatakan dalam adagium bahasa Latin 'presumptio iures de jure' dan 'ignorantia jurist non excusat'. Makna dari asas tersebut adalah...",
+    "question": "Dalam ilmu hukum dikenal asas 'fiksi hukum' yang dinyatakan dalam adagium bahasa Latin 'presumptio iures de jure' dan 'ignorantia juris non excusat'. Makna dari asas tersebut adalah...",
     "options": [
       "Peraturan hukum yang baru tidak boleh diberlakukan surut terhadap peristiwa masa lalu",
       "Seseorang dianggap tidak bersalah sampai ada putusan pengadilan yang berkekuatan hukum tetap",
@@ -2652,7 +2652,7 @@
       "Semua orang dianggap sudah tahu hukum dan ketidaktahuan akan hukum tidak bisa dijadikan alasan pemaaf untuk mengelak dari jeratan hukum"
     ],
     "correctIndex": 4,
-    "explanation": "Fiksi hukum (presumptio iures de jure / ignorantia jurist non excusat) berarti semua orang dianggap sudah tahu hukum yang berlaku dan ketidaktahuan hukum tidak bisa dimaafkan (hlm. 80).",
+    "explanation": "Fiksi hukum (presumptio iures de jure / ignorantia juris non excusat) berarti semua orang dianggap sudah tahu hukum yang berlaku dan ketidaktahuan hukum tidak bisa dimaafkan (hlm. 80).",
     "status": "active"
   },
   {
@@ -2677,7 +2677,7 @@
     "category": "UUD NRI 1945 & Konstitusi",
     "question": "Berdasarkan Undang-Undang Nomor 22 Tahun 2009 tentang Lalu Lintas dan Angkutan Jalan (UU LLAJ), setiap pengendara kendaraan bermotor yang TIDAK memiliki Surat Izin Mengemudi (SIM) dijerat dengan...",
     "options": [
-      "Pasal 108 ayat (2) dengan sanksi pidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00",
+      "Pasal 284 jo. Pasal 106 ayat (2) dengan sanksi pidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00",
       "Pasal 281 dengan sanksi pidana kurungan paling lama 4 bulan atau denda paling banyak Rp1.000.000,00",
       "Pasal 288 ayat (2) dengan sanksi pidana kurungan paling lama 1 bulan atau denda paling banyak Rp250.000,00",
       "Pasal 81 ayat (2) dengan sanksi pencabutan STNK seumur hidup",
@@ -2696,7 +2696,7 @@
       "Pasal 288 ayat (2) jo. Pasal 106 ayat (5) huruf b dengan pidana kurungan paling lama 1 bulan atau denda paling banyak Rp250.000,00",
       "Tidak dikenakan sanksi apa pun karena sudah terdaftar di sistem kepolisian",
       "Pasal 281 dengan pidana kurungan paling lama 4 bulan atau denda paling banyak Rp1.000.000,00",
-      "Pasal 108 ayat (2) dengan pidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00",
+      "Pasal 284 jo. Pasal 106 ayat (2) dengan pidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00",
       "Pasal 81 ayat (1) dengan sanksi denda Rp5.000.000,00"
     ],
     "correctIndex": 0,
@@ -2723,7 +2723,7 @@
     "id": "pip-0171",
     "type": "pip",
     "category": "UUD NRI 1945 & Konstitusi",
-    "question": "Berdasarkan Pasal 108 ayat (2) UU Nomor 22 Tahun 2009 tentang LLAJ, pengemudi kendaraan bermotor yang melintas di trotoar dan tidak mengutamakan keselamatan pejalan kaki atau pesepeda diancam dengan sanksi...",
+    "question": "Berdasarkan Pasal 284 jo. Pasal 106 ayat (2) UU Nomor 22 Tahun 2009 tentang LLAJ, pengemudi kendaraan bermotor yang melintas di trotoar dan tidak mengutamakan keselamatan pejalan kaki atau pesepeda diancam dengan sanksi...",
     "options": [
       "Pencabutan hak kepemilikan kendaraan bermotor secara permanen",
       "Pidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00",
@@ -2732,7 +2732,7 @@
       "Hanya teguran lisan tanpa denda administratif"
     ],
     "correctIndex": 1,
-    "explanation": "Menurut bacaan pada halaman 124 (Pasal 108 ayat 2 UU No. 22 Tahun 2009), pengemudi yang tidak mengutamakan keselamatan pejalan kaki atau pesepeda dipidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00.",
+    "explanation": "Berdasarkan Pasal 284 jo. Pasal 106 ayat (2) UU Nomor 22 Tahun 2009 tentang LLAJ, pengemudi yang tidak mengutamakan keselamatan pejalan kaki atau pesepeda dipidana kurungan paling lama 2 bulan atau denda paling banyak Rp500.000,00.",
     "status": "active"
   },
   {
@@ -3315,7 +3315,7 @@
     "id": "pip-0208",
     "type": "pip",
     "category": "UUD NRI 1945 & Konstitusi",
-    "question": "Jenis peraturan perundang-undangan yang proses penetapan/pengesahannya 'Disetujui bersama oleh DPR dan Presiden, lalu disahkan oleh Presiden dalam jangka waktu paling lama 7 hari sejak tanggal persetujuan bersama' adalah...",
+    "question": "Jenis peraturan perundang-undangan yang proses penetapan/pengesahannya \"Disetujui bersama oleh DPR dan Presiden, disampaikan pimpinan DPR paling lama 7 hari, lalu disahkan Presiden paling lama 30 hari sejak tanggal persetujuan bersama\" adalah...",
     "options": [
       "Peraturan Pemerintah Pengganti Undang-Undang (Perppu)",
       "Peraturan Pemerintah (PP)",
@@ -3324,7 +3324,7 @@
       "Undang-Undang (UU)"
     ],
     "correctIndex": 4,
-    "explanation": "Dalam Tabel 2.3 (hlm. 104–105), Undang-Undang (UU) ditetapkan/disahkan melalui mekanisme: Disetujui bersama oleh DPR dan Presiden, lalu disahkan oleh Presiden dalam jangka waktu paling lama 7 hari sejak tanggal persetujuan bersama.",
+    "explanation": "Sesuai Pasal 20 ayat (5) UUD NRI Tahun 1945 dan UU No. 12 Tahun 2011 (Pasal 72–73), Undang-Undang (UU) disetujui bersama DPR dan Presiden, disampaikan pimpinan DPR paling lama 7 hari, dan disahkan Presiden paling lama 30 hari sejak tanggal persetujuan bersama.",
     "status": "active"
   },
   {
@@ -6211,7 +6211,7 @@
     "id": "pip-0389",
     "type": "pip",
     "category": "UUD NRI 1945 & Konstitusi",
-    "question": "Berdasarkan uraian –182, hak warga negara untuk menyampaikan pendapat di muka umum diatur secara khusus dalam...",
+    "question": "Hak warga negara untuk menyampaikan pendapat di muka umum diatur secara khusus dalam...",
     "options": [
       "Undang-Undang Nomor 32 Tahun 2009",
       "Undang-Undang Nomor 13 Tahun 2003",
@@ -6435,7 +6435,7 @@
     "id": "pip-0403",
     "type": "pip",
     "category": "UUD NRI 1945 & Konstitusi",
-    "question": "Undang-Undang yang secara khusus mengatur tentang Pertahanan Negara (hakikat, dasar, tujuan, fungsi, penyelenggaraan, dan pengelolaan sistem pertahanan negara)–194 adalah...",
+    "question": "Undang-Undang yang secara khusus mengatur tentang Pertahanan Negara (hakikat, dasar, tujuan, fungsi, penyelenggaraan, dan pengelolaan sistem pertahanan negara) adalah...",
     "options": [
       "Undang-Undang Nomor 12 Tahun 2006",
       "Undang-Undang Nomor 22 Tahun 2009",
@@ -6521,10 +6521,10 @@
       "Keluar pada 10 November 1955 dan masuk kembali pada 20 Mei 1967",
       "Keluar pada 5 Juli 1959 dan masuk kembali pada 11 Maret 1966",
       "Keluar pada 17 Agustus 1960 dan masuk kembali pada 1 Oktober 1965",
-      "Keluar pada 25 Januari 1965 dan masuk kembali pada 28 September 1966"
+      "Diumumkan keluar pada 7 Januari 1965 (surat resmi 20 Januari 1965) dan masuk kembali pada 28 September 1966"
     ],
     "correctIndex": 4,
-    "explanation": "Dalam Tabel 4.1 (hlm. 204), Indonesia menjadi anggota PBB ke-60 pada 28 September 1950, keluar pada 25 Januari 1965, dan masuk kembali pada 28 September 1966.",
+    "explanation": "Indonesia menjadi anggota PBB ke-60 pada 28 September 1950, mengumumkan keluar dari PBB pada 7 Januari 1965 (surat resmi 20 Januari 1965, efektif 1 Maret 1965), dan resmi masuk kembali pada 28 September 1966.",
     "status": "active"
   },
   {
@@ -8691,16 +8691,16 @@
     "id": "pip-0544",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Anggota Panitia Sembilan dan tokoh pergerakan Islam (PSII)' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Ketua PSII, anggota BPUPK nomor urut 1, dan anggota Panitia Sembilan\" adalah...",
     "options": [
-      "H. Agus Salim",
+      "Dr. Radjiman Wedyodiningrat",
       "Prof. Ir. R. Rooseno",
       "K.H. Masjkoer",
       "R. Abikoesno Tjokrosoejoso",
       "R.M. Margono Djojohadikoesoemo"
     ],
     "correctIndex": 3,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 1 adalah R. Abikoesno Tjokrosoejoso (Anggota Panitia Sembilan dan tokoh pergerakan Islam (PSII)).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 1 adalah R. Abikoesno Tjokrosoejoso (Ketua PSII dan anggota Panitia Sembilan).",
     "status": "active"
   },
   {
@@ -8899,16 +8899,16 @@
     "id": "pip-0557",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Anggota BPUPK yang berbicara pada sidang tanggal 31 Mei 1945' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 14 dan pembicara urutan ke-3 pada sidang tanggal 31 Mei 1945\" adalah...",
     "options": [
       "Ir. R.M.P. Soerachman Tjokroadisoerjo",
       "Mr. R. Hindromartono",
       "Prof. Dr. R. Asikin Widjajakoesoema",
-      "Prof. Mr. Dr. Soepomo",
-      "Mr. Mohammad Yamin"
+      "R.A.A. Wiranatakoesoema",
+      "A.M. Dasaad"
     ],
     "correctIndex": 1,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 14 adalah Mr. R. Hindromartono (Anggota BPUPK yang berbicara pada sidang tanggal 31 Mei 1945).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 14 adalah Mr. R. Hindromartono (pembicara urutan ke-3 pada sidang pertama BPUPK tanggal 31 Mei 1945).",
     "status": "active"
   },
   {
@@ -9027,7 +9027,7 @@
     "id": "pip-0565",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Tokoh ulama Muhammadiyah Jakarta yang menjadi anggota BPUPK' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Tokoh ulama dan mantan Ketua PB Muhammadiyah asal Surabaya (Empat Serangkai) yang menjadi anggota BPUPK\" adalah...",
     "options": [
       "K.H. M. Mansoer",
       "Prof. Mr. Dr. Soepomo",
@@ -9036,23 +9036,23 @@
       "K.H. A. Wachid Hasjim"
     ],
     "correctIndex": 0,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 22 adalah K.H. M. Mansoer (Tokoh ulama Muhammadiyah Jakarta yang menjadi anggota BPUPK).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 22 adalah K.H. M. Mansoer (K.H. Mas Mansur, tokoh ulama dan mantan Ketua PB Muhammadiyah asal Surabaya, anggota Empat Serangkai).",
     "status": "active"
   },
   {
     "id": "pip-0566",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Anggota BPUPK yang menyampaikan pandangan pada sidang 31 Mei 1945' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 23 yang menyampaikan pandangan sebagai pembicara urutan ke-7 pada sidang 31 Mei 1945\" adalah...",
     "options": [
-      "Prof. Mr. Dr. Soepomo",
+      "A.M. Dasaad",
       "R.A.A. Soemitro Kolopaking Poerbonegoro",
       "Moenandar",
       "Oei Tiang Tjoei",
       "A.K. Moezakir"
     ],
     "correctIndex": 2,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 23 adalah Moenandar (Anggota BPUPK yang menyampaikan pandangan pada sidang 31 Mei 1945).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 23 adalah Moenandar (pembicara urutan ke-7 pada sidang pertama BPUPK tanggal 31 Mei 1945).",
     "status": "active"
   },
   {
@@ -9203,64 +9203,64 @@
     "id": "pip-0576",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Tokoh pergerakan nasional dan ahli hukum anggota BPUPK' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 33, tokoh pergerakan nasional (Partindo), dan kelak menjadi Ketua DPR RI pertama\" adalah...",
     "options": [
       "K.H. M. Mansoer",
-      "Mr. Soewandi",
+      "R. Abdoel Kadir",
       "Dr. R. Boentaran Martoatmodjo",
-      "Mr. K.R.M.T. Wongsonegoro",
+      "B.P.H. Bintoro",
       "Mr. R.M. Sartono"
     ],
     "correctIndex": 4,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 33 adalah Mr. R.M. Sartono (Tokoh pergerakan nasional dan ahli hukum anggota BPUPK).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 33 adalah Mr. R.M. Sartono (tokoh pergerakan nasional/Partindo, ahli hukum anggota BPUPK, dan Ketua DPR RI pertama).",
     "status": "active"
   },
   {
     "id": "pip-0577",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Anggota BPUPK yang berbicara pada sidang hari kedua tanggal 30 Mei 1945' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 34 yang berbicara pada sidang hari kedua tanggal 30 Mei 1945\" adalah...",
     "options": [
       "R. Abikoesno Tjokrosoejoso",
-      "Drs. Mohammad Hatta",
+      "R.A.A. Wiranatakoesoema",
       "Mr. R. Samsoedin",
       "Mr. J. Latuharhary",
       "Ki Bagoes Hadikoesoemo"
     ],
     "correctIndex": 2,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 34 adalah Mr. R. Samsoedin (Anggota BPUPK yang berbicara pada sidang hari kedua tanggal 30 Mei 1945).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 34 adalah Mr. R. Samsoedin (pembicara pada sidang hari kedua BPUPK tanggal 30 Mei 1945).",
     "status": "active"
   },
   {
     "id": "pip-0578",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Ahli hukum anggota BPUPK yang turut diundang dalam pertemuan 22 Juni 1945' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 35 dan ahli hukum yang turut diundang dalam pertemuan 22 Juni 1945\" adalah...",
     "options": [
-      "Prof. Mr. Dr. Soepomo",
+      "K.H. Abdoel Halim",
       "Mr. R. Sastromoeljono",
       "P.F. Dahler",
       "Ir. R.M.P. Soerachman Tjokroadisoerjo",
       "Prof. Dr. P.A.H. Djajadiningrat"
     ],
     "correctIndex": 1,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 35 adalah Mr. R. Sastromoeljono (Ahli hukum anggota BPUPK yang turut diundang dalam pertemuan 22 Juni 1945).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 35 adalah Mr. R. Sastromoeljono (ahli hukum anggota BPUPK yang turut diundang dalam pertemuan 22 Juni 1945).",
     "status": "active"
   },
   {
     "id": "pip-0579",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Ahli hukum anggota BPUPK' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Anggota BPUPK nomor urut 36, ahli hukum, dan tokoh pergerakan Parindra\" adalah...",
     "options": [
       "A.K. Moezakir",
-      "Mr. Dr. R. Koesoema Atmadja",
+      "K.H. Abdoel Halim",
       "Mr. R.P. Singgih",
-      "Mr. A.A. Maramis",
-      "Mr. R.M. Sartono"
+      "R. Abdoel Kadir",
+      "B.P.H. Bintoro"
     ],
     "correctIndex": 2,
-    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 36 adalah Mr. R.P. Singgih (Ahli hukum anggota BPUPK).",
+    "explanation": "Dalam daftar Susunan Anggota BPUPK (hlm. 14), nomor urut 36 adalah Mr. R.P. Singgih (ahli hukum dan tokoh Parindra anggota BPUPK).",
     "status": "active"
   },
   {
@@ -9411,7 +9411,7 @@
     "id": "pip-0589",
     "type": "pip",
     "category": "Sejarah & Filosofi Pancasila",
-    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai 'Soesanto Tirtoprodjo, pembicara sidang 29 Mei 1945 yang mengemukakan semangat kebangsaan, hasrat persatuan, dan rasa kekeluargaan' adalah...",
+    "question": "Dalam sejarah keanggotaan BPUPK, tokoh yang dikenal sebagai \"Pembicara sidang 29 Mei 1945 yang mengemukakan semangat kebangsaan, hasrat persatuan, dan rasa kekeluargaan\" adalah...",
     "options": [
       "K.H. A. Wachid Hasjim",
       "M. Aris",
@@ -14627,7 +14627,7 @@
     "id": "pip-0915",
     "type": "pip",
     "category": "NKRI, Wasantara & Moderasi",
-    "question": "Dalam uraian sejarah kontribusi spirit gotong royong pada masa Proklamasi dan Revolusi Kemerdekaan di Yogyakarta, tokoh yang berperan sebagai 'Tokoh bangsa dari Aceh yang berkiprah dalam pemerintahan dan perjuangan mempertahankan kemerdekaan RI di Yogyakarta' adalah...",
+    "question": "Dalam uraian sejarah kontribusi spirit gotong royong pada masa Proklamasi dan Revolusi Kemerdekaan di Yogyakarta, pasangan tokoh bangsa asal Sumatra Barat dan Aceh yang berkiprah dalam pemerintahan dan perjuangan mempertahankan kemerdekaan RI adalah...",
     "options": [
       "M. Zaelani",
       "Mariawati Purwo",
@@ -14636,7 +14636,7 @@
       "Mr. Assaat dan Teuku M. Hassan"
     ],
     "correctIndex": 4,
-    "explanation": "Pada halaman 151–152 dijelaskan bahwa Mr. Assaat dan Teuku M. Hassan adalah Tokoh bangsa dari Aceh yang berkiprah dalam pemerintahan dan perjuangan mempertahankan kemerdekaan RI di Yogyakarta.",
+    "explanation": "Mr. Assaat (asal Sumatra Barat) dan Teuku M. Hassan (asal Aceh) adalah tokoh bangsa yang berkiprah dalam pemerintahan dan perjuangan mempertahankan kemerdekaan RI di Yogyakarta (hlm. 151–152).",
     "status": "active"
   },
   {
@@ -16326,13 +16326,13 @@
     "question": "Dalam sejarah pembentukan dasar negara dan konstitusi pada masa BPUPK, tokoh nasional K.H. M. Mansoer (Anggota BPUPK nomor urut 22) dikenal melalui peran dan kiprahnya sebagai...",
     "options": [
       "Tokoh pergerakan nasional dan ahli hukum anggota BPUPK",
-      "Tokoh ulama Muhammadiyah Jakarta yang menjadi anggota BPUPK",
+      "Tokoh ulama dan mantan Ketua PB Muhammadiyah asal Surabaya (Empat Serangkai) yang menjadi anggota BPUPK",
       "Tokoh asal Manado anggota BPUPK, anggota Panitia Delapan, dan anggota Panitia Sembilan",
       "Bapak Pendidikan Nasional, pencetus Tri Pusat Pendidikan, anggota BPUPK dan anggota tambahan PPKI",
       "Tokoh asal Maluku anggota BPUPK dan PPKI yang berbicara pada sidang 1 Juni 1945"
     ],
     "correctIndex": 1,
-    "explanation": "K.H. M. Mansoer (Anggota BPUPK nomor urut 22) memiliki peran historis sebagai: Tokoh ulama Muhammadiyah Jakarta yang menjadi anggota BPUPK (Bab 1 hlm. 14–23).",
+    "explanation": "K.H. M. Mansoer (K.H. Mas Mansur, Anggota BPUPK nomor urut 22) memiliki peran historis sebagai tokoh ulama dan mantan Ketua PB Muhammadiyah asal Surabaya serta anggota Empat Serangkai (Bab 1 hlm. 14–23).",
     "status": "active"
   },
   {
@@ -18691,7 +18691,7 @@
     "id": "tiu-0130",
     "type": "tiu",
     "category": "Silogisme",
-    "question": "Premis 1: Semua produk koperasi disusun berdasarkan asas kekeluargaan. Premis 2: Sebagian unit usaha di sekolah adalah koperasi siswa. Kesimpulan yang sah adalah...",
+    "question": "Premis 1: Semua koperasi disusun berdasarkan asas kekeluargaan. Premis 2: Sebagian unit usaha di sekolah adalah koperasi siswa. Kesimpulan yang sah adalah...",
     "options": [
       "Tidak ada unit usaha di sekolah yang berasaskan kekeluargaan",
       "Sebagian unit usaha di sekolah disusun berdasarkan asas kekeluargaan",
@@ -18723,7 +18723,7 @@
     "id": "tiu-0132",
     "type": "tiu",
     "category": "Silogisme",
-    "question": "Premis 1: Jika nilai PIP >= 70 dan nilai TIU >= 70, maka kandidat dinyatakan lulus ambang batas CAT. Premis 2: Kandidat A memperoleh nilai PIP = 84 dan nilai TIU = 68. Kesimpulan yang tepat adalah...",
+    "question": "Premis 1: Kandidat dinyatakan lulus ambang batas CAT jika dan hanya jika nilai PIP >= 70 dan nilai TIU >= 70. Premis 2: Kandidat A memperoleh nilai PIP = 84 dan nilai TIU = 68. Kesimpulan yang tepat adalah...",
     "options": [
       "Kandidat A dinyatakan lulus ambang batas CAT karena rata-rata nilainya 76",
       "Kandidat A dinyatakan lulus ambang batas CAT karena nilai PIP melampaui 80",
@@ -18835,7 +18835,7 @@
     "id": "tiu-0139",
     "type": "tiu",
     "category": "Penalaran Analitis",
-    "question": "Enam kelompok diskusi kelas X (Kelompok 1 s.d. 6) mempresentasikan proyek Observasi Gotong Royong secara berurutan: - Kelompok 4 tampil tepat setelah Kelompok 2. - Kelompok 1 tampil paling awal (urutan ke-1). - Kelompok 5 tampil sebelum Kelompok 2, tetapi setelah Kelompok 3. Kelompok manakah yang tampil pada urutan ke-5?",
+    "question": "Enam kelompok diskusi kelas X (Kelompok 1 s.d. 6) mempresentasikan proyek Observasi Gotong Royong secara berurutan: - Kelompok 4 tampil tepat setelah Kelompok 2. - Kelompok 1 tampil paling awal (urutan ke-1). - Kelompok 6 tampil paling akhir (urutan ke-6). - Kelompok 5 tampil sebelum Kelompok 2, tetapi setelah Kelompok 3. Kelompok manakah yang tampil pada urutan ke-5?",
     "options": [
       "Kelompok 6",
       "Kelompok 4",
@@ -18844,7 +18844,7 @@
       "Kelompok 2"
     ],
     "correctIndex": 1,
-    "explanation": "Urutan 1 = Kelompok 1. Karena 3 -> 5 -> 2 -> 4, maka urutan 2, 3, 4, 5 dapat ditempati 3, 5, 2, 4 (dan Kelompok 6 di akhir), atau jika 4 tepat setelah 2, urutan 1-3-5-2-4-6 menempatkan Kelompok 4 pada urutan ke-5.",
+    "explanation": "Urutan 1 = Kelompok 1 dan urutan 6 = Kelompok 6. Tersisa urutan 2, 3, 4, 5 untuk Kelompok 3, 5, 2, 4. Karena 3 -> 5 -> 2 dan 4 tepat setelah 2, urutan pasti adalah 1-3-5-2-4-6, sehingga urutan ke-5 adalah Kelompok 4.",
     "status": "active"
   },
   {
@@ -18979,7 +18979,7 @@
     "id": "tiu-0148",
     "type": "tiu",
     "category": "Penalaran Analitis",
-    "question": "Tiga tim debat Pancasila (Tim Merah, Tim Putih, Tim Garuda) berasal dari 3 sekolah berbeda (SMA 1, SMK 2, MA 3) dan meraih juara 1, 2, dan 3: - Tim Merah bukan berasal dari SMA 1 dan bukan juara 2. - Tim dari SMK 2 berhasil meraih juara 1. - Tim Putih berasal dari SMA 1. Tim manakah yang meraih juara 3 dan berasal dari sekolah mana?",
+    "question": "Tiga tim debat Pancasila (Tim Merah, Tim Putih, Tim Garuda) berasal dari 3 sekolah berbeda (SMA 1, SMK 2, MA 3) dan meraih juara 1, 2, dan 3: - Tim Merah bukan berasal dari SMA 1, bukan juara 1, dan bukan juara 2. - Tim dari SMK 2 berhasil meraih juara 1. - Tim Putih berasal dari SMA 1. Tim manakah yang meraih juara 3 dan berasal dari sekolah mana?",
     "options": [
       "Tim Putih dari SMA 1",
       "Tim Merah dari MA 3",
@@ -18988,7 +18988,7 @@
       "Tim Garuda dari SMK 2"
     ],
     "correctIndex": 1,
-    "explanation": "Tim Putih = SMA 1. Karena SMK 2 = Juara 1, dan Tim Merah bukan SMA 1 serta jika Tim Garuda = SMK 2 (Juara 1), maka Tim Merah = MA 3. Karena Tim Merah bukan juara 2 dan bukan juara 1, maka Tim Merah (MA 3) meraih Juara 3, sedangkan Tim Putih (SMA 1) Juara 2.",
+    "explanation": "Tim Putih = SMA 1. Karena SMK 2 = Juara 1 dan Tim Merah bukan juara 1 serta bukan juara 2, maka Tim Merah meraih Juara 3. Karena Tim Merah bukan SMA 1 dan bukan SMK 2 (Juara 1), maka Tim Merah berasal dari MA 3, sedangkan Tim Garuda dari SMK 2 (Juara 1) dan Tim Putih dari SMA 1 (Juara 2).",
     "status": "active"
   },
   {

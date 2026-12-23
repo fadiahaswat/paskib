@@ -29,6 +29,7 @@ export type AppDatabaseState = {
   ishiharaAllowlist?: any[]
   ishiharaResults?: any[]
   deletedCandidateIds?: string[]
+  deletedCatAttemptIds?: string[]
   catExitToken?: string
   catExitTokenUpdatedAt?: string
   updatedAt?: string

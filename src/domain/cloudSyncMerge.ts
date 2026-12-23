@@ -847,6 +847,7 @@ export function mergeDatabaseStates({
   storageAttempts = [],
   activeCatCandidates = [],
   deletedCandidateIds = new Set<string>(),
+  deletedCatAttemptIds = new Set<string>(),
   currentUserId = "",
 }: {
   localState: AppDatabaseState
@@ -855,6 +856,7 @@ export function mergeDatabaseStates({
   storageAttempts?: CatTryoutAttempt[]
   activeCatCandidates?: Candidate[]
   deletedCandidateIds?: Set<string>
+  deletedCatAttemptIds?: Set<string>
   currentUserId?: string
 }): {
   mergedState: AppDatabaseState
@@ -864,39 +866,79 @@ export function mergeDatabaseStates({
   const d = cloudState || {}
   let localHasNewerData = false
 
-  // 1. Merge CAT Attempts
-  const cloudAttempts = Array.isArray(d.catTryoutAttempts)
-    ? d.catTryoutAttempts.filter((a) => a && !LEGACY_DEMO_ATTEMPT_IDS.has(a.id))
-    : []
+  // 0. Merge Deleted Candidate IDs & Deleted CAT Attempt IDs FIRST so deletions cascade cleanly
+  const mergedDeletedIds = new Set<string>(deletedCandidateIds)
+  if (Array.isArray(localState.deletedCandidateIds)) {
+    for (const delId of localState.deletedCandidateIds) {
+      if (delId && typeof delId === "string") mergedDeletedIds.add(delId)
+    }
+  }
+  if (Array.isArray(d.deletedCandidateIds)) {
+    for (const delId of d.deletedCandidateIds) {
+      if (delId && typeof delId === "string") mergedDeletedIds.add(delId)
+    }
+  }
+
+  const mergedDeletedCatAttemptIds = new Set<string>(deletedCatAttemptIds)
+  if (Array.isArray(localState.deletedCatAttemptIds)) {
+    for (const delId of localState.deletedCatAttemptIds) {
+      if (delId && typeof delId === "string") mergedDeletedCatAttemptIds.add(delId)
+    }
+  }
+  if (Array.isArray(d.deletedCatAttemptIds)) {
+    for (const delId of d.deletedCatAttemptIds) {
+      if (delId && typeof delId === "string") mergedDeletedCatAttemptIds.add(delId)
+    }
+  }
+
+  const isAttemptDeleted = (a: CatTryoutAttempt | null | undefined) =>
+    !a ||
+    LEGACY_DEMO_ATTEMPT_IDS.has(a.id) ||
+    mergedDeletedCatAttemptIds.has(a.id) ||
+    (Boolean(a.candidateId) && mergedDeletedIds.has(a.candidateId))
+
+  // 1. Merge CAT Attempts (excluding tombstoned attempts and attempts of deleted candidates)
+  const rawCloudAttempts = Array.isArray(d.catTryoutAttempts) ? d.catTryoutAttempts : []
+  const cloudAttempts = rawCloudAttempts.filter((a) => !isAttemptDeleted(a))
   const mergedAttempts = mergeCatAttempts(
-    localState.catTryoutAttempts || [],
+    (localState.catTryoutAttempts || []).filter((a) => !isAttemptDeleted(a)),
     cloudAttempts,
-    storageAttempts,
-  )
-  if (mergedAttempts.length > cloudAttempts.length) {
+    (storageAttempts || []).filter((a) => !isAttemptDeleted(a)),
+  ).filter((a) => !isAttemptDeleted(a))
+  if (
+    mergedAttempts.length !== rawCloudAttempts.length ||
+    mergedAttempts.length > cloudAttempts.length
+  ) {
     localHasNewerData = true
   }
 
-  // 2. Merge Sessions
+  // 2. Merge Sessions (strip deleted candidates from participantIds)
   const localSessions: Session[] = localState.sessions || []
   const cloudSessions: Session[] = Array.isArray(d.sessions) ? d.sessions : []
   const sessionMap = new Map<string, Session>()
   for (const sess of cloudSessions) {
-    if (sess?.id) sessionMap.set(sess.id, sess)
+    if (sess?.id) {
+      sessionMap.set(sess.id, {
+        ...sess,
+        participantIds: (sess.participantIds || []).filter(
+          (pid) => !mergedDeletedIds.has(pid),
+        ),
+      })
+    }
   }
   for (const sess of localSessions) {
     if (!sess?.id) continue
+    const cleanLocalPids = (sess.participantIds || []).filter(
+      (pid) => !mergedDeletedIds.has(pid),
+    )
     if (!sessionMap.has(sess.id)) {
-      sessionMap.set(sess.id, sess)
+      sessionMap.set(sess.id, { ...sess, participantIds: cleanLocalPids })
       localHasNewerData = true
     } else {
       const cloudSess = sessionMap.get(sess.id)!
       const mergedParticipants = Array.from(
-        new Set([
-          ...(cloudSess.participantIds || []),
-          ...(sess.participantIds || []),
-        ]),
-      )
+        new Set([...(cloudSess.participantIds || []), ...cleanLocalPids]),
+      ).filter((pid) => !mergedDeletedIds.has(pid))
       sessionMap.set(sess.id, {
         ...cloudSess,
         ...sess,
@@ -906,13 +948,24 @@ export function mergeDatabaseStates({
   }
   const mergedSessions = Array.from(sessionMap.values())
 
-  // 3. Merge Records
+  // 3. Merge Records (exclude records belonging to deleted candidates)
+  const isDeletedRecordKey = (key: string) => {
+    const colonIdx = key.lastIndexOf(":")
+    if (colonIdx === -1) return false
+    const candId = key.slice(colonIdx + 1)
+    return mergedDeletedIds.has(candId)
+  }
   const localRecords: Record<string, SessionRecord> = localState.records || {}
   const cloudRecords: Record<string, SessionRecord> =
     d.records && typeof d.records === "object" ? d.records : {}
-  const mergedRecords: Record<string, SessionRecord> = { ...cloudRecords }
+  const mergedRecords: Record<string, SessionRecord> = {}
+  for (const [k, cloudRec] of Object.entries(cloudRecords)) {
+    if (cloudRec && !isDeletedRecordKey(k)) {
+      mergedRecords[k] = cloudRec
+    }
+  }
   for (const [k, localRec] of Object.entries(localRecords)) {
-    if (!localRec) continue
+    if (!localRec || isDeletedRecordKey(k)) continue
     const cloudRec = mergedRecords[k]
     if (!cloudRec) {
       mergedRecords[k] = localRec
@@ -992,9 +1045,11 @@ export function mergeDatabaseStates({
     ? d.ishiharaResults
     : []
   const ishResMap = new Map<string, IshiharaScreeningResult>()
-  for (const r of cloudIshResults) if (r?.id) ishResMap.set(r.id, r)
+  for (const r of cloudIshResults) {
+    if (r?.id && !mergedDeletedIds.has(r.participantId)) ishResMap.set(r.id, r)
+  }
   for (const r of localIshResults) {
-    if (r?.id && !ishResMap.has(r.id)) {
+    if (r?.id && !mergedDeletedIds.has(r.participantId) && !ishResMap.has(r.id)) {
       ishResMap.set(r.id, r)
       localHasNewerData = true
     }
@@ -1106,11 +1161,23 @@ export function mergeDatabaseStates({
     ? d.schedules
     : []
   const schedMap = new Map<string, SelectionSchedule>()
-  for (const sch of cloudSchedules) if (sch?.id) schedMap.set(sch.id, sch)
+  for (const sch of cloudSchedules) {
+    if (sch?.id) {
+      schedMap.set(sch.id, {
+        ...sch,
+        assignedCandidateIds: (sch.assignedCandidateIds || []).filter(
+          (cid) => !mergedDeletedIds.has(cid),
+        ),
+      })
+    }
+  }
   for (const sch of localSchedules) {
     if (!sch?.id) continue
+    const cleanAssigned = (sch.assignedCandidateIds || []).filter(
+      (cid) => !mergedDeletedIds.has(cid),
+    )
     if (!schedMap.has(sch.id)) {
-      schedMap.set(sch.id, sch)
+      schedMap.set(sch.id, { ...sch, assignedCandidateIds: cleanAssigned })
       localHasNewerData = true
     } else {
       const existing = schedMap.get(sch.id)!
@@ -1118,25 +1185,14 @@ export function mergeDatabaseStates({
         ...existing,
         ...sch,
         assignedCandidateIds: Array.from(
-          new Set([
-            ...(existing.assignedCandidateIds || []),
-            ...(sch.assignedCandidateIds || []),
-          ]),
-        ),
+          new Set([...(existing.assignedCandidateIds || []), ...cleanAssigned]),
+        ).filter((cid) => !mergedDeletedIds.has(cid)),
       })
     }
   }
   const mergedSchedules = Array.from(schedMap.values())
 
-  // 8. Merge Deleted Candidate IDs from local and cloud
-  const mergedDeletedIds = new Set<string>(deletedCandidateIds)
-  if (Array.isArray(d.deletedCandidateIds)) {
-    for (const delId of d.deletedCandidateIds) {
-      if (delId && typeof delId === "string") mergedDeletedIds.add(delId)
-    }
-  }
-
-  // 9. Merge Candidates + Orphan Recovery
+  // 8. Merge Candidates + Orphan Recovery (using mergedDeletedIds computed at step 0)
   const candidateMergeResult = mergeCandidatesList({
     localCandidates: localState.candidates || [],
     cloudCandidates: Array.isArray(d.candidates) ? d.candidates : [],
@@ -1192,6 +1248,7 @@ export function mergeDatabaseStates({
     ishiharaAllowlist: mergedAllowlist,
     ishiharaResults: mergedIshResults,
     deletedCandidateIds: Array.from(mergedDeletedIds),
+    deletedCatAttemptIds: Array.from(mergedDeletedCatAttemptIds),
     catExitToken: resolvedExitToken,
     catExitTokenUpdatedAt: resolvedExitTokenTime,
   }

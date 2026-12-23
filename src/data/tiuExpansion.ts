@@ -86,7 +86,7 @@ const analogies = [
   ["Kata", "Kalimat", "Nada", "Lagu", "Huruf", "Paragraf", "Suara"],
   ["Pohon", "Hutan", "Ikan", "Laut", "Daun", "Akar", "Sungai"],
   ["Kunci", "Pintu", "Kata sandi", "Akun", "Gembok", "Pagar", "Rumah"],
-  ["Fotografer", "Kamera", "Koki", "Wajan", "Pisau", "Makanan", "Restoran"],
+  ["Fotografer", "Kamera", "Koki", "Wajan", "Pelanggan", "Makanan", "Restoran"],
 ] as const
 
 const passages: ReadonlyArray<{

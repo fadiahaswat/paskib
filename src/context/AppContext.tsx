@@ -641,11 +641,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })
   const [catTryoutAttempts, setCatTryoutAttempts] = useState<CatTryoutAttempt[]>(() => {
     const deletedAttemptIds = loadDeletedCatAttemptIds()
+    const deletedCandIds = loadDeletedCandidateIds()
     return loadStorage<CatTryoutAttempt[]>("paska-cat-tryout-attempts", []).filter(
       (attempt) =>
         attempt &&
         !legacyDemoCatAttemptIds.has(attempt.id) &&
-        !deletedAttemptIds.has(attempt.id),
+        !deletedAttemptIds.has(attempt.id) &&
+        !(attempt.candidateId && deletedCandIds.has(attempt.candidateId)),
     )
   })
   const [stageChecklists, setStageChecklists] =
@@ -1318,6 +1320,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // 2. PENTING: Baca stateRef.current dan localStorage SETELAH await pullStateFromGoogleSheet selesai agar mutasi lokal yang terjadi selama request jaringan tidak hilang!
         const s = stateRef.current
         deletedCandidateIdsRef.current = loadDeletedCandidateIds()
+        deletedCatAttemptIdsRef.current = loadDeletedCatAttemptIds()
         const storageCandidates = loadStorage<Candidate[]>(
           "paska-clean-candidates",
           [],
@@ -1359,6 +1362,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ishiharaAllowlist: override?.ishiharaAllowlist ?? s.ishiharaAllowlist,
           ishiharaResults: override?.ishiharaResults ?? s.ishiharaResults,
           deletedCandidateIds: Array.from(deletedCandidateIdsRef.current),
+          deletedCatAttemptIds: Array.from(deletedCatAttemptIdsRef.current),
         }
 
         const { mergedState } = mergeDatabaseStates({
@@ -1368,6 +1372,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           storageAttempts,
           activeCatCandidates,
           deletedCandidateIds: deletedCandidateIdsRef.current,
+          deletedCatAttemptIds: deletedCatAttemptIdsRef.current,
           currentUserId: s.currentUserId,
         })
 
@@ -1376,6 +1381,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
             mergedState.deletedCandidateIds,
           )
           saveDeletedCandidateIds(deletedCandidateIdsRef.current)
+        }
+        if (Array.isArray(mergedState.deletedCatAttemptIds)) {
+          deletedCatAttemptIdsRef.current = new Set(
+            mergedState.deletedCatAttemptIds,
+          )
+          saveDeletedCatAttemptIds(deletedCatAttemptIdsRef.current)
         }
 
         // Sinkronkan kembali hasil merge ke memori, React state, dan localStorage
@@ -1558,8 +1569,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deletedCandidateIds: deletedCandidateIdsRef.current,
       })
 
+      const latestForCand = candId
+        ? updatedAttempts
+            .filter((item) => item.candidateId === candId)
+            .sort((a, b) => (b.finalizedAt || "").localeCompare(a.finalizedAt || ""))[0]
+        : undefined
+      const isLatestAttemptForCand = !latestForCand || latestForCand.id === attempt.id
+
+      const hasPipAttempt = typeof attempt.pipScore === "number" && !Number.isNaN(attempt.pipScore)
+      const hasTiuAttempt =
+        typeof attempt.tiuScoreScaled === "number" && !Number.isNaN(attempt.tiuScoreScaled)
+
       let updatedCandidates = baseCandidates
       if (
+        isLatestAttemptForCand &&
         candId &&
         candId !== "coach-self" &&
         updatedCandidates.some((c) => c.id === candId)
@@ -1569,12 +1592,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const stageStatuses: StageStatus[] = [
             ...(c.stageStatuses ?? Array<StageStatus>(8).fill("locked")),
           ]
-          const hasPipAttempt =
-            (attempt.pipAnswers && Object.keys(attempt.pipAnswers).length > 0) ||
-            (typeof attempt.pipScore === "number" && attempt.pipScore > 0)
-          const hasTiuAttempt =
-            (attempt.tiuAnswers && Object.keys(attempt.tiuAnswers).length > 0) ||
-            (typeof attempt.tiuScoreScaled === "number" && attempt.tiuScoreScaled > 0)
 
           if (hasPipAttempt && attempt.pipStatus) stageStatuses[1] = attempt.pipStatus
           if (hasTiuAttempt && attempt.tiuStatus) stageStatuses[2] = attempt.tiuStatus
@@ -1591,17 +1608,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setAllCandidates(updatedCandidates)
 
-      // Sinkronkan juga otomatis ke sesi evaluasi lapangan (SimulationCenter) jika ada sesi CAT terkait
+      // Sinkronkan juga otomatis ke sesi evaluasi lapangan (SimulationCenter) jika ada sesi CAT terkait (hanya untuk percobaan terbaru)
       let updatedRecords = { ...stateRef.current.records }
       let recordsModified = false
-      if (candId && candId !== "coach-self") {
-        const hasPipAttempt =
-          (attempt.pipAnswers && Object.keys(attempt.pipAnswers).length > 0) ||
-          (typeof attempt.pipScore === "number" && attempt.pipScore > 0)
-        const hasTiuAttempt =
-          (attempt.tiuAnswers && Object.keys(attempt.tiuAnswers).length > 0) ||
-          (typeof attempt.tiuScoreScaled === "number" && attempt.tiuScoreScaled > 0)
-
+      if (isLatestAttemptForCand && candId && candId !== "coach-self") {
         for (const sess of stateRef.current.sessions) {
           if (["cat", "pip", "tiu"].includes(sess.type) && sess.participantIds.includes(candId)) {
             // Jangan override sesi jika sesi spesifik tidak dikerjakan dalam attempt ini
@@ -1735,24 +1745,83 @@ export function AppProvider({ children }: { children: ReactNode }) {
           updatedAtIso: nowIso,
         }
       })
+      const nextRecords: Record<string, SessionRecord> = {}
+      let recordsChanged = false
+      for (const [k, rec] of Object.entries(stateRef.current.records)) {
+        if (rec?.metrics?.tryoutAttemptId === attemptId) {
+          recordsChanged = true
+          if (latestRemaining) {
+            const sessId = k.slice(0, k.lastIndexOf(":"))
+            const sess = stateRef.current.sessions.find((s) => s.id === sessId)
+            const scoreVal =
+              sess?.type === "pip"
+                ? latestRemaining.pipScore
+                : sess?.type === "tiu"
+                  ? latestRemaining.tiuScoreScaled
+                  : (latestRemaining.combinedScore ??
+                    Math.round(
+                      ((latestRemaining.pipScore ?? 0) +
+                        (latestRemaining.tiuScoreScaled ?? 0)) /
+                        2,
+                    ))
+            const isPassed =
+              sess?.type === "pip"
+                ? latestRemaining.pipStatus === "passed"
+                : sess?.type === "tiu"
+                  ? latestRemaining.tiuStatus === "passed"
+                  : latestRemaining.pipStatus === "passed" &&
+                    latestRemaining.tiuStatus === "passed"
+            nextRecords[k] = {
+              ...rec,
+              result: isPassed ? "passed" : "review",
+              metrics: {
+                ...rec.metrics,
+                score: String(scoreVal),
+                pipScore: String(latestRemaining.pipScore ?? ""),
+                tiuScore: String(latestRemaining.tiuScoreScaled ?? ""),
+                tryoutAttemptId: latestRemaining.id,
+              },
+              savedAt: latestRemaining.finalizedAt || nowIso,
+            }
+          }
+          // If no latestRemaining, omit this record so deleted score doesn't linger
+        } else {
+          nextRecords[k] = rec
+        }
+      }
+
       stateRef.current = {
         ...stateRef.current,
         catTryoutAttempts: nextAttempts,
         allCandidates: nextCandidates,
+        ...(recordsChanged ? { records: nextRecords } : {}),
       }
       safeSetStorage("paska-cat-tryout-attempts", nextAttempts)
       safeSetStorage("paska-clean-candidates", nextCandidates)
+      if (recordsChanged) {
+        safeSetStorage("paska-clean-records", nextRecords)
+        setRecords(nextRecords)
+      }
       setCatTryoutAttempts(nextAttempts)
       setAllCandidates(nextCandidates)
+      broadcastStateSync("deleteCatTryoutAttempt")
       logAudit(
         "Hapus Hasil CAT",
         existing.candidateName,
         `Menghapus percobaan ${existing.attemptNumber} (${existing.packageName}) pada ${existing.finalizedAt}`,
       )
-      saveToCloud({ catTryoutAttempts: nextAttempts, candidates: nextCandidates })
+      void saveToCloud(
+        {
+          catTryoutAttempts: nextAttempts,
+          candidates: nextCandidates,
+          ...(recordsChanged ? { records: nextRecords } : {}),
+          deletedCatAttemptIds: Array.from(deletedCatAttemptIdsRef.current),
+        },
+        true,
+      )
       showToast("Riwayat CAT dihapus dan nilai terakhir diperbarui.", "warning")
     },
-    [currentUser.role, logAudit, saveToCloud, showToast],
+    [broadcastStateSync, currentUser.role, logAudit, saveToCloud, showToast],
   )
 
   // Cycle actions
@@ -2238,27 +2307,130 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const currentList = stateRef.current.allCandidates
       const target = currentList.find((c) => c.id === id)
       const nextCandidates = currentList.filter((item) => item.id !== id)
-      stateRef.current = { ...stateRef.current, allCandidates: nextCandidates }
+
+      // Cascade delete CAT tryout attempts belonging to this candidate & record tombstones
+      const targetNormName = target?.name.trim().toLocaleLowerCase() || ""
+      const otherSharesName =
+        Boolean(targetNormName) &&
+        nextCandidates.some(
+          (c) => c.name.trim().toLocaleLowerCase() === targetNormName,
+        )
+      const remainingCandidateIds = new Set(nextCandidates.map((c) => c.id))
+      const removedAttemptIds: string[] = []
+      const nextAttempts = stateRef.current.catTryoutAttempts.filter((att) => {
+        const matchesId = att.candidateId === id
+        const matchesLegacyName =
+          !matchesId &&
+          Boolean(targetNormName) &&
+          !otherSharesName &&
+          !remainingCandidateIds.has(att.candidateId) &&
+          att.candidateId !== "coach-self" &&
+          att.candidateName.trim().toLocaleLowerCase() === targetNormName
+        if (matchesId || matchesLegacyName) {
+          if (att.id) removedAttemptIds.push(att.id)
+          return false
+        }
+        return true
+      })
+      if (removedAttemptIds.length > 0) {
+        for (const attId of removedAttemptIds) {
+          deletedCatAttemptIdsRef.current.add(attId)
+        }
+        saveDeletedCatAttemptIds(deletedCatAttemptIdsRef.current)
+      }
+
+      // Cascade delete Ishihara results, session records, session participants, and schedule assignments
+      const nextIshiharaResults = stateRef.current.ishiharaResults.filter(
+        (res) => res.participantId !== id,
+      )
+      const nextRecords: Record<string, SessionRecord> = {}
+      for (const [k, rec] of Object.entries(stateRef.current.records)) {
+        if (!k.endsWith(`:${id}`)) {
+          nextRecords[k] = rec
+        }
+      }
+      const nextSessions = stateRef.current.sessions.map((sess) =>
+        sess.participantIds.includes(id)
+          ? {
+              ...sess,
+              participantIds: sess.participantIds.filter((pid) => pid !== id),
+            }
+          : sess,
+      )
+      const nextSchedules = stateRef.current.schedules.map((sch) =>
+        sch.assignedCandidateIds?.includes(id)
+          ? {
+              ...sch,
+              assignedCandidateIds: sch.assignedCandidateIds.filter(
+                (cid) => cid !== id,
+              ),
+            }
+          : sch,
+      )
+
+      stateRef.current = {
+        ...stateRef.current,
+        allCandidates: nextCandidates,
+        catTryoutAttempts: nextAttempts,
+        ishiharaResults: nextIshiharaResults,
+        records: nextRecords,
+        sessions: nextSessions,
+        schedules: nextSchedules,
+      }
       setAllCandidates(nextCandidates)
+      setCatTryoutAttempts(nextAttempts)
+      setIshiharaResults(nextIshiharaResults)
+      setRecords(nextRecords)
+      setSessions(nextSessions)
+      setSchedules(nextSchedules)
+
       try {
         localStorage.setItem(
           "paska-clean-candidates",
           JSON.stringify(nextCandidates),
         )
+        localStorage.setItem(
+          "paska-cat-tryout-attempts",
+          JSON.stringify(nextAttempts),
+        )
+        localStorage.setItem(
+          "paska-clean-ishihara-results",
+          JSON.stringify(nextIshiharaResults),
+        )
+        localStorage.setItem("paska-clean-records", JSON.stringify(nextRecords))
+        localStorage.setItem("paska-clean-sessions", JSON.stringify(nextSessions))
+        localStorage.setItem(
+          "paska-clean-schedules",
+          JSON.stringify(nextSchedules),
+        )
+        localStorage.removeItem(`paska-cat-active-session-${id}`)
+        localStorage.removeItem(`paska-anamnesis-${id}`)
+        localStorage.removeItem(`paska-anamnesis-history-${id}`)
       } catch {}
       broadcastStateSync("deleteCandidate")
       if (target) {
         logAudit(
           "DELETE_CANDIDATE",
           `${target.name} (${target.number})`,
-          "Menghapus data kandidat dari periode aktif",
+          `Menghapus data kandidat beserta ${removedAttemptIds.length} riwayat CAT terkait`,
         )
-        showToast(`Kandidat ${target.name} telah dihapus.`, "warning")
+        showToast(
+          removedAttemptIds.length > 0
+            ? `Kandidat ${target.name} dan ${removedAttemptIds.length} riwayat CAT-nya telah dihapus.`
+            : `Kandidat ${target.name} telah dihapus.`,
+          "warning",
+        )
       }
       void saveToCloud(
         {
           candidates: nextCandidates,
+          catTryoutAttempts: nextAttempts,
+          ishiharaResults: nextIshiharaResults,
+          records: nextRecords,
+          sessions: nextSessions,
+          schedules: nextSchedules,
           deletedCandidateIds: Array.from(deletedCandidateIdsRef.current),
+          deletedCatAttemptIds: Array.from(deletedCatAttemptIdsRef.current),
         },
         true,
       )
@@ -3984,6 +4156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // agar kandidat baru yang didaftarkan saat request jaringan sedang berjalan TIDAK PERNAH tertimpa!
         const s = stateRef.current
         deletedCandidateIdsRef.current = loadDeletedCandidateIds()
+        deletedCatAttemptIdsRef.current = loadDeletedCatAttemptIds()
         const storageCandidates = loadStorage<Candidate[]>(
           "paska-clean-candidates",
           [],
@@ -4015,6 +4188,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ishiharaAllowlist: s.ishiharaAllowlist,
             ishiharaResults: s.ishiharaResults,
             deletedCandidateIds: Array.from(deletedCandidateIdsRef.current),
+            deletedCatAttemptIds: Array.from(deletedCatAttemptIdsRef.current),
           }
 
           const { mergedState, localHasNewerData } = mergeDatabaseStates({
@@ -4024,6 +4198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             storageAttempts,
             activeCatCandidates,
             deletedCandidateIds: deletedCandidateIdsRef.current,
+            deletedCatAttemptIds: deletedCatAttemptIdsRef.current,
             currentUserId: s.currentUserId,
           })
 
@@ -4032,6 +4207,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
               mergedState.deletedCandidateIds,
             )
             saveDeletedCandidateIds(deletedCandidateIdsRef.current)
+          }
+          if (Array.isArray(mergedState.deletedCatAttemptIds)) {
+            deletedCatAttemptIdsRef.current = new Set(
+              mergedState.deletedCatAttemptIds,
+            )
+            saveDeletedCatAttemptIds(deletedCatAttemptIdsRef.current)
           }
 
           const mergedQuestions = mergeWithStandardQuestions(

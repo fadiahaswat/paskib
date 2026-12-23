@@ -137,6 +137,8 @@ export default function CatBankView() {
   const {
     questions,
     candidates,
+    allCandidates,
+    users,
     sessions,
     records,
     currentUser,
@@ -420,9 +422,10 @@ export default function CatBankView() {
     sessionPhase === "pip-anamnesis" ||
     sessionPhase === "pip-final" ||
     sessionPhase === "tiu" ||
-    sessionPhase === "tiu-ishihara"
+    sessionPhase === "tiu-ishihara" ||
+    sessionPhase === "completed"
 
-  // Kandidat selalu terkunci penuh dalam Kiosk dari awal PIP hingga selesai Tes Buta Warna
+  // Kandidat selalu terkunci penuh dalam Kiosk dari awal PIP hingga keluar via Token Admin
   const isKioskLocked =
     isKioskSessionActive &&
     (Boolean(packageConfig.examBrowserLock) || currentUser.role === "candidate")
@@ -701,24 +704,32 @@ export default function CatBankView() {
         if (sessionData.currentAttemptId)
           currentAttemptIdRef.current = sessionData.currentAttemptId
 
-        // Elapsed time calculation if restoring during active timer
+        // Elapsed time calculation if restoring during active timer (only if timer was running, not violation-locked)
         if (
           sessionData.sessionPhase === "pip" ||
           sessionData.sessionPhase === "tiu"
         ) {
-          const elapsedSec = Math.floor(
-            (Date.now() - (sessionData.updatedAt || Date.now())) / 1000,
-          )
+          const violationsCount =
+            typeof sessionData.violationCount === "number"
+              ? sessionData.violationCount
+              : 0
+          const wasPaused =
+            sessionData.isTimerRunning === false ||
+            violationsCount >= maxAllowedViolations
+          const elapsedSec = wasPaused
+            ? 0
+            : Math.max(
+                0,
+                Math.floor(
+                  (Date.now() - (sessionData.updatedAt || Date.now())) / 1000,
+                ),
+              )
           const remSec = Math.max(
             0,
             (sessionData.secondsLeft || 0) - elapsedSec,
           )
           setSecondsLeft(remSec)
-          const violationsCount =
-            typeof sessionData.violationCount === "number"
-              ? sessionData.violationCount
-              : 0
-          setIsTimerRunning(violationsCount < maxAllowedViolations)
+          setIsTimerRunning(!wasPaused && remSec > 0)
         } else {
           setIsTimerRunning(false)
         }
@@ -859,16 +870,21 @@ export default function CatBankView() {
         }
         if (mode === "unlock-continue") {
           isSubmittingViolationsRef.current = false
+          violationCountRef.current = 0
+          lastViolationTimeRef.current = Date.now()
           setViolationCount(0)
           setShowViolationModal(false)
           setShowExitTokenModal(false)
           setExitTokenInput("")
           setExitTokenError("")
-          if (
-            (sessionPhase === "pip" || sessionPhase === "tiu") &&
-            secondsLeft > 0
-          ) {
-            setIsTimerRunning(true)
+          if (sessionPhase === "pip" || sessionPhase === "tiu") {
+            if (secondsLeft > 0) {
+              setIsTimerRunning(true)
+            } else if (sessionPhase === "pip") {
+              finalizePipSession()
+            } else {
+              finalizeTiuSession()
+            }
           }
           enterFullscreen()
           logAudit(
@@ -886,7 +902,9 @@ export default function CatBankView() {
           executeAuthorizedKioskExit(
             isCompletedExit
               ? "Peserta telah melihat seluruh nilai & pembahasan, lalu keluar dari Kiosk menggunakan Token Admin"
-              : `Sesi ${sessionPhase.toUpperCase()} dihentikan menggunakan Token Admin`,
+              : exitTokenPurpose === "discard-pending"
+                ? "Sesi CAT tertunda dibersihkan oleh Pengawas menggunakan Token Admin"
+                : `Sesi ${sessionPhase.toUpperCase()} dihentikan menggunakan Token Admin`,
             isCompletedExit,
           )
         }
@@ -952,24 +970,24 @@ export default function CatBankView() {
         return
       }
 
-      // Untuk kandidat & fase terikat Kiosk (termasuk layar hasil/pembahasan): otomatis pulihkan ke Kiosk!
+      // Hanya kandidat yang otomatis dipulihkan ke Kiosk; pelatih/admin cukup melihat banner pemulihan agar tidak terjebak loop
       if (sessionPhase === "idle") {
-        if (
-          currentUser.role === "candidate" ||
-          saved.sessionPhase === "pip-anamnesis" ||
-          saved.sessionPhase === "pip-final" ||
-          saved.sessionPhase === "tiu-ishihara" ||
-          saved.sessionPhase === "completed"
-        ) {
+        if (currentUser.role === "candidate") {
           restoreActiveSession(saved)
         } else {
           setHasPendingSession(true)
           setPendingSessionSummary(
             saved.sessionPhase === "pip"
               ? "Sesi 1 (PIP) sedang berlangsung"
-              : saved.sessionPhase === "tiu"
-                ? "Sesi 2 (TIU) sedang berlangsung"
-                : "Sesi menunggu kelanjutan TIU",
+              : saved.sessionPhase === "pip-anamnesis"
+                ? "Menunggu Survey 21 Anamnesa"
+                : saved.sessionPhase === "pip-final"
+                  ? "Menunggu kelanjutan Sesi 2 (TIU)"
+                  : saved.sessionPhase === "tiu"
+                    ? "Sesi 2 (TIU) sedang berlangsung"
+                    : saved.sessionPhase === "tiu-ishihara"
+                      ? "Menunggu Tes Buta Warna"
+                      : "Hasil & pembahasan CAT tersimpan",
           )
         }
       }
@@ -1152,14 +1170,28 @@ export default function CatBankView() {
     : null
 
   // --------------------------------------------------------------------------
-  // TIMER TICK ENGINE
+  // TIMER TICK ENGINE (Wall-clock resilient against background tab sleep)
   // --------------------------------------------------------------------------
   useEffect(() => {
     if (!isTimerRunning) return
-    const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1))
-    }, 1000)
-    return () => window.clearInterval(interval)
+    let lastTickAt = Date.now()
+    const syncElapsed = () => {
+      const now = Date.now()
+      const elapsed = Math.floor((now - lastTickAt) / 1000)
+      if (elapsed >= 1) {
+        lastTickAt += elapsed * 1000
+        setSecondsLeft((prev) => (prev <= elapsed ? 0 : prev - elapsed))
+      }
+    }
+    const interval = window.setInterval(syncElapsed, 1000)
+    const onWake = () => {
+      if (!document.hidden) syncElapsed()
+    }
+    document.addEventListener("visibilitychange", onWake)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener("visibilitychange", onWake)
+    }
   }, [isTimerRunning])
 
   // Auto submit when time expires (runs cleanly outside setState updater)
@@ -1521,6 +1553,12 @@ export default function CatBankView() {
 
   const handleAnswerGateIshihara = useCallback(
     (answerNum: number | null) => {
+      if (
+        gateIshiharaFinished ||
+        gateIshiharaIndex >= OFFICIAL_ISHIHARA_PLATES.length
+      ) {
+        return
+      }
       const currentPlate =
         OFFICIAL_ISHIHARA_PLATES[
           gateIshiharaIndex % OFFICIAL_ISHIHARA_PLATES.length
@@ -1548,7 +1586,7 @@ export default function CatBankView() {
         gateIshiharaPlateStartRef.current = Date.now()
       }
     },
-    [gateIshiharaIndex],
+    [gateIshiharaFinished, gateIshiharaIndex],
   )
 
   // Gambar piringan Ishihara setiap kali piringan aktif berubah atau layar penuh berubah
@@ -1618,7 +1656,15 @@ export default function CatBankView() {
   // --------------------------------------------------------------------------
   // SIMPAN HASIL TES BUTA WARNA -> BUKA KIOSK & TAMPILKAN NILAI TIU + AKHIR
   // --------------------------------------------------------------------------
+  const isFinalizingAttemptRef = useRef(false)
+  useEffect(() => {
+    if (sessionPhase !== "tiu-ishihara") {
+      isFinalizingAttemptRef.current = false
+    }
+  }, [sessionPhase])
+
   function handleSaveTiuIshiharaAndShowScore() {
+    if (isFinalizingAttemptRef.current) return
     if (!gateIshiharaFinished || !gateIshiharaStats) {
       showToast(
         "Selesaikan seluruh 25 piringan Tes Buta Warna terlebih dahulu.",
@@ -1626,17 +1672,26 @@ export default function CatBankView() {
       )
       return
     }
+    isFinalizingAttemptRef.current = true
 
     const isCoachTest =
       isCoachSelfTest || selectedCandidate?.id === "coach-self"
     if (!isCoachTest && activeCatSchedule) {
-      setSessions((prev) =>
-        prev.map((session) =>
-          session.id === activeCatSchedule.id
-            ? { ...session, status: "completed" }
-            : session,
-        ),
-      )
+      const currentCandId = selectedCandidate?.id
+      const finishedIds = new Set(attempts.map((a) => a.candidateId))
+      if (currentCandId) finishedIds.add(currentCandId)
+      const allParticipantsDone =
+        (activeCatSchedule.participantIds?.length || 0) <= 1 ||
+        activeCatSchedule.participantIds.every((pid) => finishedIds.has(pid))
+      if (allParticipantsDone) {
+        setSessions((prev) =>
+          prev.map((session) =>
+            session.id === activeCatSchedule.id
+              ? { ...session, status: "completed" }
+              : session,
+          ),
+        )
+      }
     }
 
     const pipCorrect = pipExamQuestions.filter(
@@ -1810,6 +1865,7 @@ export default function CatBankView() {
   const recordViolation = useCallback(
     (reason: string) => {
       if (!isKioskLocked) return
+      if (sessionPhase === "completed") return
       if (showExitTokenModal) return
       if (isSubmittingViolationsRef.current) return
 
@@ -1888,9 +1944,16 @@ export default function CatBankView() {
       }
     }
 
-    // 3. Focus blur (Alt+Tab or switching mobile app)
+    // 3. Focus blur (Alt+Tab or switching mobile app) — confirmed after 350ms to prevent mobile/OS false positives
+    let blurCheckTimer: number | null = null
     const handleWindowBlur = () => {
-      recordViolation("Fokus layar terputus (beralih aplikasi / jendela)")
+      if (blurCheckTimer !== null) window.clearTimeout(blurCheckTimer)
+      blurCheckTimer = window.setTimeout(() => {
+        blurCheckTimer = null
+        if (!document.hasFocus() && !document.hidden) {
+          recordViolation("Fokus layar terputus (beralih aplikasi / jendela)")
+        }
+      }, 350)
     }
 
     // 4. Disable context menu (Right-click / Long-press menu)
@@ -1966,12 +2029,6 @@ export default function CatBankView() {
       }
     }
 
-    // 7. Warn before leaving or closing tab
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ""
-    }
-
     document.addEventListener("fullscreenchange", handleFullscreenChange)
     document.addEventListener("webkitfullscreenchange", handleFullscreenChange)
     document.addEventListener("visibilitychange", handleVisibilityChange)
@@ -1982,9 +2039,9 @@ export default function CatBankView() {
     window.addEventListener("paste", handleClipboard)
     window.addEventListener("dragstart", handleDragStart)
     window.addEventListener("keydown", handleKeyDown)
-    window.addEventListener("beforeunload", handleBeforeUnload)
 
     return () => {
+      if (blurCheckTimer !== null) window.clearTimeout(blurCheckTimer)
       document.removeEventListener("fullscreenchange", handleFullscreenChange)
       document.removeEventListener("webkitfullscreenchange", handleFullscreenChange)
       document.removeEventListener("visibilitychange", handleVisibilityChange)
@@ -1995,7 +2052,6 @@ export default function CatBankView() {
       window.removeEventListener("paste", handleClipboard)
       window.removeEventListener("dragstart", handleDragStart)
       window.removeEventListener("keydown", handleKeyDown)
-      window.removeEventListener("beforeunload", handleBeforeUnload)
     }
   }, [isKioskLocked, showExitTokenModal, recordViolation, showToast])
   const currentPipResults = useMemo(() => {
@@ -3854,7 +3910,13 @@ export default function CatBankView() {
                         {!isKioskLocked && (
                           <Button
                             variant="secondary"
-                            onClick={() => setSessionPhase("idle")}
+                            onClick={() => {
+                              try {
+                                localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY)
+                              } catch {}
+                              setHasPendingSession(false)
+                              setSessionPhase("idle")
+                            }}
                             className="bg-white/10 text-white hover:bg-white/20 !text-xs !py-2.5 cursor-pointer"
                           >
                             Kembali ke Menu Pelatih
@@ -5267,12 +5329,18 @@ export default function CatBankView() {
               <tbody className="divide-y divide-slate-100">
                 {recapCandidates.map((cand) => {
                   const latestAttempt = latestAttemptByCandidate.get(cand.id)
-                  const hasPip = latestAttempt && ((latestAttempt.pipAnswers && Object.keys(latestAttempt.pipAnswers).length > 0) || (typeof latestAttempt.pipScore === "number" && latestAttempt.pipScore > 0))
-                  const hasTiu = latestAttempt && ((latestAttempt.tiuAnswers && Object.keys(latestAttempt.tiuAnswers).length > 0) || (typeof latestAttempt.tiuScoreScaled === "number" && latestAttempt.tiuScoreScaled > 0))
+                  const hasPip =
+                    Boolean(latestAttempt) &&
+                    typeof latestAttempt?.pipScore === "number"
+                  const hasTiu =
+                    Boolean(latestAttempt) &&
+                    typeof latestAttempt?.tiuScoreScaled === "number"
                   const pipScore = (hasPip ? latestAttempt?.pipScore : undefined) ?? cand.pip
                   const tiuScore = (hasTiu ? latestAttempt?.tiuScoreScaled : undefined) ?? cand.tiu
-                  const pipPass = pipScore !== null && pipScore >= 70
-                  const tiuPass = tiuScore !== null && tiuScore >= 70
+                  const pipPass =
+                    pipScore !== null && pipScore >= packageConfig.pipPassingGrade
+                  const tiuPass =
+                    tiuScore !== null && tiuScore >= packageConfig.tiuPassingGrade
                   const combined =
                     pipScore !== null && tiuScore !== null
                       ? Math.round((pipScore + tiuScore) / 2)
@@ -5479,131 +5547,151 @@ export default function CatBankView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {attempts
-                  .filter(
-                    (attempt) =>
-                      currentUser.role !== "candidate" ||
-                      attempt.candidateId === currentUser.candidateId,
+                {(() => {
+                  const activeCandidateIds = new Set(allCandidates.map((c) => c.id))
+                  const activeCandidateNames = new Set(
+                    allCandidates.map((c) => c.name.trim().toLocaleLowerCase()),
                   )
-                  .slice()
-                  .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt))
-                  .map((attempt) => {
-                    const candidate =
-                      candidates.find(
-                        (item) => item.id === attempt.candidateId,
-                      ) ??
-                      candidates.find(
-                        (item) =>
-                          item.name.trim().toLocaleLowerCase() ===
-                          attempt.candidateName.trim().toLocaleLowerCase(),
-                      )
+                  const staffUserIds = new Set(
+                    users.filter((u) => u.role !== "candidate").map((u) => u.id),
+                  )
+                  const filteredHistoryAttempts = attempts.filter((attempt) => {
+                    if (currentUser.role === "candidate") {
+                      return attempt.candidateId === currentUser.candidateId
+                    }
+                    const isCoachSim =
+                      attempt.candidateId === "coach-self" ||
+                      staffUserIds.has(attempt.candidateId) ||
+                      attempt.candidateName.includes("(Simulasi")
+                    if (isCoachSim) return true
                     return (
-                      <tr key={attempt.id} className="hover:bg-slate-50/70">
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <CandidateAvatar
-                              name={candidate?.name ?? attempt.candidateName}
-                              avatar={candidate?.avatar}
-                              photoUrl={candidate?.photoUrl}
-                              className="size-8 shrink-0 text-xs"
-                            />
-                            <div>
-                              <p className="font-bold text-slate-900">
-                                {candidate?.name ?? attempt.candidateName}
-                              </p>
-                              <p className="text-2xs text-slate-400">
-                                {candidate?.number ?? attempt.candidateGroup}
-                              </p>
-                            </div>
-                          </div>
+                      activeCandidateIds.has(attempt.candidateId) ||
+                      activeCandidateNames.has(
+                        attempt.candidateName.trim().toLocaleLowerCase(),
+                      )
+                    )
+                  })
+
+                  if (filteredHistoryAttempts.length === 0) {
+                    return (
+                      <tr>
+                        <td
+                          colSpan={currentUser.role === "candidate" ? 7 : 8}
+                          className="py-12 text-center text-sm text-slate-500"
+                        >
+                          Belum ada riwayat CAT yang tersimpan.
                         </td>
-                        <td className="px-4 py-3.5 text-slate-600">
-                          {attempt.packageName}
-                        </td>
-                        <td className="px-4 py-3.5 font-semibold">
-                          #{attempt.attemptNumber}
-                        </td>
-                        <td className="px-4 py-3.5 font-bold tabular-nums">
-                          {attempt.pipScore.toFixed(0)}
-                        </td>
-                        <td className="px-4 py-3.5 font-bold tabular-nums">
-                          {attempt.tiuScoreScaled.toFixed(0)}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <Badge
-                            tone={
-                              attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
-                                ? "success"
-                                : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
-                                  ? "danger"
-                                  : "warning"
-                            }
-                            className="font-bold whitespace-nowrap"
-                          >
-                            {attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
-                              ? "Lolos Tahap 2 & 3"
-                              : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
-                                ? "Remedial Tahap 2 & 3"
-                                : attempt.pipStatus !== "passed"
-                                  ? "Remedial Tahap 2 (PIP)"
-                                  : "Remedial Tahap 3 (TIU)"}
-                          </Badge>
-                        </td>
-                        <td className="px-5 py-3.5 text-right text-slate-500">
-                          {new Date(
-                            attempt.finalizedAt.replace(" ", "T"),
-                          ).toLocaleString("id-ID")}
-                        </td>
-                        {(currentUser.role === "admin" ||
-                          currentUser.role === "coach") && (
-                          <td className="px-5 py-3.5">
-                            <div className="flex justify-end gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setEditingAttempt(attempt)}
-                                className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"
-                                title="Perbarui nilai CAT"
-                                aria-label={`Perbarui hasil CAT ${attempt.candidateName}`}
-                              >
-                                <Edit3 className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      `Hapus riwayat CAT percobaan #${attempt.attemptNumber} milik ${attempt.candidateName}?`,
-                                    )
-                                  ) {
-                                    deleteCatTryoutAttempt(attempt.id)
-                                  }
-                                }}
-                                className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
-                                title="Hapus riwayat CAT"
-                                aria-label={`Hapus riwayat CAT ${attempt.candidateName}`}
-                              >
-                                <Trash2 className="size-4" />
-                              </button>
-                            </div>
-                          </td>
-                        )}
                       </tr>
                     )
-                  })}
-                {attempts.filter(
-                  (attempt) =>
-                    currentUser.role !== "candidate" ||
-                    attempt.candidateId === currentUser.candidateId,
-                ).length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={currentUser.role === "candidate" ? 7 : 8}
-                      className="py-12 text-center text-sm text-slate-500"
-                    >
-                      Belum ada riwayat CAT yang tersimpan.
-                    </td>
-                  </tr>
-                )}
+                  }
+
+                  return filteredHistoryAttempts
+                    .slice()
+                    .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt))
+                    .map((attempt) => {
+                      const candidate =
+                        allCandidates.find(
+                          (item) => item.id === attempt.candidateId,
+                        ) ??
+                        allCandidates.find(
+                          (item) =>
+                            item.name.trim().toLocaleLowerCase() ===
+                            attempt.candidateName.trim().toLocaleLowerCase(),
+                        )
+                      return (
+                        <tr key={attempt.id} className="hover:bg-slate-50/70">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <CandidateAvatar
+                                name={candidate?.name ?? attempt.candidateName}
+                                avatar={candidate?.avatar}
+                                photoUrl={candidate?.photoUrl}
+                                className="size-8 shrink-0 text-xs"
+                              />
+                              <div>
+                                <p className="font-bold text-slate-900">
+                                  {candidate?.name ?? attempt.candidateName}
+                                </p>
+                                <p className="text-2xs text-slate-400">
+                                  {candidate?.number ?? attempt.candidateGroup}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-600">
+                            {attempt.packageName}
+                          </td>
+                          <td className="px-4 py-3.5 font-semibold">
+                            #{attempt.attemptNumber}
+                          </td>
+                          <td className="px-4 py-3.5 font-bold tabular-nums">
+                            {attempt.pipScore.toFixed(0)}
+                          </td>
+                          <td className="px-4 py-3.5 font-bold tabular-nums">
+                            {attempt.tiuScoreScaled.toFixed(0)}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <Badge
+                              tone={
+                                attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
+                                  ? "success"
+                                  : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                              className="font-bold whitespace-nowrap"
+                            >
+                              {attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
+                                ? "Lolos Tahap 2 & 3"
+                                : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
+                                  ? "Remedial Tahap 2 & 3"
+                                  : attempt.pipStatus !== "passed"
+                                    ? "Remedial Tahap 2 (PIP)"
+                                    : "Remedial Tahap 3 (TIU)"}
+                            </Badge>
+                          </td>
+                          <td className="px-5 py-3.5 text-right text-slate-500">
+                            {new Date(
+                              attempt.finalizedAt.replace(" ", "T"),
+                            ).toLocaleString("id-ID")}
+                          </td>
+                          {(currentUser.role === "admin" ||
+                            currentUser.role === "coach") && (
+                            <td className="px-5 py-3.5">
+                              <div className="flex justify-end gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingAttempt(attempt)}
+                                  className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"
+                                  title="Perbarui nilai CAT"
+                                  aria-label={`Perbarui hasil CAT ${attempt.candidateName}`}
+                                >
+                                  <Edit3 className="size-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `Hapus riwayat CAT percobaan #${attempt.attemptNumber} milik ${attempt.candidateName}?`,
+                                      )
+                                    ) {
+                                      deleteCatTryoutAttempt(attempt.id)
+                                    }
+                                  }}
+                                  className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                                  title="Hapus riwayat CAT"
+                                  aria-label={`Hapus riwayat CAT ${attempt.candidateName}`}
+                                >
+                                  <Trash2 className="size-4" />
+                                </button>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      )
+                    })
+                })()}
               </tbody>
             </table>
           </div>

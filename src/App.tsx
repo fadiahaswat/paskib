@@ -8410,6 +8410,7 @@ function AppShell() {
           "pip-final",
           "tiu",
           "tiu-ishihara",
+          "completed",
         ].includes(parsed.sessionPhase)
       ) {
         return false
