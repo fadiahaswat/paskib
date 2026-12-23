@@ -64,7 +64,7 @@ import {
 } from "../../domain/selection"
 
 type SessionType = "cat" | "administration" | "pip" | "tiu" | "medical" | "parade" | "pbb" | "fitness" | "interview"
-type SessionStatus = "scheduled" | "active" | "completed"
+type SessionStatus = "scheduled" | "active" | "ongoing" | "completed"
 type ResultStatus = "pending" | "passed" | "review" | "failed"
 
 type Session = {
@@ -448,19 +448,20 @@ export function hasRecordMetrics(rec?: SessionRecord): boolean {
 }
 
 function SessionBadge({ status }: { status: SessionStatus }) {
+  const isActive = status === "active" || status === "ongoing"
   return (
     <Badge
       tone={
         status === "completed"
           ? "success"
-          : status === "active"
+          : isActive
             ? "info"
             : "warning"
       }
     >
       {status === "completed"
         ? "Selesai"
-        : status === "active"
+        : isActive
           ? "Berlangsung"
           : "Terjadwal"}
     </Badge>
@@ -590,7 +591,12 @@ function Profile({
   sessionCount: number
   recordCount: number
 }) {
-  const age = ageOnReferenceDate(candidate.birthDate, 2026)
+  const { activeCycle } = useApp()
+  const age = ageOnReferenceDate(
+    candidate.birthDate,
+    activeCycle.year,
+    activeCycle.referenceDate,
+  )
   const bmiResult =
     candidate.weightKg && candidate.heightCm
       ? bmi(candidate.weightKg, candidate.heightCm)
@@ -824,6 +830,7 @@ export default function SimulationCenter() {
   const [showCandidatePicker, setShowCandidatePicker] = useState(false)
   const [candidateSearch, setCandidateSearch] = useState("")
   const [showMobileSessionList, setShowMobileSessionList] = useState(false)
+  const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(null)
   const [draft, setDraft] = useState({
     type: "cat" as SessionType,
     title: "",
@@ -856,13 +863,19 @@ export default function SimulationCenter() {
     )
   }, [candidates])
 
-  useEffect(
-    () =>
-      localStorage.setItem("paska-clean-sessions", JSON.stringify(sessions)),
-    [sessions],
-  )
   useEffect(() => {
-    localStorage.setItem("paska-clean-records", JSON.stringify(records))
+    try {
+      localStorage.setItem("paska-clean-sessions", JSON.stringify(sessions))
+    } catch {
+      // Ignore quota errors
+    }
+  }, [sessions])
+  useEffect(() => {
+    try {
+      localStorage.setItem("paska-clean-records", JSON.stringify(records))
+    } catch {
+      // Ignore quota errors
+    }
     window.dispatchEvent(new CustomEvent("paska-track-updated"))
   }, [records])
 
@@ -1176,55 +1189,8 @@ export default function SimulationCenter() {
     </Card>
   ) : null
 
-  if (!session || !candidates.length) {
-    return (
-      <div className="grid gap-4 sm:gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-3">
-          <div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-950">
-              Sesi seleksi & latihan
-            </h1>
-            <p className="mt-0.5 max-w-2xl text-xs text-slate-500">
-              Buat sesi, input hasil, isi survei pelatih, dan sinkronkan
-              otomatis ke profil, tahapan, serta pemeringkatan kandidat.
-            </p>
-          </div>
-          <Button size="sm" onClick={() => setShowCreate((value) => !value)}>
-            <Plus className="size-3.5" /> Buat sesi baru
-          </Button>
-        </div>
-        {createModalBlock}
-        <Card className="p-10 text-center">
-          <p className="font-display text-base font-bold text-slate-900">
-            {!sessions.length
-              ? "Belum ada sesi simulasi atau latihan yang dibuat"
-              : "Belum ada kandidat terdaftar pada periode ini"}
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-            {!sessions.length
-              ? "Klik tombol 'Buat sesi baru' di atas untuk menjadwalkan sesi verifikasi administrasi, CAT, Rikkes, Parade, PBB, Samapta, atau Wawancara."
-              : `Terdapat ${sessions.length} sesi terjadwal. Tambahkan kandidat terlebih dahulu pada menu Kandidat untuk mulai menginput hasil penilaian sesi.`}
-          </p>
-          {!sessions.length ? (
-            <div className="mt-4 flex justify-center">
-              <Button onClick={() => setShowCreate(true)}>
-                <Plus className="size-4" /> Buat sesi pertama
-              </Button>
-            </div>
-          ) : null}
-        </Card>
-      </div>
-    )
-  }
-
-  const key = candidate ? `${session.id}:${candidate.id}` : ""
+  const key = session && candidate ? `${session.id}:${candidate.id}` : ""
   const record = (key ? records[key] : null) ?? emptyRecord()
-  const definition = definitions[session.type]
-  const visibleSessions = sessions.filter(
-    (item) =>
-      sessionFilter === "Semua" ||
-      definitions[item.type].group === sessionFilter,
-  )
   const medicalYesCount = anamnesisItems.filter(
     (_, index) => record.metrics[`anamnesis-${index}`] === "yes",
   ).length
@@ -1234,10 +1200,14 @@ export default function SimulationCenter() {
       record.metrics[`anamnesis-${index}`] === "yes",
   )
 
-  // 1. Data Hasil Tes Ishihara (Buta Warna) dari Portal
+  // 1. Data Hasil Tes Ishihara (Buta Warna) dari Portal (terbaru dulu)
   const candidateIshihara = useMemo(() => {
     if (!candidate?.id || !ishiharaResults) return null
-    return ishiharaResults.find((res) => res.participantId === candidate.id) || null
+    const matched = ishiharaResults.filter((res) => res.participantId === candidate.id)
+    if (matched.length === 0) return null
+    return [...matched].sort((a, b) =>
+      (b.createdAt || "").localeCompare(a.createdAt || ""),
+    )[0]
   }, [candidate?.id, ishiharaResults])
 
   // 2. Data Cek Anamnesis Mandiri dari Portal
@@ -1281,9 +1251,13 @@ export default function SimulationCenter() {
           if (val === "yes" || val === "no") answers[String(i)] = val
         })
         if (Object.keys(answers).length > 0) {
+          const parsedAnamScore =
+            rec.metrics.anamnesisScore !== undefined && rec.metrics.anamnesisScore !== ""
+              ? Number(rec.metrics.anamnesisScore)
+              : NaN
           return {
             answers,
-            score: Number(rec.metrics.anamnesisScore) || 100,
+            score: Number.isFinite(parsedAnamScore) ? parsedAnamScore : 100,
             yesCount: Number(rec.metrics.anamnesis) || 0,
             criticalCount: rec.metrics.anamnesisCritical === "yes" ? 1 : 0,
             status: ((rec.metrics.anamnesisStatus as any) || "passed") as "passed" | "review" | "failed",
@@ -1337,64 +1311,9 @@ export default function SimulationCenter() {
     return null
   }, [candidate?.id, candidate?.pip, candidate?.tiu, candidate?.name, candidate?.school, candidate?.updatedAt, catTryoutAttempts])
 
-  // Sinkronkan semua nilai tryout santri yang sudah ada ke sesi CAT ini
-  const syncAllCatTryoutsToSession = () => {
-    let count = 0
-    let nextRecords = { ...records }
-    for (const cand of sessionCandidates) {
-      const matched = (catTryoutAttempts || []).filter((a) => a.candidateId === cand.id)
-      const attempt = matched.length > 0
-        ? [...matched].sort((a, b) => (b.finalizedAt || "").localeCompare(a.finalizedAt || ""))[0]
-        : null
-
-      const pS = attempt ? attempt.pipScore : (cand.pip ?? null)
-      const tS = attempt ? attempt.tiuScoreScaled : (cand.tiu ?? null)
-
-      if (pS !== null || tS !== null) {
-        const pipScore = pS ?? 0
-        const tiuScore = tS ?? 0
-        const comb = attempt?.combinedScore ?? Math.round((pipScore + tiuScore) / 2)
-        const scoreVal = session.type === "pip" ? pipScore : session.type === "tiu" ? tiuScore : comb
-        const isPassed = session.type === "pip" ? pipScore >= 70 : session.type === "tiu" ? tiuScore >= 70 : (pipScore >= 70 && tiuScore >= 70)
-        
-        const recKey = `${session.id}:${cand.id}`
-        const oldRec = nextRecords[recKey]
-        nextRecords[recKey] = {
-          ...(oldRec ?? {
-            attendance: "hadir",
-            discipline: "4",
-            focus: "4",
-            stamina: "4",
-            note: "",
-          }),
-          attendance: "hadir",
-          result: isPassed ? "passed" : "review",
-          metrics: {
-            ...(oldRec?.metrics ?? {}),
-            score: String(scoreVal),
-            pipScore: String(pipScore),
-            tiuScore: String(tiuScore),
-            duration: "PIP 45m · TIU 30m",
-            tryoutAttemptId: attempt?.id,
-          },
-          savedAt: attempt?.finalizedAt || new Date().toISOString(),
-        }
-        count++
-      }
-    }
-
-    if (count > 0) {
-      setRecords(nextRecords)
-      saveToCloud({ records: nextRecords })
-      showToast(`Berhasil menyinkronkan ${count} nilai tryout santri ke sesi ini!`, "success")
-    } else {
-      showToast("Belum ada santri yang menyelesaikan tryout di portal CAT.", "info")
-    }
-  }
-
   // 4. Evaluasi Diagnostik Lengkap Rikkes Sesuai 5 Pilar BPIP
   const rikkesEval = useMemo(() => {
-    if (session.type !== "medical") return null
+    if (!session || session.type !== "medical") return null
 
     const m = record.metrics
     const tmsReasons: string[] = []
@@ -1463,7 +1382,9 @@ export default function SimulationCenter() {
         ? candidateIshihara.screeningInterpretation === "normal" ||
           candidateIshihara.selectionDecision === "eligible"
           ? "normal"
-          : "partial"
+          : candidateIshihara.screeningInterpretation === "total_color_blind"
+            ? "total"
+            : "partial"
         : "normal")
     const minus = parseFloat(m.refractionMinus || "0")
     let eyeCategory: "normal" | "tolerance" | "failed" = "normal"
@@ -1573,7 +1494,110 @@ export default function SimulationCenter() {
       polyp,
       tympanic,
     }
-  }, [record.metrics, session.type, candidateIshihara, medicalCritical, medicalYesCount])
+  }, [record.metrics, session?.type, candidateIshihara, medicalCritical, medicalYesCount])
+
+  if (!session || !candidates.length) {
+    return (
+      <div className="grid gap-4 sm:gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-3">
+          <div>
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-950">
+              Sesi seleksi & latihan
+            </h1>
+            <p className="mt-0.5 max-w-2xl text-xs text-slate-500">
+              Buat sesi, input hasil, isi survei pelatih, dan sinkronkan
+              otomatis ke profil, tahapan, serta pemeringkatan kandidat.
+            </p>
+          </div>
+          <Button size="sm" onClick={() => setShowCreate((value) => !value)}>
+            <Plus className="size-3.5" /> Buat sesi baru
+          </Button>
+        </div>
+        {createModalBlock}
+        <Card className="p-10 text-center">
+          <p className="font-display text-base font-bold text-slate-900">
+            {!sessions.length
+              ? "Belum ada sesi simulasi atau latihan yang dibuat"
+              : "Belum ada kandidat terdaftar pada periode ini"}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            {!sessions.length
+              ? "Klik tombol 'Buat sesi baru' di atas untuk menjadwalkan sesi verifikasi administrasi, CAT, Rikkes, Parade, PBB, Samapta, atau Wawancara."
+              : `Terdapat ${sessions.length} sesi terjadwal. Tambahkan kandidat terlebih dahulu pada menu Kandidat untuk mulai menginput hasil penilaian sesi.`}
+          </p>
+          {!sessions.length ? (
+            <div className="mt-4 flex justify-center">
+              <Button onClick={() => setShowCreate(true)}>
+                <Plus className="size-4" /> Buat sesi pertama
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+      </div>
+    )
+  }
+
+  const definition = definitions[session.type]
+  const visibleSessions = sessions.filter(
+    (item) =>
+      sessionFilter === "Semua" ||
+      definitions[item.type].group === sessionFilter,
+  )
+
+  // Sinkronkan semua nilai tryout santri yang sudah ada ke sesi CAT ini
+  const syncAllCatTryoutsToSession = () => {
+    let count = 0
+    let nextRecords = { ...records }
+    for (const cand of sessionCandidates) {
+      const matched = (catTryoutAttempts || []).filter((a) => a.candidateId === cand.id)
+      const attempt = matched.length > 0
+        ? [...matched].sort((a, b) => (b.finalizedAt || "").localeCompare(a.finalizedAt || ""))[0]
+        : null
+
+      const pS = attempt ? attempt.pipScore : (cand.pip ?? null)
+      const tS = attempt ? attempt.tiuScoreScaled : (cand.tiu ?? null)
+
+      if (pS !== null || tS !== null) {
+        const pipScore = pS ?? 0
+        const tiuScore = tS ?? 0
+        const comb = attempt?.combinedScore ?? Math.round((pipScore + tiuScore) / 2)
+        const scoreVal = session.type === "pip" ? pipScore : session.type === "tiu" ? tiuScore : comb
+        const isPassed = session.type === "pip" ? pipScore >= 70 : session.type === "tiu" ? tiuScore >= 70 : (pipScore >= 70 && tiuScore >= 70)
+
+        const recKey = `${session.id}:${cand.id}`
+        const oldRec = nextRecords[recKey]
+        nextRecords[recKey] = {
+          ...(oldRec ?? {
+            attendance: "hadir",
+            discipline: "4",
+            focus: "4",
+            stamina: "4",
+            note: "",
+          }),
+          attendance: "hadir",
+          result: isPassed ? "passed" : "review",
+          metrics: {
+            ...(oldRec?.metrics ?? {}),
+            score: String(scoreVal),
+            pipScore: String(pipScore),
+            tiuScore: String(tiuScore),
+            duration: "PIP 45m · TIU 30m",
+            tryoutAttemptId: attempt?.id ?? "",
+          },
+          savedAt: attempt?.finalizedAt || new Date().toISOString(),
+        }
+        count++
+      }
+    }
+
+    if (count > 0) {
+      setRecords(nextRecords)
+      saveToCloud({ records: nextRecords })
+      showToast(`Berhasil menyinkronkan ${count} nilai tryout santri ke sesi ini!`, "success")
+    } else {
+      showToast("Belum ada santri yang menyelesaikan tryout di portal CAT.", "info")
+    }
+  }
   const isIntervalSession = session.title.toLowerCase().includes("interval")
   const activeFitnessTests: string[] =
     session.type === "fitness"
@@ -1711,7 +1735,7 @@ export default function SimulationCenter() {
   }
 
   function toggleFitnessTest(testKey: string) {
-    const currentTests = session.activeFitnessTests ?? [
+    const currentTests: string[] = session.activeFitnessTests ?? [
       "distance",
       "pushup",
       "situp",
@@ -1724,7 +1748,7 @@ export default function SimulationCenter() {
         showToast("Minimal satu item tes harus aktif.", "warning")
         return
       }
-      next = currentTests.filter((k) => k !== testKey)
+      next = currentTests.filter((k: string) => k !== testKey)
     } else {
       next = [...currentTests, testKey]
     }
@@ -1732,7 +1756,7 @@ export default function SimulationCenter() {
       s.id === session.id
         ? {
             ...s,
-            fitnessPreset: "custom",
+            fitnessPreset: "custom" as const,
             activeFitnessTests: next,
           }
         : s,
@@ -1742,15 +1766,16 @@ export default function SimulationCenter() {
   }
 
   function updateTrackLength(newLen: number) {
+    const safeLen = Number.isFinite(newLen) && newLen > 0 ? newLen : 400
     const nextSessions = sessions.map((s) =>
-      s.id === session.id ? { ...s, trackLength: newLen } : s,
+      s.id === session.id ? { ...s, trackLength: safeLen } : s,
     )
     setSessions(nextSessions)
     saveToCloud({ sessions: nextSessions })
     const currentLaps = record.metrics.laps
     if (currentLaps && !isNaN(Number(currentLaps))) {
       const extra = Number(record.metrics.extraMeters) || 0
-      const totalDist = Math.round(Number(currentLaps) * newLen + extra)
+      const totalDist = Math.round(Number(currentLaps) * safeLen + extra)
       patchRecord({
         metrics: {
           ...record.metrics,
@@ -1804,8 +1829,9 @@ export default function SimulationCenter() {
 
   function handleDistanceDirectChange(distStr: string) {
     const distNum = parseFloat(distStr)
+    const safeTrackLen = sessionTrackLength > 0 ? sessionTrackLength : 400
     if (!isNaN(distNum) && distNum > 0) {
-      const estLaps = (distNum / sessionTrackLength)
+      const estLaps = (distNum / safeTrackLen)
         .toFixed(2)
         .replace(/\.00$/, "")
       patchRecord({
@@ -1849,7 +1875,7 @@ export default function SimulationCenter() {
         : 0
 
   function updateIntervalMetrics(patch: Record<string, string>) {
-    const nextMetrics = {
+    const nextMetrics: Record<string, string> = {
       ...record.metrics,
       runMode: "interval",
       ...patch,
@@ -1875,7 +1901,7 @@ export default function SimulationCenter() {
 
   function updateLapSplit(setNum: number, value: string) {
     const fieldKey = `intervalLap${setNum}`
-    const nextMetrics = {
+    const nextMetrics: Record<string, string> = {
       ...record.metrics,
       runMode: "interval",
       [fieldKey]: value,
@@ -1912,7 +1938,17 @@ export default function SimulationCenter() {
 
   function patchRecord(patch: Partial<SessionRecord>) {
     if (!key) return
-    setRecords((current) => ({ ...current, [key]: { ...record, ...patch } }))
+    setRecords((current) => {
+      const base = current[key] ?? emptyRecord()
+      return {
+        ...current,
+        [key]: {
+          ...base,
+          ...patch,
+          metrics: patch.metrics ?? base.metrics,
+        },
+      }
+    })
   }
 
   function saveRecord(advanceToNext = false) {
@@ -2008,6 +2044,12 @@ export default function SimulationCenter() {
   }
 
   function deleteCurrentSession() {
+    if (confirmDeleteSessionId !== session.id) {
+      setConfirmDeleteSessionId(session.id)
+      showToast(`Klik sekali lagi tombol hapus untuk menghapus sesi "${session.title}".`, "warning")
+      return
+    }
+    setConfirmDeleteSessionId(null)
     const remaining = sessions.filter((s) => s.id !== session.id)
     setSessions(remaining)
     setSessionId(remaining[0]?.id ?? "")
@@ -2655,11 +2697,18 @@ export default function SimulationCenter() {
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={deleteCurrentSession}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-white/10 transition active:scale-95"
-                    title="Hapus sesi ini"
+                    className={`flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border transition active:scale-95 ${
+                      confirmDeleteSessionId === session.id
+                        ? "bg-rose-600 text-white border-rose-400 px-2.5 text-2xs font-bold"
+                        : "w-8 bg-white/10 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border-white/10"
+                    }`}
+                    title={confirmDeleteSessionId === session.id ? "Klik lagi untuk konfirmasi hapus" : "Hapus sesi ini"}
+                    aria-label={confirmDeleteSessionId === session.id ? "Konfirmasi hapus sesi" : "Hapus sesi ini"}
                   >
                     <Trash2 className="size-3.5" />
+                    {confirmDeleteSessionId === session.id ? <span>Yakin?</span> : null}
                   </button>
                 </div>
               </div>
@@ -2673,6 +2722,7 @@ export default function SimulationCenter() {
                   {(["scheduled", "active", "completed"] as const).map((st) => (
                     <button
                       key={st}
+                      type="button"
                       onClick={() => updateSessionStatus(st)}
                       className={`rounded-md py-1 text-xs font-semibold transition active:scale-95 ${
                         session.status === st
@@ -2689,11 +2739,18 @@ export default function SimulationCenter() {
                   ))}
                 </div>
                 <button
+                  type="button"
                   onClick={deleteCurrentSession}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-white/10 transition active:scale-95"
-                  title="Hapus sesi ini"
+                  className={`flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border transition active:scale-95 ${
+                    confirmDeleteSessionId === session.id
+                      ? "bg-rose-600 text-white border-rose-400 px-2.5 text-2xs font-bold"
+                      : "w-8 bg-white/10 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border-white/10"
+                  }`}
+                  title={confirmDeleteSessionId === session.id ? "Klik lagi untuk konfirmasi hapus" : "Hapus sesi ini"}
+                  aria-label={confirmDeleteSessionId === session.id ? "Konfirmasi hapus sesi" : "Hapus sesi ini"}
                 >
                   <Trash2 className="size-3.5" />
+                  {confirmDeleteSessionId === session.id ? <span>Yakin?</span> : null}
                 </button>
               </div>
 
@@ -3266,7 +3323,7 @@ export default function SimulationCenter() {
               ) : null}
 
               {/* 2. SECTION NILAI SESI */}
-              <div className={mobileTab === "scoring" || "hidden lg:block"}>
+              <div className={mobileTab === "scoring" ? "" : "hidden lg:block"}>
                 {(record.attendance ?? "hadir") === "hadir" ? (
                   <>
                     {session.type !== "pbb" ? (
@@ -3857,13 +3914,13 @@ export default function SimulationCenter() {
                           {(() => {
                             const h = parseFloat(
                               record.metrics.height ||
-                                String(candidate.height || 0),
+                                String(candidate.heightCm || 0),
                             )
                             const w = parseFloat(
                               record.metrics.weight ||
-                                String(candidate.weight || 0),
+                                String(candidate.weightKg || 0),
                             )
-                            const bmiVal = h > 0 && w > 0 ? bmi(h, w) : null
+                            const bmiVal = h > 0 && w > 0 ? bmi(w, h) : null
                             return (
                               <div className="flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -3871,23 +3928,21 @@ export default function SimulationCenter() {
                                 </span>
                                 <div className="mt-1 flex items-baseline gap-2">
                                   <span className="font-display text-2xl font-black text-slate-900">
-                                    {bmiVal !== null ? bmiVal.toFixed(1) : "—"}
+                                    {bmiVal !== null ? bmiVal.value.toFixed(1) : "—"}
                                   </span>
                                   {bmiVal !== null && (
                                     <span
                                       className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                                        bmiVal >= 18.5 && bmiVal <= 25
+                                        bmiVal.category === "Normal"
                                           ? "bg-emerald-100 text-emerald-800"
-                                          : bmiVal < 18.5
+                                          : bmiVal.category === "Kurus"
                                             ? "bg-amber-100 text-amber-800"
                                             : "bg-rose-100 text-rose-800"
                                       }`}
                                     >
-                                      {bmiVal >= 18.5 && bmiVal <= 25
+                                      {bmiVal.category === "Normal"
                                         ? "Ideal / Normal"
-                                        : bmiVal < 18.5
-                                          ? "Underweight"
-                                          : "Overweight"}
+                                        : bmiVal.category}
                                     </span>
                                   )}
                                 </div>
@@ -5765,7 +5820,7 @@ export default function SimulationCenter() {
               </div>
 
               {/* 3. SECTION SURVEI PELATIH / CATATAN */}
-              <div className={mobileTab === "survey" || "hidden lg:block"}>
+              <div className={mobileTab === "survey" ? "" : "hidden lg:block"}>
                 <div className="mt-7 border-t border-slate-100 pt-5">
                   {(record.attendance ?? "hadir") === "hadir" ? (
                     <>

@@ -31,8 +31,7 @@ export function calculateIntervalScore(
   avgSplit: number,
   isDnf: boolean,
 ): number {
-  if (isDnf) return 0
-  if (completedSets === 0) return 0
+  if (isDnf || completedSets <= 0) return 0
 
   const completionRatio = Math.min(1, completedSets / Math.max(1, targetSets))
   let score = completionRatio * 85
@@ -45,17 +44,18 @@ export function calculateIntervalScore(
     } else if (avgSplit <= targetPace * 1.15) {
       score += 5
     }
-  } else {
-    score += 10
   }
 
-  return Math.min(100, Math.max(10, Math.round(score)))
+  return Math.min(100, Math.max(0, Math.round(score)))
 }
 
 /**
  * Menganalisis konsistensi waktu lap antar-set.
  */
-export function analyzePaceConsistency(lapSplits: number[]): {
+export function analyzePaceConsistency(
+  lapSplits: number[],
+  distPerSetM = 400,
+): {
   level: PaceConsistencyLevel
   fatigueIndexPercent: number
   description: string
@@ -76,7 +76,8 @@ export function analyzePaceConsistency(lapSplits: number[]): {
   const avgFirst = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length
   const avgSecond = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length
 
-  const diffSec = avgSecond - avgFirst
+  const normScale = distPerSetM > 0 ? 400 / distPerSetM : 1
+  const diffSec = (avgSecond - avgFirst) * normScale
   const fatigueIndexPercent = Math.round(((avgSecond - avgFirst) / avgFirst) * 100)
 
   if (diffSec < -2.5) {
@@ -88,7 +89,7 @@ export function analyzePaceConsistency(lapSplits: number[]): {
   } else if (Math.abs(diffSec) <= 3) {
     return {
       level: "Sangat Konsisten",
-      fatigueIndexPercent: Math.max(0, fatigueIndexPercent),
+      fatigueIndexPercent,
       description: "Pacing terkontrol rapi dari awal hingga akhir set. Ritme lari sangat stabil.",
     }
   } else if (diffSec <= 7.5) {
@@ -119,7 +120,7 @@ export function project12MinuteRun(
   projectedScore: number
   projectedPaceKm: string
 } {
-  if (avgSplitSec <= 0 || isNaN(avgSplitSec)) {
+  if (avgSplitSec <= 0 || isNaN(avgSplitSec) || distPerSetM <= 0) {
     return {
       projectedDistanceM: 0,
       projectedScore: 0,
@@ -140,7 +141,7 @@ export function project12MinuteRun(
 
   // Dalam 12 menit = 720 detik
   const rawProjectedM = (720 / avgSplitSec) * distPerSetM * enduranceFactor
-  const projectedDistanceM = Math.min(3400, Math.max(1200, Math.round(rawProjectedM / 10) * 10))
+  const projectedDistanceM = Math.min(3400, Math.max(400, Math.round(rawProjectedM / 10) * 10))
   const projectedScore = fitnessScore("run", projectedDistanceM)
 
   return {
@@ -171,7 +172,7 @@ export function analyzeIntervalPerformance({
   distPerSetM?: number
 }): IntervalAnalysisResult {
   const score = calculateIntervalScore(targetSets, completedSets, targetPaceSec, avgSplitSec, isDnf)
-  const consistency = analyzePaceConsistency(lapSplits)
+  const consistency = analyzePaceConsistency(lapSplits, distPerSetM)
   const projection = project12MinuteRun(avgSplitSec, completedSets, targetSets, distPerSetM)
   const totalDistanceM = completedSets * distPerSetM
 
@@ -259,7 +260,7 @@ export function createIntervalLogEntry({
     score: analysis.score,
     projected12MinDistanceM: analysis.projected12MinDistanceM,
     projected12MinScore: analysis.projected12MinScore,
-    paceConsistency: analysis.paceConsistency as any,
+    paceConsistency: analysis.paceConsistency,
     coachRecommendation: analysis.coachRecommendation,
     note,
   }
@@ -298,17 +299,19 @@ export function extractCandidateIntervalLogs(
         .map((i) => parseFloat(m[`intervalLap${i}`] || ""))
         .filter((v) => !isNaN(v) && v > 0)
 
+      let completedSets = laps.length
       if (laps.length === 0) {
         const directAvg = parseFloat(m.intervalAvg || "")
         if (!isNaN(directAvg) && directAvg > 0) {
-          laps = Array.from({ length: Math.max(1, targetSets) }, () => directAvg)
+          // Gunakan 1 entri rata-rata agar konsistensi lap tidak dipalsukan sebagai "Sangat Konsisten"
+          laps = [directAvg]
+          const recordedSets = parseInt(m.intervalCompletedSets || "", 10)
+          completedSets = Number.isFinite(recordedSets) && recordedSets > 0 ? recordedSets : targetSets
         }
       }
 
-      // Santri memiliki data interval jika ada split lap riil atau rata-rata waktu per set (intervalAvg) yang dicatat
       if (laps.length === 0) continue
 
-      const completedSets = laps.length
       const avgSplit = laps.reduce((a, b) => a + b, 0) / laps.length
       const dateStr = rec.savedAt ? rec.savedAt.slice(0, 10) : session.date
 

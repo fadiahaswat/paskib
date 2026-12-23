@@ -1,7 +1,9 @@
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
+import {
+  useEffect,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
 } from "react"
 import { LoaderCircle } from "lucide-react"
 
@@ -48,14 +50,22 @@ export function Input({
   hint,
   className = "",
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string, hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }) {
+  const inputEl = (
+    <input
+      className={`min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-100 ${className}`}
+      {...props}
+    />
+  )
+
+  if (!label && !hint) {
+    return inputEl
+  }
+
   return (
     <label className="grid gap-2 text-sm font-semibold text-slate-700">
-      {label}
-      <input
-        className={`min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-100 ${className}`}
-        {...props}
-      />
+      {label ? <span>{label}</span> : null}
+      {inputEl}
       {hint ? (
         <span className="text-xs font-normal text-slate-500">{hint}</span>
       ) : null}
@@ -63,25 +73,42 @@ export function Input({
   )
 }
 
+export type BadgeTone =
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "neutral"
+  | "purple"
+  | "indigo"
+
 export function Badge({
   children,
   tone = "neutral",
+  size = "md",
   className = "",
 }: {
   children: ReactNode
-  tone?: "success" | "warning" | "danger" | "info" | "neutral"
+  tone?: BadgeTone
+  size?: "sm" | "md"
   className?: string
 }) {
-  const tones = {
-    success: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",
-    warning: "bg-amber-50 text-amber-700 ring-amber-600/10",
-    danger: "bg-red-50 text-red-700 ring-red-600/10",
-    info: "bg-blue-50 text-blue-700 ring-blue-600/10",
-    neutral: "bg-slate-100 text-slate-600 ring-slate-500/10",
+  const tones: Record<BadgeTone, string> = {
+    success: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+    warning: "bg-amber-50 text-amber-700 ring-amber-600/15",
+    danger: "bg-red-50 text-red-700 ring-red-600/15",
+    info: "bg-blue-50 text-blue-700 ring-blue-600/15",
+    neutral: "bg-slate-100 text-slate-600 ring-slate-500/15",
+    purple: "bg-purple-50 text-purple-700 ring-purple-600/15",
+    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/15",
+  }
+  const sizes = {
+    sm: "px-2 py-0.5 text-2xs",
+    md: "px-2.5 py-0.5 text-xs",
   }
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${tones[tone]} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap shrink-0 rounded-full font-semibold ring-1 ring-inset ${sizes[size]} ${tones[tone] ?? tones.neutral} ${className}`}
     >
       {children}
     </span>
@@ -100,11 +127,31 @@ export function Card({
   return (
     <section
       onClick={onClick}
-      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/80 bg-white shadow-sm ${className}`}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
+      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/80 bg-white shadow-sm ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       {children}
     </section>
   )
+}
+
+function deriveInitials(name?: string, fallback = "PK"): string {
+  if (!name) return fallback
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return fallback
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
 export function CandidateAvatar({
@@ -115,7 +162,7 @@ export function CandidateAvatar({
   rounded = "rounded-xl",
 }: {
   name?: string
-  avatar: string
+  avatar?: string
   photoUrl?: string
   className?: string
   rounded?: string
@@ -128,24 +175,33 @@ export function CandidateAvatar({
         avatar.startsWith("/")),
   )
   const resolvedPhoto = photoUrl || (isImageAvatar ? avatar : undefined)
+  const [imgFailed, setImgFailed] = useState(false)
 
-  if (resolvedPhoto) {
+  useEffect(() => {
+    setImgFailed(false)
+  }, [resolvedPhoto])
+
+  if (resolvedPhoto && !imgFailed) {
     return (
       <img
         src={resolvedPhoto}
-        alt={name ?? avatar}
+        alt={name ?? avatar ?? "Kandidat"}
         className={`${className} ${rounded} object-cover shrink-0 border border-slate-200/80 shadow-2xs`}
-        onError={(e) => {
-          e.currentTarget.style.display = "none"
-        }}
+        onError={() => setImgFailed(true)}
       />
     )
   }
+
+  const labelText =
+    avatar && !isImageAvatar && avatar.length <= 4
+      ? avatar
+      : deriveInitials(name, "PK")
+
   return (
     <span
-      className={`grid place-items-center font-display font-bold text-white shrink-0 bg-slate-900 ${rounded} ${className}`}
+      className={`grid place-items-center font-display font-bold text-white shrink-0 bg-slate-900 select-none ${rounded} ${className}`}
     >
-      {avatar}
+      {labelText}
     </span>
   )
 }
@@ -168,29 +224,26 @@ export function UserAvatar({
         avatar.startsWith("data:") ||
         avatar.startsWith("/")),
   )
+  const [imgFailed, setImgFailed] = useState(false)
 
-  const initials = (() => {
-    if (!name) return "CA"
-    const parts = name.trim().split(/\s+/).filter(Boolean)
-    if (parts.length === 0) return "CA"
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  })()
+  useEffect(() => {
+    setImgFailed(false)
+  }, [avatar])
 
-  if (isUrl) {
+  const initials = deriveInitials(name, "CA")
+
+  if (isUrl && !imgFailed) {
     return (
       <img
         src={avatar}
         alt={name ?? "User"}
         className={`${className} ${rounded} object-cover shrink-0 border border-white/10 shadow-xs`}
-        onError={(e) => {
-          e.currentTarget.style.display = "none"
-        }}
+        onError={() => setImgFailed(true)}
       />
     )
   }
 
-  const textVal = avatar && avatar.length <= 4 ? avatar : initials
+  const textVal = avatar && !isUrl && avatar.length <= 4 ? avatar : initials
 
   return (
     <span
@@ -200,3 +253,4 @@ export function UserAvatar({
     </span>
   )
 }
+

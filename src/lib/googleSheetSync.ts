@@ -106,6 +106,29 @@ export function formatLastSync(timestamp: string | null): string {
   }
 }
 
+const GAS_FETCH_TIMEOUT_MS = 20_000
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  timeoutMs = GAS_FETCH_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(
+        "Waktu tunggu koneksi habis (timeout 20 detik). Periksa jaringan atau status deployment Google Apps Script.",
+      )
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * Uji konektivitas dengan Google Apps Script Web App
  */
@@ -125,7 +148,7 @@ export async function testGasConnection(
       ? `${url}&action=ping&_t=${Date.now()}`
       : `${url}?action=ping&_t=${Date.now()}`
 
-    const response = await fetch(targetUrl, {
+    const response = await fetchWithTimeout(targetUrl, {
       method: "GET",
       mode: "cors",
       redirect: "follow",
@@ -180,7 +203,7 @@ export async function pushStateToGoogleSheet(
     }
 
     // Menggunakan text/plain untuk melewati CORS preflight pada Google Apps Script
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: "POST",
       mode: "cors",
       redirect: "follow",
@@ -236,7 +259,7 @@ export async function pullStateFromGoogleSheet(
       ? `${url}&action=load&_t=${Date.now()}`
       : `${url}?action=load&_t=${Date.now()}`
 
-    const response = await fetch(targetUrl, {
+    const response = await fetchWithTimeout(targetUrl, {
       method: "GET",
       mode: "cors",
       redirect: "follow",

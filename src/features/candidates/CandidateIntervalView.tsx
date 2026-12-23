@@ -33,7 +33,9 @@ interface CandidateIntervalViewProps {
 export function CandidateIntervalView({
   candidate,
 }: CandidateIntervalViewProps) {
-  const { addIntervalLog, deleteIntervalLog, sessions, records } = useApp()
+  const { addIntervalLog, deleteIntervalLog, sessions, records, currentUser } =
+    useApp()
+  const canEdit = currentUser.role !== "candidate"
   const [showAddForm, setShowAddForm] = useState(false)
 
   // Form State
@@ -60,18 +62,22 @@ export function CandidateIntervalView({
   )
   const latestLog = history[0] as IntervalTrainingLog | undefined
 
-  // Statistik agregat
+  // Statistik agregat (aman dari array kosong -> tidak menghasilkan Infinity/-Infinity)
   const totalSessions = history.length
-  const bestAvgSplit =
-    history.length > 0
-      ? Math.min(...history.map((h) => h.avgSplitSec).filter((v) => v > 0))
-      : null
-  const bestProjectedDist =
-    history.length > 0
-      ? Math.max(
-          ...history.map((h) => h.projected12MinDistanceM).filter((v) => v > 0),
+  const validSplitLogs = history.filter((h) => h.avgSplitSec > 0)
+  const bestSplitLog =
+    validSplitLogs.length > 0
+      ? validSplitLogs.reduce((best, cur) =>
+          cur.avgSplitSec < best.avgSplitSec ? cur : best,
         )
       : null
+  const bestAvgSplit = bestSplitLog ? bestSplitLog.avgSplitSec : null
+  const bestSplitDist = bestSplitLog?.distancePerSet || 400
+  const validProjectedDists = history
+    .map((h) => h.projected12MinDistanceM)
+    .filter((v) => v > 0)
+  const bestProjectedDist =
+    validProjectedDists.length > 0 ? Math.max(...validProjectedDists) : null
 
   // Handler update target sets form
   const handleTargetSetsChange = (newSetsCount: number) => {
@@ -107,6 +113,7 @@ export function CandidateIntervalView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (!canEdit) return
     const tSets = parseInt(targetSets, 10) || 4
     const tPace = parseFloat(targetPace) || 90
     const dPerSet = parseFloat(distPerSet) || 400
@@ -165,23 +172,25 @@ export function CandidateIntervalView({
               </p>
             </div>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant={showAddForm ? "secondary" : "primary"}
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="shrink-0 gap-1 text-xs font-bold self-start sm:self-auto"
-          >
-            {showAddForm ? (
-              <>
-                <ChevronUp className="size-3.5" /> Tutup Form
-              </>
-            ) : (
-              <>
-                <Plus className="size-3.5" /> Catat Latihan Interval
-              </>
-            )}
-          </Button>
+          {canEdit ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={showAddForm ? "secondary" : "primary"}
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="shrink-0 gap-1 text-xs font-bold self-start sm:self-auto"
+            >
+              {showAddForm ? (
+                <>
+                  <ChevronUp className="size-3.5" /> Tutup Form
+                </>
+              ) : (
+                <>
+                  <Plus className="size-3.5" /> Catat Latihan Interval
+                </>
+              )}
+            </Button>
+          ) : null}
         </div>
 
         {/* 4 Kartu KPI Ringkasan Compact */}
@@ -217,7 +226,7 @@ export function CandidateIntervalView({
               </p>
               <p className="mt-0.5 text-3xs text-slate-500">
                 {bestAvgSplit
-                  ? `Pace ${(((bestAvgSplit / 400) * 1000) / 60).toFixed(1)} m/km`
+                  ? `Pace ${(((bestAvgSplit / bestSplitDist) * 1000) / 60).toFixed(1)} m/km`
                   : "Belum ada sesi"}
               </p>
             </div>
@@ -542,12 +551,16 @@ export function CandidateIntervalView({
                 <p className="font-display text-2xl sm:text-3xl font-black text-slate-900">
                   {latestLog.avgSplitSec}s{" "}
                   <span className="text-sm font-semibold text-slate-400">
-                    / 400m
+                    / {latestLog.distancePerSet || 400}m
                   </span>
                 </p>
                 <p className="mt-1 text-xs font-semibold text-slate-700">
                   Pace Rata-rata:{" "}
-                  {(((latestLog.avgSplitSec / 400) * 1000) / 60).toFixed(2)}{" "}
+                  {(
+                    ((latestLog.avgSplitSec / (latestLog.distancePerSet || 400)) *
+                      1000) /
+                    60
+                  ).toFixed(2)}{" "}
                   menit/km
                 </p>
               </div>
@@ -768,22 +781,28 @@ export function CandidateIntervalView({
                         </td>
 
                         <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (
-                                confirm(
-                                  "Hapus catatan sesi latihan interval ini?",
-                                )
-                              ) {
-                                deleteIntervalLog(candidate.id, log.id)
-                              }
-                            }}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                            title="Hapus riwayat sesi ini"
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
+                          {canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    "Hapus catatan sesi latihan interval ini?",
+                                  )
+                                ) {
+                                  deleteIntervalLog(
+                                    candidate.id,
+                                    log.sessionId || log.id,
+                                  )
+                                }
+                              }}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                              title="Hapus riwayat sesi ini"
+                              aria-label="Hapus riwayat sesi interval"
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          ) : null}
                         </td>
                       </tr>
                     )
@@ -809,20 +828,26 @@ export function CandidateIntervalView({
                       <span className="rounded-lg bg-red-50 border border-red-200 px-2 py-0.5 font-display font-extrabold text-xs text-red-700">
                         {log.score}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            confirm("Hapus catatan sesi latihan interval ini?")
-                          ) {
-                            deleteIntervalLog(candidate.id, log.id)
-                          }
-                        }}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                        title="Hapus riwayat sesi ini"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
+                      {canEdit ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              confirm("Hapus catatan sesi latihan interval ini?")
+                            ) {
+                              deleteIntervalLog(
+                                candidate.id,
+                                log.sessionId || log.id,
+                              )
+                            }
+                          }}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                          title="Hapus riwayat sesi ini"
+                          aria-label="Hapus riwayat sesi interval"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
 

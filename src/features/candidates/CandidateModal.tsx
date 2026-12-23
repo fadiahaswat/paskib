@@ -118,6 +118,12 @@ export function CreateCandidateModal({
     setNumber("")
     setNik("")
     setSchool("")
+    setGender("Putra")
+    setBirthDate("2010-08-17")
+    setHeightCm(170)
+    setWeightKg(60)
+    setPhone("")
+    setSocialMedia("")
     setPhotoUrl(undefined)
     setError("")
     onClose()
@@ -858,6 +864,8 @@ export function CandidateDetailView({
   const [coachNote, setCoachNote] = useState("")
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [uploadingDocIdx, setUploadingDocIdx] = useState<number | null>(null)
+  const [lastSyncedId, setLastSyncedId] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -913,18 +921,30 @@ export function CandidateDetailView({
   }
 
   function handleRemoveDocument(docIdx: number) {
-    if (!candidate) return
+    if (!candidate || !canEdit) return
     if (confirm("Hapus file berkas ini?")) {
       const nextFiles = { ...(candidate.documentFiles ?? {}) }
       delete nextFiles[docIdx]
+      const nextDocs = [
+        ...(candidate.documents ?? [false, false, false, false, false, false]),
+      ]
+      nextDocs[docIdx] = false
       updateCandidate(candidate.id, {
+        documents: nextDocs,
         documentFiles: nextFiles,
       })
     }
   }
 
   useEffect(() => {
-    if (!candidate) return
+    if (!candidate) {
+      setLastSyncedId(null)
+      setConfirmDelete(false)
+      return
+    }
+    if (candidate.id === lastSyncedId) return
+    setLastSyncedId(candidate.id)
+    setConfirmDelete(false)
     setName(candidate.name)
     setSchool(candidate.school)
     setGender(candidate.gender)
@@ -944,7 +964,7 @@ export function CandidateDetailView({
     setAttendance(String(candidate.attendance ?? 90))
     setTrainingCompliance(String(candidate.trainingCompliance ?? 88))
     setCoachNote(candidate.coachNote ?? "")
-  }, [candidate])
+  }, [candidate, lastSyncedId])
 
   if (!candidate) return null
 
@@ -955,7 +975,7 @@ export function CandidateDetailView({
 
   function saveProfile(e: React.FormEvent) {
     e.preventDefault()
-    if (!candidate) return
+    if (!candidate || !canEdit) return
     const h = Number(heightCm) || undefined
     const w = Number(weightKg) || undefined
     const todayStr = new Date().toISOString().slice(0, 10)
@@ -993,7 +1013,7 @@ export function CandidateDetailView({
 
   function saveScores(e: React.FormEvent) {
     e.preventDefault()
-    if (!candidate) return
+    if (!candidate || !canEdit) return
     const parseNum = (val: string) => (val.trim() === "" ? null : Number(val))
     const nextPip = parseNum(pip)
     const nextTiu = parseNum(tiu)
@@ -1009,6 +1029,16 @@ export function CandidateDetailView({
     if (nextFit !== null) nextStatuses[6] = nextFit >= 70 ? "passed" : "review"
     if (nextPer !== null) nextStatuses[7] = nextPer >= 75 ? "passed" : "review"
 
+    const parsedAttendance =
+      attendance.trim() !== "" && Number.isFinite(Number(attendance))
+        ? Math.min(100, Math.max(0, Number(attendance)))
+        : 90
+    const parsedCompliance =
+      trainingCompliance.trim() !== "" &&
+      Number.isFinite(Number(trainingCompliance))
+        ? Math.min(100, Math.max(0, Number(trainingCompliance)))
+        : 85
+
     updateCandidate(candidate.id, {
       pip: nextPip,
       tiu: nextTiu,
@@ -1016,8 +1046,8 @@ export function CandidateDetailView({
       fitness: nextFit,
       personality: nextPer,
       stageStatuses: nextStatuses,
-      attendance: Number(attendance) || 90,
-      trainingCompliance: Number(trainingCompliance) || 85,
+      attendance: parsedAttendance,
+      trainingCompliance: parsedCompliance,
       coachNote: coachNote.trim(),
     })
   }
@@ -1267,9 +1297,11 @@ export function CandidateDetailView({
                       {age.years} th {age.months} bln
                     </strong>
                   </span>
-                  <Button type="submit">
-                    <Save className="size-4" /> Simpan perubahan profil
-                  </Button>
+                  {canEdit ? (
+                    <Button type="submit">
+                      <Save className="size-4" /> Simpan perubahan profil
+                    </Button>
+                  ) : null}
                 </div>
               </form>
 
@@ -1406,16 +1438,40 @@ export function CandidateDetailView({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-                <Button
-                  variant="danger"
-                  onClick={() => {
-                    deleteCandidate(candidate.id)
-                    onClose()
-                  }}
-                >
-                  <Trash2 className="size-4" /> Hapus kandidat ini
-                </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                {canEdit ? (
+                  <div className="flex items-center gap-2">
+                    {confirmDelete ? (
+                      <>
+                        <Button
+                          variant="danger"
+                          onClick={() => {
+                            deleteCandidate(candidate.id)
+                            setConfirmDelete(false)
+                            onClose()
+                          }}
+                        >
+                          <Trash2 className="size-4" /> Ya, hapus permanen
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={() => setConfirmDelete(false)}
+                        >
+                          Batal
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="danger"
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        <Trash2 className="size-4" /> Hapus kandidat ini
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div />
+                )}
                 <Button variant="secondary" onClick={onClose}>
                   Tutup
                 </Button>

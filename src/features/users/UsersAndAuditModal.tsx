@@ -124,24 +124,34 @@ export function CandidateLoginModal({
   const [nikInput, setNikInput] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const cleanNik = nikInput.replace(/\D/g, "").slice(0, 16)
+  useEffect(() => {
+    if (!open) {
+      setNikInput("")
+      setErrorMessage(null)
+    }
+  }, [open])
 
-  // Live match candidate identification
+  const trimmedInput = nikInput.trim().slice(0, 24)
+  const digitsOnly = trimmedInput.replace(/\D/g, "")
+  const isNumericInput = trimmedInput.length > 0 && /^\d+$/.test(trimmedInput)
+
+  // Live match candidate identification (supports 16-digit NIK and alphanumeric candidate number)
   const matchedCandidate = useMemo(() => {
-    if (cleanNik.length < 4) return null
+    if (trimmedInput.length < 4) return null
+    const lower = trimmedInput.toLowerCase()
     return candidates.find(
       (c) =>
-        (c.nik && c.nik.replace(/\s+/g, "") === cleanNik) ||
-        c.number.toLowerCase() === cleanNik.toLowerCase(),
+        (c.nik && c.nik.replace(/\s+/g, "") === digitsOnly) ||
+        c.number.toLowerCase() === lower,
     )
-  }, [candidates, cleanNik])
+  }, [candidates, trimmedInput, digitsOnly])
 
   if (!open) return null
 
   function handleSubmitNik(e: React.FormEvent) {
     e.preventDefault()
     setErrorMessage(null)
-    const res = loginCandidateByNik(cleanNik)
+    const res = loginCandidateByNik(trimmedInput)
     if (res.success) {
       onClose()
       onLoggedIn?.()
@@ -164,13 +174,14 @@ export function CandidateLoginModal({
                 Portal Mandiri Santri
               </p>
               <h2 className="font-display text-lg font-bold">
-                Masuk Ujian CAT via NIK
+                Masuk Ujian CAT via NIK / No. Peserta
               </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup modal masuk santri"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition"
           >
             <X className="size-5" />
@@ -181,16 +192,18 @@ export function CandidateLoginModal({
           <form onSubmit={handleSubmitNik} className="space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                16 Digit Nomor Induk Kependudukan (NIK)
+                16 Digit NIK atau Nomor Peserta
               </label>
               <span
                 className={`text-2xs font-mono font-bold px-2 py-0.5 rounded-full ${
-                  cleanNik.length === 16
+                  isNumericInput && digitsOnly.length === 16
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     : "bg-slate-100 text-slate-500"
                 }`}
               >
-                {cleanNik.length} / 16 Digit
+                {isNumericInput
+                  ? `${digitsOnly.length} / 16 Digit`
+                  : `${trimmedInput.length} Karakter`}
               </span>
             </div>
 
@@ -198,14 +211,13 @@ export function CandidateLoginModal({
               <input
                 autoFocus
                 type="text"
-                inputMode="numeric"
-                maxLength={16}
-                value={cleanNik}
+                maxLength={24}
+                value={nikInput}
                 onChange={(e) => {
-                  setNikInput(e.target.value.replace(/\D/g, ""))
+                  setNikInput(e.target.value)
                   setErrorMessage(null)
                 }}
-                placeholder="Contoh: 3404071005100005"
+                placeholder="Contoh: 3404071005100005 atau KAB-27-001"
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-base font-bold tracking-wider text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-50"
               />
             </div>
@@ -245,7 +257,7 @@ export function CandidateLoginModal({
 
             <button
               type="submit"
-              disabled={cleanNik.length < 4}
+              disabled={trimmedInput.length < 4}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 active:scale-[0.99] transition disabled:opacity-50"
             >
               <span>Masuk Ruang Ujian CAT</span>
@@ -295,13 +307,13 @@ export function UsersAndAuditModal({
   const [role, setRole] = useState<UserRole>("coach")
   const [title, setTitle] = useState("Pelatih Pendamping")
 
-  if (!open) return null
+  useEffect(() => {
+    if (open && currentUser.role === "candidate") {
+      onClose()
+    }
+  }, [open, currentUser.role, onClose])
 
-  // If candidate is somehow opening this, close it immediately
-  if (currentUser.role === "candidate") {
-    onClose()
-    return null
-  }
+  if (!open || currentUser.role === "candidate") return null
 
   const filteredCandidates = candidates.filter((c) => {
     if (!candidateSearch.trim()) return true
@@ -1006,31 +1018,48 @@ export function LoginScreen() {
     )
   }, [candidates, cleanNik])
 
-  // Initialize official Google Identity Services (GIS) if available
+  const googleLoginHandlerRef = useRef(handleGoogleCoachLogin)
+  googleLoginHandlerRef.current = handleGoogleCoachLogin
+
+  // Initialize official Google Identity Services (GIS) if available (handles async script load)
   useEffect(() => {
     if (loginTab !== "coach") return
-    const google = (window as unknown as { google?: any })?.google
-    if (!google?.accounts?.id) return
+    let attempts = 0
+    let timerId: number | null = null
 
-    try {
-      const activeClientId = googleClientId || OFFICIAL_GOOGLE_CLIENT_ID
-
-      google.accounts.id.initialize({
-        client_id: activeClientId,
-        callback: (response: { credential?: string }) => {
-          if (response?.credential) {
-            const payload = parseGoogleJwt(response.credential)
-            if (payload?.email) {
-              handleGoogleCoachLogin(payload.email, {
-                name: payload.name,
-                picture: payload.picture,
-              })
+    const initGis = () => {
+      const google = (window as unknown as { google?: any })?.google
+      if (!google?.accounts?.id) {
+        if (attempts < 10) {
+          attempts += 1
+          timerId = window.setTimeout(initGis, 400)
+        }
+        return
+      }
+      try {
+        const activeClientId = googleClientId || OFFICIAL_GOOGLE_CLIENT_ID
+        google.accounts.id.initialize({
+          client_id: activeClientId,
+          callback: (response: { credential?: string }) => {
+            if (response?.credential) {
+              const payload = parseGoogleJwt(response.credential)
+              if (payload?.email) {
+                googleLoginHandlerRef.current(payload.email, {
+                  name: payload.name,
+                  picture: payload.picture,
+                })
+              }
             }
-          }
-        },
-      })
-    } catch (err) {
-      console.warn("GIS initialization notice:", err)
+          },
+        })
+      } catch (err) {
+        console.warn("GIS initialization notice:", err)
+      }
+    }
+
+    initGis()
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId)
     }
   }, [loginTab, googleClientId])
 

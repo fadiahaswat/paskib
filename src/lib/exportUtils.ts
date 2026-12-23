@@ -8,14 +8,62 @@ import {
   type SelectionSchedule,
 } from "../domain/selection"
 
+function escapeHtml(value: string | number | null | undefined): string {
+  const str = value === null || value === undefined ? "" : String(value)
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+function sanitizeImageUrl(url: string | undefined): string | null {
+  if (!url) return null
+  const trimmed = url.trim()
+  if (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("/")
+  ) {
+    return escapeHtml(trimmed)
+  }
+  return null
+}
+
+function openPrintableHtml(html: string): void {
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" })
+  const url = URL.createObjectURL(blob)
+  const win = window.open(url, "_blank", "noopener,noreferrer")
+  if (!win) {
+    URL.revokeObjectURL(url)
+    return
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 export function downloadCsv(
   filename: string,
   headers: string[],
   rows: (string | number | null | undefined)[][],
 ) {
   const escapeCsv = (val: string | number | null | undefined) => {
-    const str = val === null || val === undefined ? "" : String(val)
-    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    let str = val === null || val === undefined ? "" : String(val)
+    // Netralisir CSV formula injection untuk spreadsheet (kecuali angka negatif murni)
+    if (
+      typeof val === "string" &&
+      /^[=+\-@\t\r]/.test(str) &&
+      !/^-\d+(\.\d+)?$/.test(str)
+    ) {
+      str = `'${str}`
+    }
+    if (
+      str.includes(",") ||
+      str.includes('"') ||
+      str.includes("\n") ||
+      str.includes("\r")
+    ) {
       return `"${str.replace(/"/g, '""')}"`
     }
     return str
@@ -63,9 +111,11 @@ export function exportCandidatesCsv(candidates: Candidate[]) {
   const rows = candidates.map((c) => {
     const score = finalScore(c)
     const docsCount = (c.documents ?? []).filter(Boolean).length
+    // Prefix tab agar 16 digit NIK tidak berubah jadi notasi ilmiah di Excel
+    const safeNik = c.nik ? `'\t${c.nik}`.replace("'\t", "'") : ""
     return [
       c.number,
-      c.nik ?? "",
+      safeNik,
       c.name,
       c.school,
       c.gender,
@@ -122,7 +172,7 @@ export function exportRankingCsv(
 export function downloadCandidateTemplateCsv() {
   const headers = [
     "Nama Lengkap",
-    "Jenis Kelamin (Putra)",
+    "Jenis Kelamin (Putra/Putri)",
     "Tanggal Lahir (YYYY-MM-DD)",
     "Sekolah",
     "NIK (16 Digit)",
@@ -141,12 +191,13 @@ export function printCandidateReport(
   const score = finalScore(candidate)
   const phase1 = isPhaseOnePassed(candidate)
   const docsValid = (candidate.documents ?? []).filter(Boolean).length
+  const safePhoto = sanitizeImageUrl(candidate.photoUrl)
 
   const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Laporan Kandidat - ${candidate.name} (${candidate.number})</title>
+  <title>Laporan Kandidat - ${escapeHtml(candidate.name)} (${escapeHtml(candidate.number)})</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 32px; line-height: 1.5; }
     .header { border-bottom: 3px solid #dc2626; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -170,14 +221,14 @@ export function printCandidateReport(
   <div class="header">
     <div style="display:flex;align-items:center;gap:16px;">
       ${
-        candidate.photoUrl
-          ? `<img src="${candidate.photoUrl}" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid #cbd5e1;" alt="${candidate.name}" />`
+        safePhoto
+          ? `<img src="${safePhoto}" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid #cbd5e1;" alt="${escapeHtml(candidate.name)}" />`
           : ""
       }
       <div>
-        <div class="subtitle">PASKA TRACK · Sistem Pendamping Internal</div>
+        <div class="subtitle">BACAPASMUIN! · Sistem Pendamping Internal</div>
         <h1 class="title">Laporan Perkembangan &amp; Evaluasi Kandidat</h1>
-        <div style="font-size:13px;color:#475569;margin-top:4px;">Nomor Peserta: <strong>${candidate.number}</strong> · Periode Seleksi ${referenceYear}</div>
+        <div style="font-size:13px;color:#475569;margin-top:4px;">Nomor Peserta: <strong>${escapeHtml(candidate.number)}</strong> · Periode Seleksi ${escapeHtml(referenceYear)}</div>
       </div>
     </div>
     <span class="badge">DOKUMEN INTERNAL</span>
@@ -185,20 +236,20 @@ export function printCandidateReport(
 
   <div class="grid">
     <div class="card">
-      <h3>Identitas & Profil</h3>
-      <div><strong>Nama Lengkap:</strong> ${candidate.name}</div>
-      <div><strong>Sekolah Asal:</strong> ${candidate.school}</div>
-      <div><strong>Jenis Kelamin:</strong> ${candidate.gender}</div>
-      <div><strong>Tanggal Lahir:</strong> ${candidate.birthDate} (${age.years} th ${age.months} bln ${age.days} hr per 17 Agt ${referenceYear})</div>
+      <h3>Identitas &amp; Profil</h3>
+      <div><strong>Nama Lengkap:</strong> ${escapeHtml(candidate.name)}</div>
+      <div><strong>Sekolah Asal:</strong> ${escapeHtml(candidate.school)}</div>
+      <div><strong>Jenis Kelamin:</strong> ${escapeHtml(candidate.gender)}</div>
+      <div><strong>Tanggal Lahir:</strong> ${escapeHtml(candidate.birthDate)} (${age.years} th ${age.months} bln ${age.days} hr per 17 Agt ${escapeHtml(referenceYear)})</div>
       <div><strong>Kelengkapan Berkas:</strong> ${docsValid} / 6 Dokumen Valid</div>
     </div>
     <div class="card">
-      <h3>Antropometri & Status Seleksi</h3>
-      <div><strong>Tinggi / Berat:</strong> ${candidate.heightCm ?? "—"} cm / ${candidate.weightKg ?? "—"} kg</div>
+      <h3>Antropometri &amp; Status Seleksi</h3>
+      <div><strong>Tinggi / Berat:</strong> ${escapeHtml(candidate.heightCm ?? "—")} cm / ${escapeHtml(candidate.weightKg ?? "—")} kg</div>
       <div><strong>BMI / IMT:</strong> ${
-        bmiInfo ? `${bmiInfo.value} (${bmiInfo.category})` : "Belum diukur"
+        bmiInfo ? `${bmiInfo.value} (${escapeHtml(bmiInfo.category)})` : "Belum diukur"
       }</div>
-      <div><strong>Tahap Aktif:</strong> Tahap ${candidate.stage} (${selectionStages[candidate.stage - 1]?.label ?? ""})</div>
+      <div><strong>Tahap Aktif:</strong> Tahap ${escapeHtml(candidate.stage)} (${escapeHtml(selectionStages[candidate.stage - 1]?.label ?? "")})</div>
       <div><strong>Status Standar Dasar:</strong> ${
         phase1 ? "MEMENUHI SYARAT" : "Dalam Proses / Belum Lengkap"
       }</div>
@@ -239,12 +290,12 @@ export function printCandidateReport(
                         : "—"
           return `<tr>
             <td>Tahap ${st.id}</td>
-            <td>${st.label}</td>
+            <td>${escapeHtml(st.label)}</td>
             <td>${
               st.phase === 1 ? "Standar Dasar" : "Simulasi Lapangan"
             }</td>
-            <td><strong>${stStatus.toUpperCase()}</strong></td>
-            <td>${val}</td>
+            <td><strong>${escapeHtml(stStatus.toUpperCase())}</strong></td>
+            <td>${escapeHtml(val)}</td>
           </tr>`
         })
         .join("")}
@@ -253,31 +304,28 @@ export function printCandidateReport(
 
   <div class="card" style="margin-top:20px;">
     <h3>Catatan Pelatih / Evaluasi</h3>
-    <p style="margin:0;font-size:13px;">${candidate.coachNote ?? "Belum ada catatan khusus."}</p>
+    <p style="margin:0;font-size:13px;">${escapeHtml(candidate.coachNote || "Belum ada catatan khusus.")}</p>
   </div>
 
   <div class="footer">
-    Dicetak pada ${new Date().toLocaleString("id-ID")} melalui PASKA TRACK (Sistem Pendamping Internal). Dokumen ini bukan pengumuman resmi portal BPIP.
+    Dicetak pada ${escapeHtml(new Date().toLocaleString("id-ID"))} melalui BACAPASMUIN! (Sistem Pendamping Internal). Dokumen ini bukan pengumuman resmi portal BPIP.
   </div>
 </body>
 </html>`
 
-  const win = window.open("", "_blank")
-  if (win) {
-    win.document.write(html)
-    win.document.close()
-  }
+  openPrintableHtml(html)
 }
 
 export function printAdmissionCard(
   candidate: Candidate,
   schedule?: SelectionSchedule,
 ) {
+  const safePhoto = sanitizeImageUrl(candidate.photoUrl)
   const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Kartu Ujian Internal - ${candidate.number}</title>
+  <title>Kartu Ujian Internal - ${escapeHtml(candidate.number)}</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 32px; }
     .card { max-width: 620px; border: 2px solid #0f172a; border-radius: 16px; overflow: hidden; }
@@ -295,27 +343,27 @@ export function printAdmissionCard(
   <div class="card">
     <div class="banner">
       <div>
-        <div style="font-size:11px;color:#fca5a5;font-weight:700;letter-spacing:0.12em;">KARTU PESERTA SIMULASI & SELEKSI INTERNAL</div>
-        <div style="font-size:18px;font-weight:800;margin-top:2px;">PASKA TRACK · PERIODE 2027</div>
+        <div style="font-size:11px;color:#fca5a5;font-weight:700;letter-spacing:0.12em;">KARTU PESERTA SIMULASI &amp; SELEKSI INTERNAL</div>
+        <div style="font-size:18px;font-weight:800;margin-top:2px;">BACAPASMUIN! · PERIODE 2027</div>
       </div>
-      <div style="background:#dc2626;padding:6px 12px;border-radius:8px;font-weight:800;font-size:14px;">${candidate.number}</div>
+      <div style="background:#dc2626;padding:6px 12px;border-radius:8px;font-weight:800;font-size:14px;">${escapeHtml(candidate.number)}</div>
     </div>
     <div class="content">
       <div style="display:flex;gap:16px;margin-bottom:16px;align-items:center;">
         ${
-          candidate.photoUrl
-            ? `<img src="${candidate.photoUrl}" style="width:70px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" alt="${candidate.name}" />`
+          safePhoto
+            ? `<img src="${safePhoto}" style="width:70px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" alt="${escapeHtml(candidate.name)}" />`
             : `<div style="width:70px;height:90px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8;text-align:center;">Foto 3x4</div>`
         }
         <div style="flex:1;">
-          <div style="font-size:16px;font-weight:800;color:#0f172a;">${candidate.name}</div>
-          <div style="font-size:12px;color:#64748b;margin-top:2px;">${candidate.school}</div>
-          <div style="font-size:12px;color:#dc2626;font-weight:700;margin-top:2px;">${candidate.number} · ${candidate.gender}</div>
+          <div style="font-size:16px;font-weight:800;color:#0f172a;">${escapeHtml(candidate.name)}</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px;">${escapeHtml(candidate.school)}</div>
+          <div style="font-size:12px;color:#dc2626;font-weight:700;margin-top:2px;">${escapeHtml(candidate.number)} · ${escapeHtml(candidate.gender)}</div>
         </div>
       </div>
-      <div class="row"><span>Nama Peserta</span><strong>${candidate.name}</strong></div>
-      <div class="row"><span>Asal Sekolah</span><strong>${candidate.school}</strong></div>
-      <div class="row"><span>Jenis Kelamin / Tgl Lahir</span><strong>${candidate.gender} · ${candidate.birthDate}</strong></div>
+      <div class="row"><span>Nama Peserta</span><strong>${escapeHtml(candidate.name)}</strong></div>
+      <div class="row"><span>Asal Sekolah</span><strong>${escapeHtml(candidate.school)}</strong></div>
+      <div class="row"><span>Jenis Kelamin / Tgl Lahir</span><strong>${escapeHtml(candidate.gender)} · ${escapeHtml(candidate.birthDate)}</strong></div>
       <div class="row"><span>Status Administrasi</span><strong>${
         candidate.stageStatuses[0] === "passed"
           ? "TERVERIFIKASI (SIAP)"
@@ -323,13 +371,13 @@ export function printAdmissionCard(
       }</strong></div>
       <div class="row"><span>Jadwal / Sesi Terdekat</span><strong>${
         schedule
-          ? `${schedule.title} (${schedule.date} · ${schedule.time})`
+          ? `${escapeHtml(schedule.title)} (${escapeHtml(schedule.date)} · ${escapeHtml(schedule.time)})`
           : "Sesuai Jadwal Tahap Aktif"
       }</strong></div>
-      <div class="row"><span>Lokasi Pelaksanaan</span><strong>${schedule?.location ?? "Sekretariat / Lapangan Utama"}</strong></div>
+      <div class="row"><span>Lokasi Pelaksanaan</span><strong>${escapeHtml(schedule?.location ?? "Sekretariat / Lapangan Utama")}</strong></div>
       <div class="stamp">
         <div>
-          <strong>Token Verifikasi Internal:</strong> PT-2027-${candidate.id.toUpperCase()}<br/>
+          <strong>Token Verifikasi Internal:</strong> PT-2027-${escapeHtml(candidate.id.toUpperCase())}<br/>
           <span style="color:#64748b;">Wajib dibawa bersama kartu pelajar asli saat registrasi sesi.</span>
         </div>
         <div style="text-align:right;font-weight:700;color:#15803d;">VALID</div>
@@ -339,9 +387,5 @@ export function printAdmissionCard(
 </body>
 </html>`
 
-  const win = window.open("", "_blank")
-  if (win) {
-    win.document.write(html)
-    win.document.close()
-  }
+  openPrintableHtml(html)
 }

@@ -216,7 +216,7 @@ export default function CandidateProjection({
       if (!str) return null
       if (str.trim().toUpperCase() === "DNF") return 0
       const cleaned = str
-        .replace(/\./g, "")
+        .replace(/\.(?=\d{3}(?!\d))/g, "")
         .replace(",", ".")
         .replace(/[^\d.]/g, "")
       const val = parseFloat(cleaned)
@@ -261,6 +261,7 @@ export default function CandidateProjection({
     return sessionEntries
   }, [sessions, records, candidateId, candidate])
 
+  const canEditAnthro = currentUser.role !== "candidate"
   const [showAnthroForm, setShowAnthroForm] = useState(false)
   const [logDate, setLogDate] = useState(() =>
     new Date().toISOString().slice(0, 10),
@@ -279,7 +280,9 @@ export default function CandidateProjection({
   const anthroLogs = useMemo(() => {
     if (!candidate) return []
     const logs = candidate.anthropometryHistory ?? []
-    if (logs.length > 0) return logs
+    if (logs.length > 0) {
+      return [...logs].sort((a, b) => a.date.localeCompare(b.date))
+    }
     if (candidate.heightCm && candidate.weightKg) {
       return [
         {
@@ -360,7 +363,7 @@ export default function CandidateProjection({
 
   function handleSaveAnthro(e: React.FormEvent) {
     e.preventDefault()
-    if (!candidate) return
+    if (!candidate || !canEditAnthro) return
     if (!logHeight || logHeight <= 0 || !logWeight || logWeight <= 0) return
     addAnthropometryLog(candidate.id, {
       date: logDate,
@@ -394,16 +397,18 @@ export default function CandidateProjection({
               <Badge tone={anthroLogs.length ? "info" : "neutral"}>
                 {anthroLogs.length} pengukuran
               </Badge>
-              <Button
-                variant="secondary"
-                onClick={() => setShowAnthroForm((v) => !v)}
-              >
-                <Plus className="size-4" /> Catat tinggi & berat
-              </Button>
+              {canEditAnthro ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowAnthroForm((v) => !v)}
+                >
+                  <Plus className="size-4" /> Catat tinggi & berat
+                </Button>
+              ) : null}
             </div>
           </div>
 
-          {showAnthroForm ? (
+          {showAnthroForm && canEditAnthro ? (
             <form
               onSubmit={handleSaveAnthro}
               className="border-b border-slate-100 bg-slate-50/80 p-5 sm:px-6"
@@ -660,7 +665,7 @@ export default function CandidateProjection({
                           {entry.note ?? "—"}
                         </td>
                         <td className="px-6 py-3.5 text-right">
-                          {entry.id !== "baseline" ? (
+                          {canEditAnthro && entry.id !== "baseline" ? (
                             <button
                               type="button"
                               onClick={() =>
@@ -668,6 +673,7 @@ export default function CandidateProjection({
                               }
                               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                               title="Hapus pengukuran ini"
+                              aria-label="Hapus pengukuran antropometri"
                             >
                               <Trash2 className="size-4" />
                             </button>

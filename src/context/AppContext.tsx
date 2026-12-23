@@ -215,7 +215,10 @@ type AppContextValue = {
   saveToCloud: (
     override?: Partial<AppDatabaseState>,
   ) => Promise<{ ok: boolean, message: string }>
-  refreshAndSync: (reason?: "initial" | "manual" | "idle") => Promise<void>
+  refreshAndSync: (
+    reason?: "initial" | "manual" | "idle",
+    customUrl?: string,
+  ) => Promise<{ ok: boolean; message: string }>
   syncToGoogleSheet: (
     customUrl?: string,
     silent?: boolean,
@@ -279,7 +282,18 @@ function loadStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function safeSetStorage(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    return true
+  } catch (err) {
+    console.warn(`[BACAPASMUIN] Gagal menyimpan localStorage (${key}):`, err)
+    return false
+  }
+}
+
 const DELETED_CANDIDATES_STORAGE_KEY = "paska-deleted-candidate-ids"
+const DELETED_CAT_ATTEMPTS_STORAGE_KEY = "paska-deleted-cat-attempt-ids"
 const MULTIUSER_SYNC_CHANNEL = "paska-multiuser-sync-v1"
 
 function loadDeletedCandidateIds(): Set<string> {
@@ -294,12 +308,40 @@ function loadDeletedCandidateIds(): Set<string> {
 }
 
 function saveDeletedCandidateIds(ids: Iterable<string>): void {
+  safeSetStorage(DELETED_CANDIDATES_STORAGE_KEY, Array.from(new Set(ids)))
+}
+
+function loadDeletedCatAttemptIds(): Set<string> {
   try {
-    localStorage.setItem(
-      DELETED_CANDIDATES_STORAGE_KEY,
-      JSON.stringify(Array.from(new Set(ids))),
+    const raw = localStorage.getItem(DELETED_CAT_ATTEMPTS_STORAGE_KEY)
+    if (!raw) return new Set<string>()
+    const parsed = JSON.parse(raw)
+    return new Set<string>(Array.isArray(parsed) ? parsed.filter(Boolean) : [])
+  } catch {
+    return new Set<string>()
+  }
+}
+
+function saveDeletedCatAttemptIds(ids: Iterable<string>): void {
+  safeSetStorage(DELETED_CAT_ATTEMPTS_STORAGE_KEY, Array.from(new Set(ids)))
+}
+
+const standardQuestionById = new Map(initialQuestions.map((q) => [q.id, q]))
+
+function extractCustomOrModifiedQuestions(list: CatQuestion[]): CatQuestion[] {
+  return list.filter((q) => {
+    if (!q?.id) return false
+    const std = standardQuestionById.get(q.id)
+    if (!std) return true
+    return (
+      q.question !== std.question ||
+      q.correctIndex !== std.correctIndex ||
+      q.status !== std.status ||
+      q.category !== std.category ||
+      q.explanation !== std.explanation ||
+      q.options.join("\0") !== std.options.join("\0")
     )
-  } catch {}
+  })
 }
 
 function readActiveCatCandidatesFromStorage(): Candidate[] {
@@ -354,13 +396,21 @@ function questionIdentity(question: CatQuestion): string {
 }
 
 function mergeWithStandardQuestions(loaded: CatQuestion[] | null | undefined): CatQuestion[] {
-  const standardIds = new Set(initialQuestions.map((q) => q.id))
-  // Preserve custom user-added questions (e.g. id starting with "q-")
-  const customQuestions = (Array.isArray(loaded) ? loaded : []).filter(
-    (q) => q && q.id && !standardIds.has(q.id) && !/^(pip|tiu)-\d+$/.test(q.id),
+  const loadedList = Array.isArray(loaded) ? loaded.filter((q) => q && q.id) : []
+  const modifiedStandardById = new Map<string, CatQuestion>()
+  const customQuestions: CatQuestion[] = []
+  for (const q of loadedList) {
+    if (standardQuestionById.has(q.id)) {
+      modifiedStandardById.set(q.id, q)
+    } else if (!/^(pip|tiu)-\d+$/.test(q.id)) {
+      customQuestions.push(q)
+    }
+  }
+  const resolvedStandard = initialQuestions.map(
+    (q) => modifiedStandardById.get(q.id) ?? q,
   )
   const seen = new Set<string>()
-  return [...customQuestions, ...initialQuestions].filter((question) => {
+  return [...customQuestions, ...resolvedStandard].filter((question) => {
     const identity = questionIdentity(question)
     if (seen.has(identity)) return false
     seen.add(identity)
@@ -589,11 +639,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {}
     return sanitized
   })
-  const [catTryoutAttempts, setCatTryoutAttempts] = useState<CatTryoutAttempt[]>(() =>
-    loadStorage<CatTryoutAttempt[]>("paska-cat-tryout-attempts", []).filter(
-      (attempt) => !legacyDemoCatAttemptIds.has(attempt.id),
-    ),
-  )
+  const [catTryoutAttempts, setCatTryoutAttempts] = useState<CatTryoutAttempt[]>(() => {
+    const deletedAttemptIds = loadDeletedCatAttemptIds()
+    return loadStorage<CatTryoutAttempt[]>("paska-cat-tryout-attempts", []).filter(
+      (attempt) =>
+        attempt &&
+        !legacyDemoCatAttemptIds.has(attempt.id) &&
+        !deletedAttemptIds.has(attempt.id),
+    )
+  })
   const [stageChecklists, setStageChecklists] =
     useState<Record<number, boolean[]>>(() =>
       loadStorage("paska-clean-checklists", defaultChecklists),
@@ -602,11 +656,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadStorage("paska-clean-schedules", initialSchedules),
   )
   const [questions, setQuestions] = useState<CatQuestion[]>(() => {
-    const loaded = loadStorage<CatQuestion[]>("paska-clean-questions", initialQuestions)
+    const loaded = loadStorage<CatQuestion[]>("paska-clean-questions", [])
     const merged = mergeWithStandardQuestions(loaded)
-    try {
-      localStorage.setItem("paska-clean-questions", JSON.stringify(merged))
-    } catch {}
+    // Hanya simpan soal kustom/hasil edit di localStorage agar hemat kuota (~3 MB lebih ringan)
+    safeSetStorage("paska-clean-questions", extractCustomOrModifiedQuestions(merged))
     return merged
   })
   const [supportingDocs, setSupportingDocs] = useState<SupportingDoc[]>(() =>
@@ -812,6 +865,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [allCandidates, activeCycle.id])
 
   const deletedCandidateIdsRef = useRef<Set<string>>(loadDeletedCandidateIds())
+  const deletedCatAttemptIdsRef = useRef<Set<string>>(loadDeletedCatAttemptIds())
   const syncChannelRef = useRef<BroadcastChannel | null>(null)
 
   const broadcastStateSync = useCallback((source: string) => {
@@ -892,29 +946,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Save to localStorage whenever state changes
   useEffect(() => {
-    localStorage.setItem("paska-clean-cycles", JSON.stringify(cycles))
+    safeSetStorage("paska-clean-cycles", cycles)
   }, [cycles])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-active-cycle",
-      JSON.stringify(activeCycleId),
-    )
+    safeSetStorage("paska-clean-active-cycle", activeCycleId)
   }, [activeCycleId])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-users", JSON.stringify(users))
+    safeSetStorage("paska-clean-users", users)
   }, [users])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-current-user",
-      JSON.stringify(currentUserId),
-    )
+    safeSetStorage("paska-clean-current-user", currentUserId)
   }, [currentUserId])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-auth", JSON.stringify(isAuthenticated))
+    safeSetStorage("paska-clean-auth", isAuthenticated)
   }, [isAuthenticated])
 
   useEffect(() => {
@@ -941,24 +989,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         cycleYear: activeCycle.year || 2027,
         deletedCandidateIds: deletedCandidateIdsRef.current,
       })
-      localStorage.setItem("paska-clean-candidates", JSON.stringify(merged))
+      safeSetStorage("paska-clean-candidates", merged)
       if (merged.length !== allCandidates.length) {
         stateRef.current = { ...stateRef.current, allCandidates: merged }
         setAllCandidates(merged)
       }
       return
     }
-    localStorage.setItem(
-      "paska-clean-candidates",
-      JSON.stringify(allCandidates),
-    )
+    safeSetStorage("paska-clean-candidates", allCandidates)
   }, [allCandidates, activeCycle.id, activeCycle.year])
 
   useEffect(() => {
     const storedAttempts = loadStorage<CatTryoutAttempt[]>(
       "paska-cat-tryout-attempts",
       [],
-    )
+    ).filter((sa) => sa && sa.id && !deletedCatAttemptIdsRef.current.has(sa.id))
     const currentAttemptIds = new Set(catTryoutAttempts.map((a) => a.id))
     const hasMissingAttemptFromStorage = storedAttempts.some(
       (sa) =>
@@ -973,10 +1018,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         [],
         storedAttempts,
       )
-      localStorage.setItem(
-        "paska-cat-tryout-attempts",
-        JSON.stringify(mergedAttempts),
-      )
+      safeSetStorage("paska-cat-tryout-attempts", mergedAttempts)
       if (mergedAttempts.length !== catTryoutAttempts.length) {
         stateRef.current = {
           ...stateRef.current,
@@ -986,10 +1028,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       return
     }
-    localStorage.setItem(
-      "paska-cat-tryout-attempts",
-      JSON.stringify(catTryoutAttempts),
-    )
+    safeSetStorage("paska-cat-tryout-attempts", catTryoutAttempts)
   }, [catTryoutAttempts])
 
   // Real-time Cross-Tab Synchronization (storage event + BroadcastChannel)
@@ -1098,69 +1137,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-checklists",
-      JSON.stringify(stageChecklists),
-    )
+    safeSetStorage("paska-clean-checklists", stageChecklists)
   }, [stageChecklists])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-schedules", JSON.stringify(schedules))
+    safeSetStorage("paska-clean-schedules", schedules)
   }, [schedules])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-questions", JSON.stringify(questions))
+    safeSetStorage(
+      "paska-clean-questions",
+      extractCustomOrModifiedQuestions(questions),
+    )
   }, [questions])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-supporting-docs",
-      JSON.stringify(supportingDocs),
-    )
+    safeSetStorage("paska-clean-supporting-docs", supportingDocs)
   }, [supportingDocs])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-standards", JSON.stringify(standardRules))
+    safeSetStorage("paska-clean-standards", standardRules)
   }, [standardRules])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-ranking-published",
-      JSON.stringify(rankingPublished),
-    )
+    safeSetStorage("paska-clean-ranking-published", rankingPublished)
   }, [rankingPublished])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-audit", JSON.stringify(auditLogs))
+    safeSetStorage("paska-clean-audit", auditLogs)
   }, [auditLogs])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-sessions", JSON.stringify(sessions))
+    safeSetStorage("paska-clean-sessions", sessions)
   }, [sessions])
 
   useEffect(() => {
-    localStorage.setItem("paska-clean-records", JSON.stringify(records))
+    safeSetStorage("paska-clean-records", records)
   }, [records])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-ishihara-sessions",
-      JSON.stringify(ishiharaSessions),
-    )
+    safeSetStorage("paska-clean-ishihara-sessions", ishiharaSessions)
   }, [ishiharaSessions])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-ishihara-allowlist",
-      JSON.stringify(ishiharaAllowlist),
-    )
+    safeSetStorage("paska-clean-ishihara-allowlist", ishiharaAllowlist)
   }, [ishiharaAllowlist])
 
   useEffect(() => {
-    localStorage.setItem(
-      "paska-clean-ishihara-results",
-      JSON.stringify(ishiharaResults),
-    )
+    safeSetStorage("paska-clean-ishihara-results", ishiharaResults)
   }, [ishiharaResults])
 
   const showToast = useCallback(
@@ -1184,6 +1208,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const isSavingRef = useRef<boolean>(false)
   const saveQueueRef = useRef<Partial<AppDatabaseState> | null>(null)
   const saveDebounceTimerRef = useRef<number | null>(null)
+  const pendingSaveResolversRef = useRef<
+    Array<(res: { ok: boolean; message: string }) => void>
+  >([])
   const pendingSaveOverrideRef = useRef<Partial<AppDatabaseState>>({})
   const initialMountDone = useRef<boolean>(false)
 
@@ -1236,7 +1263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       s: s.sessions,
       r: s.records,
       sch: s.schedules,
-      q: s.questions,
+      q: extractCustomOrModifiedQuestions(s.questions),
       d: s.supportingDocs,
       st: s.standardRules,
       ch: s.stageChecklists,
@@ -1373,18 +1400,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (mergedState.records) {
           setRecords(mergedState.records)
         }
-        try {
-          localStorage.setItem(
-            "paska-clean-candidates",
-            JSON.stringify(mergedState.candidates),
+        if (mergedState.schedules) {
+          setSchedules(mergedState.schedules)
+        }
+        if (mergedState.auditLogs) {
+          setAuditLogs(mergedState.auditLogs)
+        }
+        if (mergedState.ishiharaSessions) {
+          setIshiharaSessions(mergedState.ishiharaSessions)
+        }
+        if (mergedState.ishiharaResults) {
+          setIshiharaResults(mergedState.ishiharaResults)
+        }
+        safeSetStorage("paska-clean-candidates", mergedState.candidates)
+        if (mergedState.catTryoutAttempts) {
+          safeSetStorage(
+            "paska-cat-tryout-attempts",
+            mergedState.catTryoutAttempts,
           )
-          if (mergedState.catTryoutAttempts) {
-            localStorage.setItem(
-              "paska-cat-tryout-attempts",
-              JSON.stringify(mergedState.catTryoutAttempts),
-            )
-          }
-        } catch {}
+        }
         broadcastStateSync("executePushToCloud")
 
         const stateToPush: AppDatabaseState = {
@@ -1402,7 +1436,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             s: stateToPush.sessions,
             r: stateToPush.records,
             sch: stateToPush.schedules,
-            q: stateToPush.questions,
+            q: extractCustomOrModifiedQuestions(stateToPush.questions || []),
             d: stateToPush.supportingDocs,
             st: stateToPush.standardRules,
             ch: stateToPush.stageChecklists,
@@ -1447,18 +1481,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       if (saveDebounceTimerRef.current) {
         window.clearTimeout(saveDebounceTimerRef.current)
+        saveDebounceTimerRef.current = null
       }
       if (immediate) {
         const toSave = { ...pendingSaveOverrideRef.current }
         pendingSaveOverrideRef.current = {}
-        return executePushToCloud(toSave)
+        const waitingResolvers = pendingSaveResolversRef.current.splice(0)
+        return executePushToCloud(toSave).then((res) => {
+          waitingResolvers.forEach((resolveFn) => resolveFn(res))
+          return res
+        })
       }
       return new Promise((resolve) => {
+        pendingSaveResolversRef.current.push(resolve)
         saveDebounceTimerRef.current = window.setTimeout(async () => {
+          saveDebounceTimerRef.current = null
           const toSave = { ...pendingSaveOverrideRef.current }
           pendingSaveOverrideRef.current = {}
+          const waitingResolvers = pendingSaveResolversRef.current.splice(0)
           const res = await executePushToCloud(toSave)
-          resolve(res)
+          waitingResolvers.forEach((resolveFn) => resolveFn(res))
         }, 350)
       })
     },
@@ -1468,14 +1510,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const currentQuestions = stateRef.current.questions
     const migratedQuestions = mergeWithStandardQuestions(currentQuestions)
-    if (JSON.stringify(currentQuestions) === JSON.stringify(migratedQuestions)) return
+    if (
+      currentQuestions.length === migratedQuestions.length &&
+      currentQuestions.every((q, i) => q.id === migratedQuestions[i]?.id)
+    ) {
+      return
+    }
     stateRef.current = { ...stateRef.current, questions: migratedQuestions }
     setQuestions(migratedQuestions)
-    try {
-      localStorage.setItem("paska-clean-questions", JSON.stringify(migratedQuestions))
-    } catch {}
+    safeSetStorage(
+      "paska-clean-questions",
+      extractCustomOrModifiedQuestions(migratedQuestions),
+    )
     void saveToCloud({ questions: migratedQuestions })
-  }, [saveToCloud, standardQuestionSetVersion])
+  }, [saveToCloud])
 
   const saveCatTryoutAttempt = useCallback(
     (attempt: CatTryoutAttempt) => {
@@ -1664,7 +1712,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const existing = stateRef.current.catTryoutAttempts.find((item) => item.id === attemptId)
       if (!existing) return
+      deletedCatAttemptIdsRef.current.add(attemptId)
+      saveDeletedCatAttemptIds(deletedCatAttemptIdsRef.current)
       const nextAttempts = stateRef.current.catTryoutAttempts.filter((item) => item.id !== attemptId)
+      const nowIso = new Date().toISOString()
       const latestRemaining = nextAttempts
         .filter((item) => item.candidateId === existing.candidateId)
         .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt))[0]
@@ -1681,6 +1732,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           tiu: latestRemaining?.tiuScoreScaled ?? null,
           stageStatuses,
           updatedAt: "Baru saja",
+          updatedAtIso: nowIso,
         }
       })
       stateRef.current = {
@@ -1688,6 +1740,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         catTryoutAttempts: nextAttempts,
         allCandidates: nextCandidates,
       }
+      safeSetStorage("paska-cat-tryout-attempts", nextAttempts)
+      safeSetStorage("paska-clean-candidates", nextCandidates)
       setCatTryoutAttempts(nextAttempts)
       setAllCandidates(nextCandidates)
       logAudit(
@@ -1735,16 +1789,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteCycle = useCallback(
     (id: string) => {
+      if (currentUser.role !== "admin") {
+        showToast("Hanya administrator yang dapat menghapus periode seleksi.", "warning")
+        return
+      }
       const target = cycles.find((c) => c.id === id)
       if (!target) return
       const remainingCycles = cycles.filter((c) => c.id !== id)
+      const removedCandidates = allCandidates.filter((c) => c.cycleId === id)
+      for (const rc of removedCandidates) {
+        deletedCandidateIdsRef.current.add(rc.id)
+      }
+      saveDeletedCandidateIds(deletedCandidateIdsRef.current)
       let remainingCandidates = allCandidates.filter((c) => c.cycleId !== id)
       if (remainingCandidates.length === 0) {
-        remainingCandidates = seededCandidates.map((c) => ({
-          ...c,
-          cycleId: remainingCycles[0]?.id ?? "cycle-2027-kab",
-        }))
+        remainingCandidates = seededCandidates.map((c) => {
+          deletedCandidateIdsRef.current.delete(c.id)
+          return {
+            ...c,
+            cycleId: remainingCycles[0]?.id ?? "cycle-2027-kab",
+          }
+        })
+        saveDeletedCandidateIds(deletedCandidateIdsRef.current)
       }
+      safeSetStorage("paska-clean-candidates", remainingCandidates)
       setCycles(remainingCycles)
       setAllCandidates(remainingCandidates)
       const nextActiveId =
@@ -1762,9 +1830,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         cycles: remainingCycles,
         candidates: remainingCandidates,
         activeCycleId: nextActiveId,
+        deletedCandidateIds: Array.from(deletedCandidateIdsRef.current),
       })
     },
-    [cycles, allCandidates, activeCycleId, logAudit, showToast, saveToCloud],
+    [currentUser.role, cycles, allCandidates, activeCycleId, logAudit, showToast, saveToCloud],
   )
 
   // Auth & User actions
@@ -1913,37 +1982,58 @@ export function AppProvider({ children }: { children: ReactNode }) {
       googleProfile?: { name?: string; picture?: string },
     ): { success: boolean; error?: string } => {
       const cleanEmail = emailInput.trim().toLowerCase()
-      const allowedEmails = [
+      const primaryCoachEmails = [
         "andiaqillahfadiahaswat@gmail.com",
         "andiaqillah@muallimin.sch.id",
       ]
 
-      if (!allowedEmails.includes(cleanEmail)) {
-        const errMsg = `Akses Ditolak: Email "${cleanEmail}" bukan akun Google Pelatih resmi terdaftar.`
+      const allowlistMatch = stateRef.current.ishiharaAllowlist.find(
+        (acc) =>
+          acc.emailNormalized.trim().toLowerCase() === cleanEmail &&
+          acc.isAllowed &&
+          acc.role !== "participant",
+      )
+      const staffUserMatch = stateRef.current.users.find(
+        (u) =>
+          u.email.trim().toLowerCase() === cleanEmail &&
+          u.active &&
+          u.role !== "candidate",
+      )
+
+      const isPrimaryCoach = primaryCoachEmails.includes(cleanEmail)
+      if (!isPrimaryCoach && !allowlistMatch && !staffUserMatch) {
+        const errMsg = `Akses Ditolak: Email "${cleanEmail}" bukan akun Google Pelatih/Staf resmi terdaftar atau belum diaktifkan.`
         showToast(errMsg, "danger")
         logAudit(
           "Gagal Login Google Pelatih",
           cleanEmail,
-          "Email Google tidak terdaftar dalam whitelist pelatih",
+          "Email Google tidak terdaftar dalam whitelist pelatih/staf aktif",
         )
         return { success: false, error: errMsg }
       }
 
-      const coachUserId = "user-coach-andi"
-      const existingUser = users.find(
-        (u) =>
-          u.email.toLowerCase() === cleanEmail ||
-          u.id === coachUserId ||
-          u.role === "admin",
-      )
+      const resolvedRole: UserProfile["role"] = isPrimaryCoach
+        ? "admin"
+        : staffUserMatch?.role ??
+          (allowlistMatch?.role === "admin" ? "admin" : "coach")
+
+      const coachUserId =
+        staffUserMatch?.id ||
+        (isPrimaryCoach ? "user-coach-andi" : `user-staff-${cleanEmail.replace(/[^a-z0-9]/g, "-")}`)
 
       const coachProfile: UserProfile = {
-        id: existingUser?.id || coachUserId,
-        name: googleProfile?.name || existingUser?.name || "Coach Andi Aqillah",
+        id: coachUserId,
+        name:
+          googleProfile?.name ||
+          staffUserMatch?.name ||
+          allowlistMatch?.fullName ||
+          "Coach Andi Aqillah",
         email: cleanEmail,
-        role: "admin",
-        avatar: googleProfile?.picture || existingUser?.avatar || "CA",
-        title: "Pelatih Kepala MA Mu'allimin",
+        role: resolvedRole,
+        avatar: googleProfile?.picture || staffUserMatch?.avatar || makeAvatar(googleProfile?.name || allowlistMatch?.fullName || "CA"),
+        title:
+          staffUserMatch?.title ||
+          (isPrimaryCoach ? "Pelatih Kepala MA Mu'allimin" : "Tim Pembina & Penguji"),
         active: true,
       }
 
@@ -1964,7 +2054,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )
       return { success: true }
     },
-    [users, showToast, logAudit],
+    [showToast, logAudit],
   )
 
   const logout = useCallback(() => {
@@ -2433,23 +2523,56 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deleteIntervalLog = useCallback(
     (candidateId: string, logId: string) => {
       const currentList = stateRef.current.allCandidates
+      const nowIso = new Date().toISOString()
       const nextCandidates = currentList.map((cand) => {
         if (cand.id !== candidateId) return cand
         const history = (cand.intervalHistory ?? []).filter(
-          (item) => item.id !== logId,
+          (item) => item.id !== logId && item.sessionId !== logId,
         )
         return {
           ...cand,
           intervalHistory: history,
           updatedAt: "Baru saja",
+          updatedAtIso: nowIso,
         }
       })
-      stateRef.current = { ...stateRef.current, allCandidates: nextCandidates }
+
+      // Jika log berasal dari sesi (logId === sessionId), bersihkan metrik interval pada record sesi tersebut
+      const recKey = `${logId}:${candidateId}`
+      const existingRec = stateRef.current.records[recKey]
+      let nextRecords = stateRef.current.records
+      if (existingRec?.metrics) {
+        const cleanedMetrics: Record<string, string> = {}
+        for (const [k, v] of Object.entries(existingRec.metrics)) {
+          if (
+            k === "runMode" ||
+            k.startsWith("interval")
+          ) {
+            continue
+          }
+          cleanedMetrics[k] = v
+        }
+        nextRecords = {
+          ...stateRef.current.records,
+          [recKey]: {
+            ...existingRec,
+            metrics: cleanedMetrics,
+            updatedAt: nowIso,
+          },
+        }
+        setRecords(nextRecords)
+      }
+
+      stateRef.current = {
+        ...stateRef.current,
+        allCandidates: nextCandidates,
+        records: nextRecords,
+      }
       setAllCandidates(nextCandidates)
       showToast("Riwayat sesi latihan interval dihapus.", "warning")
-      saveToCloud({ candidates: nextCandidates })
+      saveToCloud({ candidates: nextCandidates, records: nextRecords })
     },
-    [showToast, saveToCloud],
+    [setRecords, showToast, saveToCloud],
   )
 
   const syncCandidateFromSession = useCallback(
@@ -2756,11 +2879,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
               (value): value is number => value !== undefined,
             )
             if (latest.pbbScore !== undefined && latest.pbbScore > 0) {
-              patch.pbb = Number(latest.pbbScore.toFixed(1))
+              patch.pbb = Math.min(100, Math.max(0, Number(latest.pbbScore.toFixed(1))))
             } else if (components.length === 3 && components.every((v) => v <= 40)) {
-              patch.pbb = Number(components.reduce((a, b) => a + b, 0).toFixed(1))
+              const sum = components.reduce((a, b) => a + b, 0)
+              patch.pbb = Math.min(100, Math.max(0, Number(sum.toFixed(1))))
             } else if (components.length > 0) {
-              patch.pbb = Number((components.reduce((a, b) => a + b, 0) / components.length).toFixed(1))
+              patch.pbb = Math.min(
+                100,
+                Math.max(
+                  0,
+                  Number((components.reduce((a, b) => a + b, 0) / components.length).toFixed(1)),
+                ),
+              )
             }
           } else if (sessionType === "fitness") {
             const isRunDnf = metrics.runDnf === "yes"
@@ -2778,10 +2908,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 .map((i) => parseFloat(metrics[`intervalLap${i}`] || ""))
                 .filter((v) => !isNaN(v) && v > 0)
 
+              let completedSets = laps.length
               if (laps.length === 0) {
                 const directAvg = parseFloat(metrics.intervalAvg || "")
                 if (!isNaN(directAvg) && directAvg > 0) {
-                  laps = Array.from({ length: Math.max(1, targetSets) }, () => directAvg)
+                  laps = [directAvg]
+                  const recordedSets = parseInt(metrics.intervalCompletedSets || "", 10)
+                  completedSets = Number.isFinite(recordedSets) && recordedSets > 0 ? recordedSets : targetSets
                 }
               }
 
@@ -2790,7 +2923,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
               )
 
               if (laps.length > 0) {
-                const completedSets = laps.length
                 const avgSplit = laps.reduce((a, b) => a + b, 0) / laps.length
 
                 const todayStr = new Date().toISOString().slice(0, 10)
@@ -2908,10 +3040,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
                       label: "Shuttle run",
                       current: `${shuttle} dtk`,
                       target: "15,4 dtk",
-                      percent: Math.min(
-                        100,
-                        Math.max(40, Math.round((15.4 / shuttle) * 100)),
-                      ),
+                      percent:
+                        shuttle > 0
+                          ? Math.min(
+                              100,
+                              Math.max(40, Math.round((15.4 / shuttle) * 100)),
+                            )
+                          : 0,
                     }
                   : getExisting("Shuttle run"),
               ].filter(Boolean) as NonNullable<Candidate["physicalMetrics"]>
@@ -3007,12 +3142,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
               (v): v is number => v !== undefined,
             )
             if (latest.interviewScore !== undefined && latest.interviewScore > 0) {
-              patch.personality = Number(latest.interviewScore.toFixed(1))
+              patch.personality = Math.min(
+                100,
+                Math.max(0, Number(latest.interviewScore.toFixed(1))),
+              )
             } else if (vals.length === 3 && vals.every((v) => v <= 40)) {
-              patch.personality = Number(vals.reduce((a, b) => a + b, 0).toFixed(1))
+              patch.personality = Math.min(
+                100,
+                Math.max(0, Number(vals.reduce((a, b) => a + b, 0).toFixed(1))),
+              )
             } else if (vals.length > 0) {
-              patch.personality = Number(
-                (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1),
+              patch.personality = Math.min(
+                100,
+                Math.max(
+                  0,
+                  Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)),
+                ),
               )
             }
           }
@@ -3481,74 +3626,82 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toggleAuthorizedAccount = useCallback(
     (id: string) => {
-      let updated: AuthorizedAccount[] = []
-      setIshiharaAllowlist((prev) => {
-        updated = prev.map((a) => (a.id === id ? { ...a, isAllowed: !a.isAllowed } : a))
-        return updated
-      })
-      const target = ishiharaAllowlist.find((a) => a.id === id)
+      const prevList = stateRef.current.ishiharaAllowlist
+      const target = prevList.find((a) => a.id === id)
+      const updated = prevList.map((a) =>
+        a.id === id ? { ...a, isAllowed: !a.isAllowed } : a,
+      )
+      stateRef.current = { ...stateRef.current, ishiharaAllowlist: updated }
+      setIshiharaAllowlist(updated)
       logAudit(
         "TOGGLE_ALLOWLIST",
         target?.emailNormalized ?? id,
         `Mengubah status izin akun menjadi ${target?.isAllowed ? "Nonaktif" : "Aktif"}`,
       )
-      showToast(`Status izin akun ${target?.emailNormalized} diperbarui.`)
+      showToast(`Status izin akun ${target?.emailNormalized ?? id} diperbarui.`)
       saveToCloud({ ishiharaAllowlist: updated })
     },
-    [ishiharaAllowlist, logAudit, showToast, saveToCloud],
+    [logAudit, showToast, saveToCloud],
   )
 
   const updateAuthorizedAccountRole = useCallback(
     (id: string, role: AccountRole) => {
-      let updated: AuthorizedAccount[] = []
-      setIshiharaAllowlist((prev) => {
-        updated = prev.map((a) => (a.id === id ? { ...a, role } : a))
-        return updated
-      })
-      const target = ishiharaAllowlist.find((a) => a.id === id)
+      const prevList = stateRef.current.ishiharaAllowlist
+      const target = prevList.find((a) => a.id === id)
+      const updated = prevList.map((a) => (a.id === id ? { ...a, role } : a))
+      stateRef.current = { ...stateRef.current, ishiharaAllowlist: updated }
+      setIshiharaAllowlist(updated)
       logAudit("UPDATE_ROLE", target?.emailNormalized ?? id, `Mengubah peran menjadi ${role}`)
-      showToast(`Peran akun ${target?.emailNormalized} diubah menjadi ${role}.`)
+      showToast(`Peran akun ${target?.emailNormalized ?? id} diubah menjadi ${role}.`)
       saveToCloud({ ishiharaAllowlist: updated })
     },
-    [ishiharaAllowlist, logAudit, showToast, saveToCloud],
+    [logAudit, showToast, saveToCloud],
   )
 
   const deleteAuthorizedAccount = useCallback(
     (id: string) => {
-      const target = ishiharaAllowlist.find((a) => a.id === id)
-      const remaining = ishiharaAllowlist.filter((a) => a.id !== id)
+      const prevList = stateRef.current.ishiharaAllowlist
+      const target = prevList.find((a) => a.id === id)
+      const remaining = prevList.filter((a) => a.id !== id)
+      stateRef.current = { ...stateRef.current, ishiharaAllowlist: remaining }
       setIshiharaAllowlist(remaining)
       logAudit("DELETE_ALLOWLIST", target?.emailNormalized ?? id, `Mencabut izin akun ${target?.fullName}`)
-      showToast(`Izin akun ${target?.emailNormalized} telah dicabut.`, "warning")
+      showToast(`Izin akun ${target?.emailNormalized ?? id} telah dicabut.`, "warning")
       saveToCloud({ ishiharaAllowlist: remaining })
     },
-    [ishiharaAllowlist, logAudit, showToast, saveToCloud],
+    [logAudit, showToast, saveToCloud],
   )
 
   const addIshiharaSession = useCallback(
     (session: Omit<IshiharaTestSession, "id" | "createdAt">) => {
       const now = new Date().toISOString()
+      const newSessionId = `session-ish-${Date.now()}`
       const newSession: IshiharaTestSession = {
         ...session,
-        id: `session-ish-${Date.now()}`,
+        id: newSessionId,
+        assignments: (session.assignments || []).map((asg) => ({
+          ...asg,
+          sessionId: newSessionId,
+        })),
         createdAt: now,
       }
-      const updated = [newSession, ...ishiharaSessions]
+      const updated = [newSession, ...stateRef.current.ishiharaSessions]
+      stateRef.current = { ...stateRef.current, ishiharaSessions: updated }
       setIshiharaSessions(updated)
       logAudit("CREATE_SESSION", newSession.code, `Membuat sesi skrining ${newSession.name} (${newSession.mode})`)
       showToast(`Sesi "${newSession.name}" (${newSession.code}) berhasil dibuat.`, "success")
       saveToCloud({ ishiharaSessions: updated })
     },
-    [ishiharaSessions, logAudit, showToast, saveToCloud],
+    [logAudit, showToast, saveToCloud],
   )
 
   const updateIshiharaSession = useCallback(
     (id: string, patch: Partial<IshiharaTestSession>) => {
-      let updated: IshiharaTestSession[] = []
-      setIshiharaSessions((prev) => {
-        updated = prev.map((s) => (s.id === id ? { ...s, ...patch } : s))
-        return updated
-      })
+      const updated = stateRef.current.ishiharaSessions.map((s) =>
+        s.id === id ? { ...s, ...patch } : s,
+      )
+      stateRef.current = { ...stateRef.current, ishiharaSessions: updated }
+      setIshiharaSessions(updated)
       showToast("Sesi skrining berhasil diperbarui.")
       saveToCloud({ ishiharaSessions: updated })
     },
@@ -3557,31 +3710,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteIshiharaSession = useCallback(
     (id: string) => {
-      const target = ishiharaSessions.find((s) => s.id === id)
-      const remaining = ishiharaSessions.filter((s) => s.id !== id)
+      const prevList = stateRef.current.ishiharaSessions
+      const target = prevList.find((s) => s.id === id)
+      const remaining = prevList.filter((s) => s.id !== id)
+      stateRef.current = { ...stateRef.current, ishiharaSessions: remaining }
       setIshiharaSessions(remaining)
       logAudit("DELETE_SESSION", target?.code ?? id, `Menghapus sesi ${target?.name}`)
       showToast(`Sesi "${target?.name}" berhasil dihapus.`, "warning")
       saveToCloud({ ishiharaSessions: remaining })
     },
-    [ishiharaSessions, logAudit, showToast, saveToCloud],
+    [logAudit, showToast, saveToCloud],
   )
 
   const updateSessionAssignment = useCallback(
-    (sessionId: string, assignmentId: string, patch: Partial<TestAssignment>) => {
-      let updated: IshiharaTestSession[] = []
-      setIshiharaSessions((prev) => {
-        updated = prev.map((sess) => {
-          if (sess.id !== sessionId) return sess
-          return {
-            ...sess,
-            assignments: sess.assignments.map((asg) =>
-              asg.id === assignmentId ? { ...asg, ...patch } : asg,
-            ),
-          }
-        })
-        return updated
+    (sessionId: string, assignmentIdOrParticipantId: string, patch: Partial<TestAssignment>) => {
+      const updated = stateRef.current.ishiharaSessions.map((sess) => {
+        if (sess.id !== sessionId) return sess
+        return {
+          ...sess,
+          assignments: sess.assignments.map((asg) =>
+            asg.id === assignmentIdOrParticipantId ||
+            asg.participantId === assignmentIdOrParticipantId
+              ? { ...asg, ...patch }
+              : asg,
+          ),
+        }
       })
+      stateRef.current = { ...stateRef.current, ishiharaSessions: updated }
+      setIshiharaSessions(updated)
       saveToCloud({ ishiharaSessions: updated })
     },
     [saveToCloud],
@@ -3592,7 +3748,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const updated = [result, ...stateRef.current.ishiharaResults]
       stateRef.current = { ...stateRef.current, ishiharaResults: updated }
       setIshiharaResults(updated)
-      updateSessionAssignment(result.sessionId, `asg-${result.participantId}`, {
+      updateSessionAssignment(result.sessionId, result.participantId, {
         status: result.completionStatus === "completed" ? "completed" : "in_progress",
         completedAt: result.createdAt,
         accuracy: result.accuracy,
@@ -3604,7 +3760,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       // Kombinasikan status Tahap 4 (Rikkes) dengan hasil Anamnesa yang sudah ada agar status TMS/Review tidak tertimpa
       const ishiharaStageStatus: StageStatus =
-        result.screeningInterpretation === "normal" ? "passed" : "review"
+        result.screeningInterpretation === "normal"
+          ? "passed"
+          : result.screeningInterpretation === "total_color_blind"
+            ? "failed"
+            : "review"
       let combinedStageStatus: StageStatus = ishiharaStageStatus
 
       const medicalSessions = stateRef.current.sessions.filter(
@@ -3696,8 +3856,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ])
 
   const resetAllData = useCallback(() => {
-    localStorage.clear()
+    if (currentUser.role !== "admin") {
+      showToast("Hanya administrator yang dapat mereset seluruh database.", "warning")
+      return
+    }
+    const savedGas = localStorage.getItem("paska-gas-url")
+    const savedClientId = localStorage.getItem("paska_google_client_id")
+    try {
+      localStorage.clear()
+      if (savedGas) localStorage.setItem("paska-gas-url", savedGas)
+      if (savedClientId) localStorage.setItem("paska_google_client_id", savedClientId)
+    } catch {}
     deletedCandidateIdsRef.current.clear()
+    deletedCatAttemptIdsRef.current.clear()
+    lastSyncedHash.current = ""
     setCycles(initialCycles)
     setActiveCycleId(initialCycles[0].id)
     setUsers(initialUsers)
@@ -3712,12 +3884,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStandardRules(initialStandardRules)
     setRankingPublishedState(false)
     setAuditLogs(initialAuditLogs)
+    setIshiharaSessions(defaultIshiharaSessions)
+    setIshiharaAllowlist(initialAuthorizedAccounts)
+    setIshiharaResults([])
     setSessions([])
-    setRecords({})
+    setRecords({
+      [CAT_KIOSK_EXIT_TOKEN_RECORD_KEY]: {
+        metrics: { token: DEFAULT_CAT_EXIT_TOKEN },
+        result: "pending",
+        discipline: "-",
+        focus: "-",
+        stamina: "-",
+        note: "CAT Kiosk Exit Token",
+        savedAt: new Date().toISOString(),
+      },
+    })
     broadcastStateSync("resetAllData")
     window.dispatchEvent(new CustomEvent("paska-track-updated"))
     showToast("Seluruh data berhasil direset ke kondisi awal.", "info")
-  }, [broadcastStateSync, showToast])
+  }, [currentUser.role, defaultIshiharaSessions, broadcastStateSync, showToast, setSessions, setRecords])
 
   // Google Sheet Methods
   const setGoogleSheetUrl = useCallback((url: string) => {
@@ -3730,10 +3915,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAutoSyncGoogleSheetState(enabled)
   }, [])
 
+  const currentDataHash = useMemo(() => {
+    if (!googleSheetUrl || !lastSyncedHash.current) return ""
+    return JSON.stringify({
+      c: allCandidates,
+      cat: catTryoutAttempts,
+      s: sessions,
+      r: records,
+      sch: schedules,
+      q: extractCustomOrModifiedQuestions(questions),
+      d: supportingDocs,
+      st: standardRules,
+      ch: stageChecklists,
+      ish: ishiharaSessions || [],
+      alw: ishiharaAllowlist || [],
+      res: ishiharaResults || [],
+    })
+  }, [
+    googleSheetUrl,
+    allCandidates,
+    catTryoutAttempts,
+    sessions,
+    records,
+    schedules,
+    questions,
+    supportingDocs,
+    standardRules,
+    stageChecklists,
+    ishiharaSessions,
+    ishiharaAllowlist,
+    ishiharaResults,
+  ])
+
   const hasUnsavedChanges = Boolean(
     googleSheetUrl &&
       lastSyncedHash.current &&
-      computeDataHash() !== lastSyncedHash.current,
+      currentDataHash !== lastSyncedHash.current,
   )
 
   // Fungsi sinkronisasi cloud utama:
@@ -3741,16 +3958,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 2. Tombol refresh ("manual")
   // 3. Ditinggal lama / sinkronisasi berkala ("idle")
   const refreshAndSync = useCallback(
-    async (reason: "initial" | "manual" | "idle" = "manual") => {
-      const targetUrl = googleSheetUrl.trim()
+    async (
+      reason: "initial" | "manual" | "idle" = "manual",
+      customUrl?: string,
+    ): Promise<{ ok: boolean; message: string }> => {
+      const targetUrl = (customUrl ?? googleSheetUrl).trim()
       if (!targetUrl) {
         if (reason === "manual") {
           showToast("URL Google Apps Script belum diatur.", "warning")
         }
-        return
+        return { ok: false, message: "URL Google Apps Script belum diatur." }
       }
 
-      if (isSyncingRef.current || isSavingRef.current) return
+      if (isSyncingRef.current || isSavingRef.current) {
+        return { ok: true, message: "Sinkronisasi sedang berjalan." }
+      }
       isSyncingRef.current = true
       setCloudSyncStatus(reason === "initial" ? "pulling" : "syncing")
 
@@ -3950,6 +4172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               `Sinkronisasi ${mergedState.candidates.length} kandidat & ${(mergedState.catTryoutAttempts || []).length} riwayat CAT berhasil`,
             )
           }
+          return { ok: true, message: "Sinkronisasi selesai." }
         } else if (res.ok && !res.data) {
           // Google Sheet kosong tapi lokal ada data
           if (s.allCandidates.length > 0 || s.sessions.length > 0 || s.ishiharaSessions.length > 0) {
@@ -3973,18 +4196,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ishiharaResults: s.ishiharaResults,
               deletedCandidateIds: Array.from(deletedCandidateIdsRef.current),
             }
-            await pushStateToGoogleSheet(stateToPush, targetUrl)
+            const pushRes = await pushStateToGoogleSheet(stateToPush, targetUrl)
+            if (!pushRes.ok) {
+              setCloudSyncStatus("error")
+              return pushRes
+            }
             lastSyncedHash.current = computeDataHash()
           }
           setCloudSyncStatus("synced")
+          return { ok: true, message: "Data berhasil diunggah ke Google Sheet." }
         } else {
           setCloudSyncStatus("error")
           if (reason === "manual") showToast(res.message, "danger")
+          return { ok: false, message: res.message }
         }
       } catch (err) {
         setCloudSyncStatus("error")
         const msg = err instanceof Error ? err.message : String(err)
         if (reason === "manual") showToast(`Gagal sinkron: ${msg}`, "danger")
+        return { ok: false, message: `Gagal sinkron: ${msg}` }
       } finally {
         isSyncingRef.current = false
       }
@@ -4002,16 +4232,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const syncToGoogleSheet = useCallback(
     async (customUrl?: string, silent: boolean = false) => {
-      await refreshAndSync(silent ? "idle" : "manual")
-      return { ok: true, message: "Sinkronisasi selesai" }
+      return await refreshAndSync(silent ? "idle" : "manual", customUrl)
     },
     [refreshAndSync],
   )
 
   const pullFromGoogleSheet = useCallback(
     async (customUrl?: string, silent: boolean = false) => {
-      await refreshAndSync(silent ? "initial" : "manual")
-      return { ok: true, message: "Sinkronisasi selesai" }
+      return await refreshAndSync(silent ? "initial" : "manual", customUrl)
     },
     [refreshAndSync],
   )

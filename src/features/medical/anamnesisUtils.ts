@@ -67,7 +67,7 @@ export function evaluateAnamnesisAnswers(
       ? "passed"
       : criticalTriggered.length > 0
         ? "failed"
-        : yesCount > 5
+        : score < 70 || yesCount > 3
           ? "review"
           : "passed"
 

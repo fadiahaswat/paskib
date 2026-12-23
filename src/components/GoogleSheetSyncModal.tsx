@@ -1,24 +1,22 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
+  AlertCircle,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Cloud,
   Copy,
-  ExternalLink,
   FileSpreadsheet,
-  HelpCircle,
   RefreshCw,
   Save,
-  Wifi,
   X,
 } from "lucide-react"
-import { Badge, Button, Card, Input } from "./ui"
+import { Button } from "./ui"
 import { useApp } from "../context/AppContext"
+import { formatLastSync } from "../lib/googleSheetSync"
 
 const APPS_SCRIPT_CODE = `/**
- * PASKA TRACK 2026 - GOOGLE APPS SCRIPT DATABASE BACKEND
+ * BACAPASMUIN! 2027 - GOOGLE APPS SCRIPT DATABASE BACKEND
  * Ekstensi > Apps Script > Tempel kode ini > Deploy > Web App (Akses: Anyone)
  */
 
@@ -278,9 +276,9 @@ function renderCandidatesSheet(ss, candidates, attempts) {
     var bmiStatus = "-";
     if (bmiVal !== "-") {
       var bNum = parseFloat(bmiVal);
-      if (bNum < 18) bmiStatus = "Kurang";
-      else if (bNum <= 25) bmiStatus = "Normal (Ideal)";
-      else if (bNum <= 27) bmiStatus = "Kelebihan";
+      if (bNum < 18.5) bmiStatus = "Kurus";
+      else if (bNum < 25) bmiStatus = "Normal (Ideal)";
+      else if (bNum < 30) bmiStatus = "Overweight";
       else bmiStatus = "Obesitas";
     }
     var scores = c.scores || {};
@@ -405,14 +403,19 @@ function renderSessionsSheet(ss, sessions, records) {
 function renderSchedulesSheet(ss, schedules) {
   var sheet = getOrCreateSheet(ss, "Jadwal_Seleksi", true);
   sheet.clear();
-  var headers = ["No", "ID Jadwal", "Judul Agenda", "Mulai", "Selesai", "Lokasi", "Tahap Terkait", "Jumlah Peserta"];
+  var headers = ["No", "ID Jadwal", "Judul Agenda", "Tanggal", "Waktu", "Lokasi", "Tahap Terkait", "Jumlah Peserta"];
   var rows = [headers];
   for (var i = 0; i < schedules.length; i++) {
     var sch = schedules[i];
+    var stageLabel = sch.stageId !== undefined
+      ? ("Tahap " + sch.stageId)
+      : (sch.stageIndex !== undefined ? ("Tahap " + (sch.stageIndex + 1)) : "-");
+    var participantCount = Array.isArray(sch.assignedCandidateIds)
+      ? sch.assignedCandidateIds.length
+      : (Array.isArray(sch.candidateIds) ? sch.candidateIds.length : 0);
     rows.push([
-      i + 1, sch.id || "", sch.title || "", sch.startDate || "", sch.endDate || "",
-      sch.location || "", sch.stageIndex !== undefined ? ("Tahap " + (sch.stageIndex + 1)) : "-",
-      sch.candidateIds ? sch.candidateIds.length : 0
+      i + 1, sch.id || "", sch.title || "", sch.date || sch.startDate || "", sch.time || sch.endDate || "",
+      sch.location || "", stageLabel, participantCount
     ]);
   }
   if (rows.length > 1) {
@@ -529,45 +532,90 @@ export function GoogleSheetSyncModal({
     allCandidates,
     sessions,
     catExitToken,
+    showToast,
   } = useApp()
 
   const [inputUrl, setInputUrl] = useState(googleSheetUrl)
   const [testing, setTesting] = useState(false)
+  const [statusFeedback, setStatusFeedback] = useState<{
+    ok: boolean
+    message: string
+  } | null>(null)
   const [copied, setCopied] = useState(false)
   const [showGuide, setShowGuide] = useState(!googleSheetUrl)
+
+  useEffect(() => {
+    if (open) {
+      setInputUrl(googleSheetUrl)
+      setShowGuide(!googleSheetUrl)
+      setStatusFeedback(null)
+    }
+  }, [open, googleSheetUrl])
+
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [open, onClose])
 
   if (!open) return null
 
   async function handleSaveUrl(e: React.FormEvent) {
     e.preventDefault()
-    setGoogleSheetUrl(inputUrl)
+    const trimmed = inputUrl.trim()
+    if (!trimmed) {
+      setStatusFeedback({
+        ok: false,
+        message: "Masukkan URL Google Apps Script Web App yang valid.",
+      })
+      return
+    }
     setTesting(true)
-    const testResult = await testGoogleSheet(inputUrl)
-    setTesting(false)
+    setStatusFeedback(null)
+    const testResult = await testGoogleSheet(trimmed)
     if (testResult.ok) {
-      // Langsung simpan data lokal yang ada ke cloud secara otomatis
-      await syncToGoogleSheet(inputUrl, false)
+      setGoogleSheetUrl(trimmed)
+      const syncResult = await syncToGoogleSheet(trimmed, false)
+      setTesting(false)
+      setStatusFeedback({
+        ok: syncResult.ok,
+        message: syncResult.ok
+          ? "URL terverifikasi dan data berhasil disinkronkan ke Google Sheet."
+          : syncResult.message,
+      })
+    } else {
+      setTesting(false)
+      setStatusFeedback({
+        ok: false,
+        message: testResult.message,
+      })
     }
   }
 
-  function handleCopyScript() {
-    navigator.clipboard.writeText(APPS_SCRIPT_CODE)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2500)
-  }
-
-  const formatLastSync = (timestamp: string | null) => {
-    if (!timestamp) return "Belum pernah"
+  async function handleCopyScript() {
     try {
-      const d = new Date(timestamp)
-      return d.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(APPS_SCRIPT_CODE)
+      } else {
+        const ta = document.createElement("textarea")
+        ta.value = APPS_SCRIPT_CODE
+        ta.style.position = "fixed"
+        ta.style.opacity = "0"
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand("copy")
+        document.body.removeChild(ta)
+      }
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
     } catch {
-      return timestamp
+      showToast(
+        "Gagal menyalin otomatis. Periksa izin clipboard browser Anda.",
+        "warning",
+      )
     }
   }
 
@@ -576,8 +624,18 @@ export function GoogleSheetSyncModal({
   )
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="google-sheet-sync-title"
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl"
+      >
         {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-white px-6 py-5">
           <div className="flex items-center gap-3">
@@ -585,12 +643,14 @@ export function GoogleSheetSyncModal({
               <FileSpreadsheet className="size-5" />
             </div>
             <div>
-              <h2 className="font-display text-base font-bold text-slate-900">
+              <h2
+                id="google-sheet-sync-title"
+                className="font-display text-base font-bold text-slate-900"
+              >
                 Penyimpanan Cloud Google Sheet
               </h2>
               <p className="text-xs text-slate-500">
-                Data otomatis tersimpan & tersinkron antara Localhost dan GitHub
-                Pages
+                Data otomatis tersimpan &amp; tersinkron antar perangkat
               </p>
             </div>
           </div>
@@ -598,7 +658,7 @@ export function GoogleSheetSyncModal({
             type="button"
             onClick={onClose}
             className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Tutup"
+            aria-label="Tutup dialog"
           >
             <X className="size-5" />
           </button>
@@ -608,18 +668,26 @@ export function GoogleSheetSyncModal({
           {/* Status Real-time */}
           <div
             className={`rounded-2xl border p-4 transition ${
-              isConfigured
-                ? "border-emerald-200 bg-emerald-50/60"
-                : "border-amber-200 bg-amber-50/70"
+              cloudSyncStatus === "error"
+                ? "border-red-200 bg-red-50/70"
+                : isConfigured
+                  ? "border-emerald-200 bg-emerald-50/60"
+                  : "border-amber-200 bg-amber-50/70"
             }`}
           >
             <div className="flex items-start gap-3">
               <div
                 className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-white ${
-                  isConfigured ? "bg-emerald-600" : "bg-amber-600"
+                  cloudSyncStatus === "error"
+                    ? "bg-red-600"
+                    : isConfigured
+                      ? "bg-emerald-600"
+                      : "bg-amber-600"
                 }`}
               >
-                {isConfigured ? (
+                {cloudSyncStatus === "error" ? (
+                  <AlertCircle className="size-3.5" />
+                ) : isConfigured ? (
                   <Check className="size-3.5" />
                 ) : (
                   <Cloud className="size-3.5" />
@@ -628,21 +696,33 @@ export function GoogleSheetSyncModal({
               <div className="flex-1">
                 <p
                   className={`text-sm font-bold ${
-                    isConfigured ? "text-emerald-950" : "text-amber-950"
+                    cloudSyncStatus === "error"
+                      ? "text-red-950"
+                      : isConfigured
+                        ? "text-emerald-950"
+                        : "text-amber-950"
                   }`}
                 >
-                  {isConfigured
-                    ? "Database Aktif & Otomatis Tersimpan"
-                    : "Penyimpanan Cloud Belum Dihubungkan"}
+                  {cloudSyncStatus === "error"
+                    ? "Sinkronisasi Terakhir Mengalami Kendala"
+                    : cloudSyncStatus === "syncing" || cloudSyncStatus === "pulling"
+                      ? "Sedang Menyinkronkan Data..."
+                      : isConfigured
+                        ? "Database Aktif & Otomatis Tersimpan"
+                        : "Penyimpanan Cloud Belum Dihubungkan"}
                 </p>
                 <p
                   className={`mt-0.5 text-xs ${
-                    isConfigured ? "text-emerald-800" : "text-amber-800"
+                    cloudSyncStatus === "error"
+                      ? "text-red-800"
+                      : isConfigured
+                        ? "text-emerald-800"
+                        : "text-amber-800"
                   }`}
                 >
                   {isConfigured
-                    ? "Setiap kali Anda menambah kandidat atau menginput nilai, data langsung tersimpan ke Google Sheet secara otomatis tanpa perlu tombol manual."
-                    : "Masukkan URL Google Apps Script di bawah sekali saja agar semua data tersimpan di Google Sheet dan tersinkron ke GitHub Pages."}
+                    ? "Setiap kali Anda menambah kandidat atau menginput nilai, data langsung tersimpan ke Google Sheet secara otomatis."
+                    : "Masukkan URL Google Apps Script di bawah sekali saja agar semua data tersimpan dan tersinkron di Google Sheet."}
                 </p>
                 {isConfigured ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
@@ -664,13 +744,33 @@ export function GoogleSheetSyncModal({
             </div>
           </div>
 
+          {statusFeedback ? (
+            <div
+              className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                statusFeedback.ok
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-red-200 bg-red-50 text-red-800"
+              }`}
+            >
+              {statusFeedback.ok ? (
+                <Check className="size-4 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+              )}
+              <span>{statusFeedback.message}</span>
+            </div>
+          ) : null}
+
           {/* Form Input URL */}
           <form onSubmit={handleSaveUrl} className="grid gap-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700">
+              <label
+                htmlFor="gas-webapp-url"
+                className="text-xs font-bold text-slate-700"
+              >
                 URL Google Apps Script Web App
               </label>
-              {isConfigured ? (
+              {isConfigured && cloudSyncStatus !== "error" ? (
                 <span className="text-2xs text-emerald-600 font-semibold">
                   ✓ Terhubung
                 </span>
@@ -678,6 +778,7 @@ export function GoogleSheetSyncModal({
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
+                id="gas-webapp-url"
                 type="url"
                 required
                 value={inputUrl}
@@ -694,11 +795,11 @@ export function GoogleSheetSyncModal({
                 {testing ? (
                   <>
                     <RefreshCw className="size-4 animate-spin" />{" "}
-                    Menghubungkan...
+                    Menguji &amp; Menyimpan...
                   </>
                 ) : (
                   <>
-                    <Save className="size-4" /> Simpan & Sambungkan
+                    <Save className="size-4" /> Uji &amp; Sambungkan
                   </>
                 )}
               </Button>

@@ -85,10 +85,11 @@ export function deduplicateCandidateNumbers(
 ): Candidate[] {
   const seenNumbers = new Map<string, string>() // normalizedNumber -> candidateId
 
-  // First pass: register seeded candidates' numbers (cand-001..cand-013) so they keep priority
+  // First pass: register existing well-formed candidate numbers so earliest/seeded roster keeps priority
   for (const c of candidates) {
-    if (/^cand-0\d\d$/.test(c.id) && c.number) {
-      seenNumbers.set(c.number.trim().toUpperCase(), c.id)
+    const normNum = (c.number || "").trim().toUpperCase()
+    if (normNum && !seenNumbers.has(normNum) && (/^cand-0\d\d$/.test(c.id) || /^KAB-\d{2}-\d{3}$/.test(normNum))) {
+      seenNumbers.set(normNum, c.id)
     }
   }
 
@@ -401,8 +402,8 @@ export function mergeSingleCandidate(
     pbb: pbbScore,
     fitness: fitnessVal,
     personality: personalityVal,
-    heightCm: primary.heightCm || fallback?.heightCm || 170,
-    weightKg: primary.weightKg || fallback?.weightKg || 60,
+    heightCm: primary.heightCm ?? fallback?.heightCm,
+    weightKg: primary.weightKg ?? fallback?.weightKg,
     stageStatuses,
     documents: mergedDocs,
     ...(Object.keys(mergedDocFiles).length > 0
@@ -1009,11 +1010,44 @@ export function mergeDatabaseStates({
   )
     ? d.ishiharaSessions
     : []
+  const ishStatusRank: Record<string, number> = {
+    assigned: 1,
+    in_progress: 2,
+    completed: 3,
+    expired: 3,
+    invalidated: 3,
+  }
   const ishSessMap = new Map<string, IshiharaTestSession>()
   for (const isess of cloudIshSessions) if (isess?.id) ishSessMap.set(isess.id, isess)
   for (const isess of localIshSessions) {
-    if (isess?.id && !ishSessMap.has(isess.id)) {
+    if (!isess?.id) continue
+    const cloudSess = ishSessMap.get(isess.id)
+    if (!cloudSess) {
       ishSessMap.set(isess.id, isess)
+      localHasNewerData = true
+    } else {
+      // Gabungkan daftar assignments berdasarkan participantId/id dengan prioritas status lebih lanjut (completed > in_progress > assigned)
+      const asgMap = new Map<string, IshiharaTestSession["assignments"][number]>()
+      for (const a of cloudSess.assignments || []) {
+        const key = a.participantId || a.id
+        if (key) asgMap.set(key, a)
+      }
+      for (const a of isess.assignments || []) {
+        const key = a.participantId || a.id
+        if (!key) continue
+        const prev = asgMap.get(key)
+        if (
+          !prev ||
+          (ishStatusRank[a.status] ?? 0) >= (ishStatusRank[prev.status] ?? 0)
+        ) {
+          asgMap.set(key, { ...(prev || {}), ...a })
+        }
+      }
+      ishSessMap.set(isess.id, {
+        ...cloudSess,
+        ...isess,
+        assignments: Array.from(asgMap.values()),
+      })
       localHasNewerData = true
     }
   }

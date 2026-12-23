@@ -8,16 +8,19 @@
   --text-2xs--line-height: 0.95rem;
   --text-3xs: 0.625rem;
   --text-3xs--line-height: 0.85rem;
-}
 
-@utility text-2xs {
-  font-size: 0.6875rem;
-  line-height: 0.95rem;
-}
-
-@utility text-3xs {
-  font-size: 0.625rem;
-  line-height: 0.85rem;
+  /* Brand palette (Merah Paskibraka) untuk modul Ishihara dan komponen bertema brand */
+  --color-brand-50: #fef2f2;
+  --color-brand-100: #fee2e2;
+  --color-brand-200: #fecaca;
+  --color-brand-300: #fca5a5;
+  --color-brand-400: #f87171;
+  --color-brand-500: #ef4444;
+  --color-brand-600: #dc2626;
+  --color-brand-700: #b91c1c;
+  --color-brand-800: #991b1b;
+  --color-brand-900: #7f1d1d;
+  --color-brand-950: #450a0a;
 }
 
 * {
@@ -85,7 +88,9 @@ main, section, article {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -105,7 +110,11 @@ input[type="number"] {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+summary:focus-visible {
   outline: 3px solid rgb(254 202 202);
   outline-offset: 2px;
 }
@@ -113,6 +122,28 @@ input:focus-visible {
 ::selection {
   background: rgb(254 202 202);
   color: rgb(69 10 10);
+}
+
+@media print {
+  aside,
+  header,
+  nav.print\:hidden,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body,
+  html,
+  #root {
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -125,3 +156,4 @@ input:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+

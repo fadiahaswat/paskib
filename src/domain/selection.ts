@@ -150,6 +150,7 @@ export type SelectionSchedule = {
   pic: string
   assignedCandidateIds: string[]
   status: "scheduled" | "ongoing" | "completed"
+  notes?: string
 }
 
 export type CatQuestion = {
@@ -231,19 +232,29 @@ export const selectionStages: SelectionStage[] = [
   },
 ]
 
+export function hasCandidateScore(candidate: Candidate): boolean {
+  return (
+    candidate.fitness !== null ||
+    candidate.pbb !== null ||
+    candidate.personality !== null ||
+    candidate.pip !== null ||
+    candidate.tiu !== null
+  )
+}
+
 export function provisionalScore(candidate: Candidate): number {
   let totalWeightedScore = 0
   let totalWeight = 0
 
-  if (candidate.fitness !== null) {
+  if (candidate.fitness !== null && Number.isFinite(candidate.fitness)) {
     totalWeightedScore += candidate.fitness * 0.3
     totalWeight += 0.3
   }
-  if (candidate.pbb !== null) {
+  if (candidate.pbb !== null && Number.isFinite(candidate.pbb)) {
     totalWeightedScore += candidate.pbb * 0.3
     totalWeight += 0.3
   }
-  if (candidate.personality !== null) {
+  if (candidate.personality !== null && Number.isFinite(candidate.personality)) {
     totalWeightedScore += candidate.personality * 0.4
     totalWeight += 0.4
   }
@@ -256,11 +267,11 @@ export function provisionalScore(candidate: Candidate): number {
   // Jika nilai lapangan belum ada, gunakan rata-rata nilai CAT (jika sudah tryout)
   let catScore = 0
   let catWeight = 0
-  if (candidate.pip !== null && candidate.pip > 0) {
+  if (candidate.pip !== null && Number.isFinite(candidate.pip)) {
     catScore += candidate.pip
     catWeight++
   }
-  if (candidate.tiu !== null && candidate.tiu > 0) {
+  if (candidate.tiu !== null && Number.isFinite(candidate.tiu)) {
     catScore += candidate.tiu
     catWeight++
   }
@@ -272,9 +283,8 @@ export function provisionalScore(candidate: Candidate): number {
 }
 
 export function finalScore(candidate: Candidate): number | null {
-  // Hitung nilai kesiapan sementara secara dinamis dari data latihan yang tersedia
-  const score = provisionalScore(candidate)
-  return score > 0 ? score : null
+  if (!hasCandidateScore(candidate)) return null
+  return provisionalScore(candidate)
 }
 
 export function isPhaseOnePassed(candidate: Candidate): boolean {
@@ -283,10 +293,18 @@ export function isPhaseOnePassed(candidate: Candidate): boolean {
   return !candidate.stageStatuses.slice(0, 5).some((status) => status === "failed")
 }
 
-export function ageOnReferenceDate(birthDate: string, referenceYear: number) {
-  const birth = new Date(`${birthDate}T00:00:00`)
-  const reference = new Date(`${referenceYear}-08-17T00:00:00`)
-  if (Number.isNaN(birth.getTime())) {
+export function ageOnReferenceDate(
+  birthDate: string,
+  referenceYear: number,
+  referenceDateIso?: string,
+) {
+  const normalizedBirth = (birthDate || "").trim().slice(0, 10)
+  const normalizedRef = (referenceDateIso || `${referenceYear}-08-17`)
+    .trim()
+    .slice(0, 10)
+  const birth = new Date(`${normalizedBirth}T00:00:00`)
+  const reference = new Date(`${normalizedRef}T00:00:00`)
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(reference.getTime())) {
     return { years: 0, months: 0, days: 0 }
   }
   let years = reference.getFullYear() - birth.getFullYear()
@@ -312,8 +330,9 @@ export function ageOnReferenceDate(birthDate: string, referenceYear: number) {
 export function evaluateAgeEligibility(
   birthDate: string,
   referenceYear: number,
+  referenceDateIso?: string,
 ) {
-  const age = ageOnReferenceDate(birthDate, referenceYear)
+  const age = ageOnReferenceDate(birthDate, referenceYear, referenceDateIso)
   const isBoundaryConflict =
     age.years === 18 && age.months === 0 && age.days === 0
   const eligible = age.years >= 16 && age.years < 18
@@ -364,31 +383,49 @@ export function applyStageDecision(
 
 export function bmi(weightKg: number, heightCm: number) {
   if (!weightKg || !heightCm || heightCm <= 0 || weightKg <= 0) return null
-  const value = weightKg / (heightCm / 100) ** 2
+  const rounded = Number((weightKg / (heightCm / 100) ** 2).toFixed(1))
   const category =
-    value < 18.5
+    rounded < 18.5
       ? "Kurus"
-      : value < 25
+      : rounded < 25
         ? "Normal"
-        : value < 30
+        : rounded < 30
           ? "Overweight"
           : "Obesitas"
-  return { value: Number(value.toFixed(1)), category }
+  return { value: rounded, category }
 }
 
-export function evaluateRankingAnthropometry(candidate: Pick<Candidate, "heightCm" | "weightKg">) {
+export function evaluateRankingAnthropometry(
+  candidate: Pick<Candidate, "heightCm" | "weightKg"> &
+    Partial<Pick<Candidate, "gender">>,
+) {
   if (candidate.heightCm === undefined || candidate.weightKg === undefined) {
     return { status: "pending" as const, reason: "Data tinggi atau berat belum lengkap" }
   }
-  if (candidate.heightCm < 170) {
-    return { status: "failed" as const, reason: `Tinggi ${candidate.heightCm} cm, di bawah syarat 170 cm` }
+  const isPutri = candidate.gender === "Putri"
+  const minHeight = isPutri ? 165 : 170
+  const maxHeight = isPutri ? 175 : 180
+  if (candidate.heightCm < minHeight) {
+    return {
+      status: "failed" as const,
+      reason: `Tinggi ${candidate.heightCm} cm, di bawah syarat minimal ${minHeight} cm`,
+    }
+  }
+  if (candidate.heightCm > maxHeight) {
+    return {
+      status: "failed" as const,
+      reason: `Tinggi ${candidate.heightCm} cm, melebihi batas maksimal ${maxHeight} cm`,
+    }
   }
   const result = bmi(candidate.weightKg, candidate.heightCm)
   if (!result) {
     return { status: "pending" as const, reason: "Data BMI belum dapat dihitung" }
   }
   if (result.category !== "Normal") {
-    return { status: "failed" as const, reason: `BMI ${result.value} (${result.category}), di luar rentang ideal 18,5–24,9` }
+    return {
+      status: "failed" as const,
+      reason: `BMI ${result.value} (${result.category}), di luar rentang ideal 18,5–24,9`,
+    }
   }
   return { status: "eligible" as const, reason: `Memenuhi syarat · BMI ${result.value}` }
 }
@@ -491,8 +528,9 @@ export type SessionType =
   | "fitness"
   | "interview"
 
-export type SessionStatus = "scheduled" | "active" | "completed"
+export type SessionStatus = "scheduled" | "active" | "ongoing" | "completed"
 export type ResultStatus = "pending" | "passed" | "review" | "failed"
+export type AttendanceStatus = "hadir" | "sakit" | "izin" | "alpa"
 
 export type Session = {
   id: string
@@ -504,9 +542,15 @@ export type Session = {
   coach: string
   participantIds: string[]
   status: SessionStatus
+  fitnessPreset?: string
+  activeFitnessTests?: string[]
+  trackLength?: number
 }
 
 export type SessionRecord = {
+  sessionId?: string
+  candidateId?: string
+  attendance?: AttendanceStatus
   metrics: Record<string, string>
   result: ResultStatus
   discipline: string
@@ -514,5 +558,7 @@ export type SessionRecord = {
   stamina: string
   note: string
   savedAt?: string
+  updatedAt?: string
 }
+
 

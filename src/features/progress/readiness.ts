@@ -54,68 +54,84 @@ export function getProgressStageStatuses(
 
   const savedStatuses = candidate.stageStatuses ?? []
   const adminStatus: StageStatus =
-    validDocuments === 6 || savedStatuses[0] === "passed"
-      ? "passed"
-      : savedStatuses[0] === "failed" || savedStatuses[0] === "review"
-        ? savedStatuses[0]
-        : validDocuments > 0
-          ? "active"
-          : "locked"
+    savedStatuses[0] === "failed"
+      ? "failed"
+      : validDocuments === 6 || savedStatuses[0] === "passed"
+        ? "passed"
+        : savedStatuses[0] === "review"
+          ? "review"
+          : validDocuments > 0
+            ? "active"
+            : "locked"
 
   const pipVal = hasPipAttempt ? latestAttempt?.pipScore : candidate.pip
   const pipStatus: StageStatus =
-    pipVal !== null && pipVal !== undefined
-      ? scoreToStageStatus(pipVal, 70)
-      : savedStatuses[1] && savedStatuses[1] !== "locked"
-        ? savedStatuses[1]
-        : "locked"
+    savedStatuses[1] === "failed"
+      ? "failed"
+      : pipVal !== null && pipVal !== undefined
+        ? scoreToStageStatus(pipVal, 70)
+        : savedStatuses[1] && savedStatuses[1] !== "locked"
+          ? savedStatuses[1]
+          : "locked"
 
   const tiuVal = hasTiuAttempt ? latestAttempt?.tiuScoreScaled : candidate.tiu
   const tiuStatus: StageStatus =
-    tiuVal !== null && tiuVal !== undefined
-      ? scoreToStageStatus(tiuVal, 70)
-      : savedStatuses[2] && savedStatuses[2] !== "locked"
-        ? savedStatuses[2]
-        : "locked"
+    savedStatuses[2] === "failed"
+      ? "failed"
+      : tiuVal !== null && tiuVal !== undefined
+        ? scoreToStageStatus(tiuVal, 70)
+        : savedStatuses[2] && savedStatuses[2] !== "locked"
+          ? savedStatuses[2]
+          : "locked"
 
   const medicalStatus: StageStatus =
-    medicalRecord?.result && medicalRecord.result !== "pending"
-      ? resultToStageStatus(medicalRecord.result)
-      : savedStatuses[3] && savedStatuses[3] !== "locked" && savedStatuses[3] !== "active"
-        ? savedStatuses[3]
-        : medicalRecord?.savedAt
-          ? "active"
-          : savedStatuses[3] ?? "locked"
+    savedStatuses[3] === "failed"
+      ? "failed"
+      : medicalRecord?.result && medicalRecord.result !== "pending"
+        ? resultToStageStatus(medicalRecord.result)
+        : savedStatuses[3] && savedStatuses[3] !== "locked" && savedStatuses[3] !== "active"
+          ? savedStatuses[3]
+          : medicalRecord?.savedAt
+            ? "active"
+            : savedStatuses[3] ?? "locked"
 
   const paradeStatus: StageStatus =
-    paradeRecord?.result && paradeRecord.result !== "pending"
-      ? resultToStageStatus(paradeRecord.result)
-      : savedStatuses[4] && savedStatuses[4] !== "locked" && savedStatuses[4] !== "active"
-        ? savedStatuses[4]
-        : paradeRecord?.savedAt || (candidate.heightCm && candidate.weightKg)
-          ? "active"
-          : savedStatuses[4] ?? "locked"
+    savedStatuses[4] === "failed"
+      ? "failed"
+      : paradeRecord?.result && paradeRecord.result !== "pending"
+        ? resultToStageStatus(paradeRecord.result)
+        : savedStatuses[4] && savedStatuses[4] !== "locked" && savedStatuses[4] !== "active"
+          ? savedStatuses[4]
+          : paradeRecord?.savedAt || (candidate.heightCm && candidate.weightKg)
+            ? "active"
+            : savedStatuses[4] ?? "locked"
 
   const pbbStatus: StageStatus =
-    candidate.pbb !== null && candidate.pbb !== undefined
-      ? scoreToStageStatus(candidate.pbb, 80)
-      : savedStatuses[5] && savedStatuses[5] !== "locked"
-        ? savedStatuses[5]
-        : "locked"
+    savedStatuses[5] === "failed"
+      ? "failed"
+      : candidate.pbb !== null && candidate.pbb !== undefined
+        ? scoreToStageStatus(candidate.pbb, 80)
+        : savedStatuses[5] && savedStatuses[5] !== "locked"
+          ? savedStatuses[5]
+          : "locked"
 
   const fitnessStatus: StageStatus =
-    candidate.fitness !== null && candidate.fitness !== undefined
-      ? scoreToStageStatus(candidate.fitness, 80)
-      : savedStatuses[6] && savedStatuses[6] !== "locked"
-        ? savedStatuses[6]
-        : "locked"
+    savedStatuses[6] === "failed"
+      ? "failed"
+      : candidate.fitness !== null && candidate.fitness !== undefined
+        ? scoreToStageStatus(candidate.fitness, 75)
+        : savedStatuses[6] && savedStatuses[6] !== "locked"
+          ? savedStatuses[6]
+          : "locked"
 
   const personalityStatus: StageStatus =
-    candidate.personality !== null && candidate.personality !== undefined
-      ? scoreToStageStatus(candidate.personality, 80)
-      : savedStatuses[7] && savedStatuses[7] !== "locked"
-        ? savedStatuses[7]
-        : "locked"
+    savedStatuses[7] === "failed"
+      ? "failed"
+      : candidate.personality !== null && candidate.personality !== undefined
+        ? scoreToStageStatus(candidate.personality, 80)
+        : savedStatuses[7] && savedStatuses[7] !== "locked"
+          ? savedStatuses[7]
+          : "locked"
 
   return [
     adminStatus,

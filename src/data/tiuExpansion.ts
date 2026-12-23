@@ -257,7 +257,22 @@ const makeOptions = (answer: string | number, distractors: (string | number)[], 
     if (fallbackCounter > 40) break
   }
 
-  const values = [correct, ...wrong.slice(0, 4)]
+  while (wrong.length < 4) {
+    const pad = `Opsi ${wrong.length + 1}`
+    if (pad !== correct && !wrong.includes(pad)) {
+      wrong.push(pad)
+    } else {
+      wrong.push(`Pilihan ${wrong.length + 1}`)
+    }
+  }
+
+  const values = [correct, ...wrong.slice(0, 4)] as [
+    string,
+    string,
+    string,
+    string,
+    string,
+  ]
   const correctIndex = seed % 5
   values[0] = values[correctIndex]
   values[correctIndex] = correct

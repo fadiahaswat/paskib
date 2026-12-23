@@ -96,7 +96,7 @@ export default function AllowlistManager() {
             <h2 className="font-display text-lg font-bold text-slate-900">
               Allowlist Akun Google Internal
             </h2>
-            <Badge tone="emerald" size="sm">
+            <Badge tone="success" size="sm">
               PRD Bab 5.2
             </Badge>
           </div>
@@ -318,12 +318,17 @@ export default function AllowlistManager() {
                   Daftarkan Akun Google Baru
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Tambahkan akun ke tabel otorisasi `authorized_accounts`
+                  Tambahkan akun ke tabel otorisasi{" "}
+                  <code className="font-mono text-2xs bg-slate-100 px-1 py-0.5 rounded">
+                    authorized_accounts
+                  </code>{" "}
                   internal.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
+                aria-label="Tutup modal pendaftaran akun"
                 className="text-slate-400 hover:text-slate-600"
               >
                 ✕

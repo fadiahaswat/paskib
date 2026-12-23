@@ -328,12 +328,16 @@ export default function ReportView() {
                         className={`inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded-full ${
                           result.completionStatus === "completed"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
+                            : result.completionStatus === "technically_invalid"
+                              ? "bg-slate-100 text-slate-700 border border-slate-200"
+                              : "bg-amber-50 text-amber-700 border border-amber-200"
                         }`}
                       >
                         {result.completionStatus === "completed"
                           ? "Selesai Penuh"
-                          : "Belum Lengkap"}
+                          : result.completionStatus === "technically_invalid"
+                            ? "Tidak Valid Teknis"
+                            : "Belum Lengkap"}
                       </span>
                       <div className="text-3xs text-slate-500 mt-1">
                         Akurasi:{" "}
@@ -350,13 +354,20 @@ export default function ReportView() {
                         className={`inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded-full ${
                           result.screeningInterpretation === "normal"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
+                            : result.screeningInterpretation === "total_color_blind"
+                              ? "bg-rose-100 text-rose-800 border border-rose-300"
+                              : "bg-red-50 text-red-700 border border-red-200"
                         }`}
                       >
                         {result.screeningInterpretation === "normal" ? (
                           <>
                             <CheckCircle2 className="size-3 text-emerald-600" />{" "}
                             Normal Sesuai Protokol
+                          </>
+                        ) : result.screeningInterpretation === "total_color_blind" ? (
+                          <>
+                            <AlertTriangle className="size-3 text-rose-700" />{" "}
+                            Indikasi Buta Warna Total
                           </>
                         ) : (
                           <>
@@ -383,15 +394,15 @@ export default function ReportView() {
                     {/* Layer 4: Keputusan Seleksi */}
                     <td className="py-3 px-3.5">
                       {result.selectionDecision === "eligible" ? (
-                        <Badge tone="green" size="sm">
+                        <Badge tone="success" size="sm">
                           Memenuhi Syarat (Eligible)
                         </Badge>
                       ) : result.selectionDecision === "ineligible" ? (
-                        <Badge tone="red" size="sm">
+                        <Badge tone="danger" size="sm">
                           Tidak Memenuhi Syarat
                         </Badge>
                       ) : (
-                        <Badge tone="slate" size="sm">
+                        <Badge tone="neutral" size="sm">
                           Menunggu Keputusan
                         </Badge>
                       )}
@@ -431,7 +442,9 @@ export default function ReportView() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setDetailModalResult(null)}
+                aria-label="Tutup rincian hasil"
                 className="text-slate-400 hover:text-slate-600"
               >
                 ✕
@@ -474,7 +487,15 @@ export default function ReportView() {
                     <span className="font-bold text-slate-700">
                       1. Status Administratif:
                     </span>
-                    <span className="font-bold text-emerald-600">
+                    <span
+                      className={`font-bold ${
+                        detailModalResult.accuracy >= 85
+                          ? "text-emerald-600"
+                          : detailModalResult.accuracy >= 55
+                            ? "text-amber-600"
+                            : "text-red-600"
+                      }`}
+                    >
                       {detailModalResult.completionStatus.toUpperCase()}{" "}
                       (Akurasi {detailModalResult.accuracy}%)
                     </span>
@@ -527,10 +548,10 @@ export default function ReportView() {
                     <Badge
                       tone={
                         detailModalResult.selectionDecision === "eligible"
-                          ? "green"
+                          ? "success"
                           : detailModalResult.selectionDecision === "ineligible"
-                            ? "red"
-                            : "slate"
+                            ? "danger"
+                            : "neutral"
                       }
                       size="sm"
                     >
@@ -540,7 +561,9 @@ export default function ReportView() {
                   <p className="text-slate-500 text-2xs mt-1">
                     Catatan:{" "}
                     {detailModalResult.decisionNote ||
-                      "Memenuhi syarat kriteria kesehatan mata Rikkes Tahap 4."}
+                      (detailModalResult.selectionDecision === "eligible"
+                        ? "Memenuhi syarat kriteria kesehatan mata Rikkes Tahap 4."
+                        : "Menunggu verifikasi atau keputusan panitia medis.")}
                   </p>
                 </div>
               </div>

@@ -373,6 +373,7 @@ export default function IshiharaView() {
   // State Sesi Berjalan
   const [isStarted, setIsStarted] = useState(false)
   const [isFinished, setIsFinished] = useState(false)
+  const [hasSavedResult, setHasSavedResult] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [totalQuestions, setTotalQuestions] = useState(10)
   const [currentNumber, setCurrentNumber] = useState<number>(12)
@@ -382,7 +383,7 @@ export default function IshiharaView() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const plateStartTime = useRef<number>(Date.now())
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const selectedCandidate = useMemo(
     () => candidates.find((c) => c.id === selectedCandidateId) ?? candidates[0],
@@ -403,13 +404,19 @@ export default function IshiharaView() {
     setActiveSessionId(sessionId)
     setSelectedCandidateId(candidateId)
     setSecondsPerPlate(session.secondsPerPlate)
+    setTimerEnabled(true)
+    setMode("standard")
     setTotalQuestions(session.plateCount)
     setActiveTab("runner")
     setCurrentIndex(0)
     setResults([])
+    setHasSavedResult(false)
     setIsStarted(true)
     setIsFinished(false)
-    generateNextQuestion(0)
+    generateNextQuestion(0, {
+      overrideSeconds: session.secondsPerPlate,
+      overrideMode: "standard",
+    })
   }
 
   // Fungsi Menggambar Piringan Ishihara Otentik Medis (Dense Multi-tier Circle Packing & Camouflage Noise)
@@ -624,8 +631,12 @@ export default function IshiharaView() {
 
   // Generate Soal Berikutnya
   const generateNextQuestion = useCallback(
-    (index: number) => {
-      const effectiveMode = isCandidate ? "standard" : mode
+    (
+      index: number,
+      opts?: { overrideSeconds?: number; overrideMode?: "standard" | "quick" | "marathon" },
+    ) => {
+      const effectiveMode = isCandidate ? "standard" : (opts?.overrideMode ?? mode)
+      const effectiveSeconds = opts?.overrideSeconds ?? secondsPerPlate
       let target: number
       if (effectiveMode === "standard") {
         const plate =
@@ -649,7 +660,7 @@ export default function IshiharaView() {
 
       setCurrentNumber(target)
       setInputValue("")
-      setTimeLeft(secondsPerPlate)
+      setTimeLeft(effectiveSeconds)
       plateStartTime.current = Date.now()
 
       setTimeout(() => {
@@ -670,6 +681,7 @@ export default function IshiharaView() {
     setTotalQuestions(qCount)
     setCurrentIndex(0)
     setResults([])
+    setHasSavedResult(false)
     setIsStarted(true)
     setIsFinished(false)
     generateNextQuestion(0)
@@ -713,40 +725,42 @@ export default function IshiharaView() {
     ],
   )
 
-  // Timer Countdown per Soal
+  // Timer Countdown per Soal (tanpa side-effect di dalam state updater)
   useEffect(() => {
     if (!isStarted || isFinished || !timerEnabled) return
 
     timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          // Waktu habis: otomatis submit tidak terbaca (null)
-          handleAnswer(null)
-          return secondsPerPlate
-        }
-        return prev - 1
-      })
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1))
     }, 1000)
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [isStarted, isFinished, timerEnabled, secondsPerPlate, handleAnswer])
+  }, [isStarted, isFinished, timerEnabled])
+
+  useEffect(() => {
+    if (!isStarted || isFinished || !timerEnabled) return
+    if (timeLeft > 0) return
+    handleAnswer(null)
+  }, [isStarted, isFinished, timerEnabled, timeLeft, handleAnswer])
 
   // Support Keyboard Numpad / Enter
   useEffect(() => {
     if (!isStarted || isFinished) return
 
     function handleKeyDown(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key >= "0" && e.key <= "9") {
         setInputValue((prev) => (prev.length < 2 ? prev + e.key : prev))
       } else if (e.key === "Backspace") {
         setInputValue((prev) => prev.slice(0, -1))
       } else if (e.key === "Enter") {
         if (inputValue) {
+          e.preventDefault()
           handleAnswer(Number(inputValue))
         }
       } else if (e.key.toLowerCase() === "x" || e.key === " ") {
+        e.preventDefault()
         handleAnswer(null)
       }
     }
@@ -798,8 +812,20 @@ export default function IshiharaView() {
 
   // Simpan Hasil ke Berkas Kesehatan Santri (Tahap 4) & PRD 4-Layer Hasil
   const handleSaveToCandidateRecord = () => {
-    if (!selectedCandidate || !stats) return
-    const stageStatus = stats.status === "normal" ? "passed" : "review"
+    if (!selectedCandidate || !stats || hasSavedResult) return
+
+    const screeningInterpretation =
+      stats.status === "normal"
+        ? "normal"
+        : stats.status === "total"
+          ? "total_color_blind"
+          : "partial_protan_deutan"
+    const selectionDecision =
+      stats.status === "normal"
+        ? "eligible"
+        : stats.status === "total"
+          ? "ineligible"
+          : "pending"
 
     // Simpan ke Rekap Hasil Skrining Terstruktur PRD Version 1.1
     const resultObj: IshiharaScreeningResult = {
@@ -819,8 +845,7 @@ export default function IshiharaView() {
       correctCount: stats.correctCount,
       avgTimeSec: Number(stats.avgTime),
       // 2. Hasil Skrining Protokol
-      screeningInterpretation:
-        stats.status === "normal" ? "normal" : "partial_protan_deutan",
+      screeningInterpretation,
       interpretationLabel: stats.statusLabel,
       protocolVersion: activeSession?.protocolVersion ?? "BPIP-ISH-24-V1",
       // 3. Status Rekomendasi Tindak Lanjut Medis
@@ -833,15 +858,18 @@ export default function IshiharaView() {
           ? "Skrining visual primer memenuhi ambang batas protokol."
           : "Diperlukan konfirmasi pemeriksaan klinis oleh dokter spesialis mata menggunakan buku cetak fisik resmi.",
       // 4. Keputusan Seleksi Lembaga
-      selectionDecision: stats.status === "normal" ? "eligible" : "pending",
+      selectionDecision,
       decisionNote:
         stats.status === "normal"
           ? "Memenuhi syarat kriteria kesehatan mata Rikkes Tahap 4."
-          : "Menunggu hasil verifikasi medis klinis lebih lanjut.",
+          : stats.status === "total"
+            ? "Indikasi buta warna total — tidak memenuhi syarat (TMS), perlu verifikasi klinis."
+            : "Menunggu hasil verifikasi medis klinis lebih lanjut.",
       createdAt: new Date().toISOString(),
     }
 
     saveIshiharaScreeningResult(resultObj)
+    setHasSavedResult(true)
   }
 
   return (
@@ -1172,8 +1200,8 @@ export default function IshiharaView() {
                     <p>
                       <strong>Kondisi Pencahayaan:</strong> Pastikan layar
                       memiliki kecerahan cukup (tidak terlalu redup) dan tidak
-                      mengaktifkan mode *Night Light* / *True Tone* agar
-                      spektrum warna tidak terdistorsi.
+                      mengaktifkan mode <em>Night Light</em> / <em>True Tone</em>{" "}
+                      agar spektrum warna tidak terdistorsi.
                     </p>
                     <p>
                       <strong>Batas Waktu Baca:</strong> Sesuai protokol
@@ -1193,7 +1221,7 @@ export default function IshiharaView() {
             /* Tampilan Ujian / Sesi Berjalan */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Kolom Piringan Canvas Ishihara (Center) */}
-              <Card className="lg:col-span-7 p-6 flex flex-col items-center justify-center">
+              <Card className="lg:col-span-7 p-4 sm:p-6 flex flex-col items-center justify-center">
                 {/* Indikator Progres & Timer */}
                 <div className="w-full flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
@@ -1201,7 +1229,7 @@ export default function IshiharaView() {
                       Piringan ke-{currentIndex + 1} dari {totalQuestions}
                     </span>
                     <span className="rounded bg-slate-100 px-2 py-0.5 text-2xs font-bold text-slate-700">
-                      {selectedCandidate.name}
+                      {selectedCandidate?.name ?? "Peserta"}
                     </span>
                   </div>
 
@@ -1220,11 +1248,10 @@ export default function IshiharaView() {
                 </div>
 
                 {/* Canvas Piringan Dot Ishihara */}
-                <div className="relative p-2 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-inner">
+                <div className="relative w-full max-w-[340px] p-2 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-inner">
                   <canvas
                     ref={canvasRef}
-                    className="rounded-xl max-w-full h-auto drop-shadow-sm select-none"
-                    style={{ width: 340, height: 340 }}
+                    className="rounded-xl w-full aspect-square h-auto drop-shadow-sm select-none"
                   />
                 </div>
 
@@ -1355,10 +1382,11 @@ export default function IshiharaView() {
                         Laporan Hasil Pengujian
                       </span>
                       <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">
-                        Hasil Tes Ishihara: {selectedCandidate.name}
+                        Hasil Tes Ishihara: {selectedCandidate?.name ?? "Peserta"}
                       </h2>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        {selectedCandidate.number} · {selectedCandidate.school}
+                        {selectedCandidate?.number ?? "—"} ·{" "}
+                        {selectedCandidate?.school ?? "—"}
                       </p>
                     </div>
                     <Badge
@@ -1477,10 +1505,13 @@ export default function IshiharaView() {
 
                     <Button
                       onClick={handleSaveToCandidateRecord}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 shadow-sm"
+                      disabled={hasSavedResult || !selectedCandidate}
+                      className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold gap-2 shadow-sm"
                     >
-                      <UserCheck className="size-4" /> Simpan ke Berkas Rikkes
-                      Santri
+                      <UserCheck className="size-4" />{" "}
+                      {hasSavedResult
+                        ? "Tersimpan di Berkas Rikkes"
+                        : "Simpan ke Berkas Rikkes Santri"}
                     </Button>
                   </div>
                 </Card>

@@ -324,7 +324,7 @@ export default function SessionManager({
                         {session.code}
                       </span>
                       {session.mode === "scheduled" ? (
-                        <Badge tone="blue" size="sm">
+                        <Badge tone="info" size="sm">
                           Mode A: Terjadwal
                         </Badge>
                       ) : (
@@ -335,10 +335,10 @@ export default function SessionManager({
                       <Badge
                         tone={
                           session.status === "open"
-                            ? "green"
+                            ? "success"
                             : session.status === "closed"
-                              ? "amber"
-                              : "slate"
+                              ? "warning"
+                              : "neutral"
                         }
                         size="sm"
                       >
@@ -502,15 +502,15 @@ export default function SessionManager({
                               </td>
                               <td className="py-2.5 px-3">
                                 {asg.status === "completed" ? (
-                                  <Badge tone="green" size="sm">
+                                  <Badge tone="success" size="sm">
                                     Selesai
                                   </Badge>
                                 ) : asg.status === "in_progress" ? (
-                                  <Badge tone="amber" size="sm">
+                                  <Badge tone="warning" size="sm">
                                     Berjalan
                                   </Badge>
                                 ) : (
-                                  <Badge tone="slate" size="sm">
+                                  <Badge tone="neutral" size="sm">
                                     Belum Mulai
                                   </Badge>
                                 )}
@@ -706,7 +706,13 @@ export default function SessionManager({
                   </label>
                   <select
                     value={formProtocol}
-                    onChange={(e) => setFormProtocol(e.target.value)}
+                    onChange={(e) => {
+                      const nextProto = e.target.value
+                      setFormProtocol(nextProto)
+                      if (nextProto === "BPIP-ISH-10-V1") setFormPlateCount(10)
+                      else if (nextProto === "BPIP-ISH-38-V1") setFormPlateCount(38)
+                      else setFormPlateCount(24)
+                    }}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500"
                   >
                     <option value="BPIP-ISH-24-V1">

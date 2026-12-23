@@ -61,16 +61,25 @@ export default function PbbEvaluationSection({
       nextMetrics.pbbGrade = nextSummary.predicate
       if (nextSummary.staticScore !== null) {
         nextMetrics.static = String(nextSummary.staticScore)
+      } else {
+        delete nextMetrics.static
       }
       if (nextSummary.dynamicScore !== null) {
         nextMetrics.dynamic = String(nextSummary.dynamicScore)
+      } else {
+        delete nextMetrics.dynamic
       }
       if (nextSummary.commandScore !== null) {
         nextMetrics.command = String(nextSummary.commandScore)
+      } else {
+        delete nextMetrics.command
       }
     } else {
       delete nextMetrics.pbbScore
       delete nextMetrics.pbbGrade
+      delete nextMetrics.static
+      delete nextMetrics.dynamic
+      delete nextMetrics.command
     }
 
     onUpdateMetrics(nextMetrics)
@@ -149,9 +158,13 @@ export default function PbbEvaluationSection({
     const nextMetrics = { ...metrics }
     for (const item of ALL_PBB_ITEMS) {
       delete nextMetrics[`pbb_${item.id}`]
+      delete nextMetrics[`pbb_note_${item.id}`]
     }
     delete nextMetrics.pbbScore
     delete nextMetrics.pbbGrade
+    delete nextMetrics.static
+    delete nextMetrics.dynamic
+    delete nextMetrics.command
     onUpdateMetrics(nextMetrics)
   }
 
@@ -221,6 +234,7 @@ export default function PbbEvaluationSection({
               {[
                 { id: "all", label: `Semua (${summary.totalItems})` },
                 { id: "unrated", label: `Belum (${unratedCount})` },
+                { id: "with_notes", label: `Catatan (${notesCount})` },
               ].map((tab) => (
                 <button
                   key={tab.id}

@@ -59,7 +59,9 @@ export function LineChart({
     let pct = 70
     if (target && target > 0) {
       pct = lowerIsBetter
-        ? Math.max(10, Math.min(100, (target / val) * 100))
+        ? val > 0
+          ? Math.max(10, Math.min(100, (target / val) * 100))
+          : 10
         : Math.max(10, Math.min(100, (val / target) * 100))
     } else if (val <= 100) {
       pct = Math.max(10, Math.min(100, val))
@@ -92,7 +94,8 @@ export function LineChart({
 
   const points = valid.map((v, i) => {
     const x = (i / (valid.length - 1)) * 96 + 2
-    const ratio = (v - min) / range
+    const rawRatio = (v - min) / range
+    const ratio = lowerIsBetter ? 1 - rawRatio : rawRatio
     const y = height - paddingBottom - ratio * availableHeight
     return { x, y }
   })

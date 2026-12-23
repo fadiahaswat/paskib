@@ -22,31 +22,37 @@ function extractReactiveStageHistory(
     const rec = records[`${sess.id}:${candidate.id}`]
     if (!rec?.savedAt || !rec.metrics) continue
     const m = rec.metrics
-    let val = 0
+    const parseMetric = (raw: string | undefined): number | null => {
+      if (raw === undefined || raw.trim() === "") return null
+      const num = Number(raw)
+      return Number.isFinite(num) ? num : null
+    }
+
+    let val: number | null = null
 
     if (stageType === "pip") {
       if (sess.type === "cat") {
-        val = Number(m.pipScore) || 0
+        val = parseMetric(m.pipScore)
       } else {
-        const direct = Number(m.pipScore) || Number(m.score)
-        const c = (Number(m.understanding) || 0) + (Number(m.implementation) || 0) + (Number(m.caseStudy) || 0)
-        val = direct > 0 ? direct : c
+        const direct = parseMetric(m.pipScore) ?? parseMetric(m.score)
+        const parts = [parseMetric(m.understanding), parseMetric(m.implementation), parseMetric(m.caseStudy)].filter((n): n is number => n !== null)
+        val = direct ?? (parts.length > 0 ? parts.reduce((a, b) => a + b, 0) : null)
       }
     } else if (stageType === "tiu") {
       if (sess.type === "cat") {
-        val = Number(m.tiuScore) || 0
+        val = parseMetric(m.tiuScore)
       } else {
-        const direct = Number(m.tiuScore) || Number(m.score)
-        const c = (Number(m.verbal) || 0) + (Number(m.numerical) || 0) + (Number(m.figural) || 0)
-        val = direct > 0 ? direct : c
+        const direct = parseMetric(m.tiuScore) ?? parseMetric(m.score)
+        const parts = [parseMetric(m.verbal), parseMetric(m.numerical), parseMetric(m.figural)].filter((n): n is number => n !== null)
+        val = direct ?? (parts.length > 0 ? parts.reduce((a, b) => a + b, 0) : null)
       }
     } else if (stageType === "pbb") {
-      const direct = Number(m.pbbScore) || Number(m.score) || Number(m.finalScore)
-      const c = (Number(m.static) || 0) + (Number(m.dynamic) || 0) + (Number(m.command) || 0)
-      val = direct > 0 ? direct : c
+      const direct = parseMetric(m.pbbScore) ?? parseMetric(m.score) ?? parseMetric(m.finalScore)
+      const parts = [parseMetric(m.static), parseMetric(m.dynamic), parseMetric(m.command)].filter((n): n is number => n !== null)
+      val = direct ?? (parts.length > 0 ? parts.reduce((a, b) => a + b, 0) : null)
     } else if (stageType === "fitness") {
-      const direct = Number(m.fitnessScore) || Number(m.score) || Number(m.finalScore)
-      if (direct > 0) {
+      const direct = parseMetric(m.fitnessScore) ?? parseMetric(m.score) ?? parseMetric(m.finalScore)
+      if (direct !== null) {
         val = direct
       } else if (m.runMode !== "interval" && !m.intervalLap1) {
         const dist = Number(m.distance) || 0
@@ -68,12 +74,12 @@ function extractReactiveStageHistory(
         }
       }
     } else if (stageType === "personality") {
-      const direct = Number(m.interviewScore) || Number(m.personalityScore) || Number(m.score)
-      const c = (Number(m.star) || 0) + (Number(m.integrity) || 0) + (Number(m.communication) || 0)
-      val = direct > 0 ? direct : c
+      const direct = parseMetric(m.interviewScore) ?? parseMetric(m.personalityScore) ?? parseMetric(m.score)
+      const parts = [parseMetric(m.star), parseMetric(m.integrity), parseMetric(m.communication)].filter((n): n is number => n !== null)
+      val = direct ?? (parts.length > 0 ? parts.reduce((a, b) => a + b, 0) : null)
     }
 
-    if (Number.isFinite(val) && val > 0) {
+    if (val !== null && Number.isFinite(val) && val >= 0) {
       scores.push(val)
     }
   }
@@ -140,6 +146,21 @@ export function StageCards({
     .map((entry) => entry.heightCm)
   if (paradeHeights.length === 0 && candidate.heightCm)
     paradeHeights.push(candidate.heightCm)
+
+  const anamMetric = candidate.physicalMetrics?.find((m) =>
+    m.label.toLowerCase().includes("anamnesis"),
+  )
+  const rawRecordAnamScore = medicalRecord?.metrics?.anamnesisScore
+  const parsedRecordAnamScore =
+    rawRecordAnamScore !== undefined && rawRecordAnamScore.trim() !== ""
+      ? Number(rawRecordAnamScore)
+      : null
+  const rikkesScore: number | null =
+    (parsedRecordAnamScore !== null && Number.isFinite(parsedRecordAnamScore)
+      ? parsedRecordAnamScore
+      : null) ??
+    (anamMetric ? anamMetric.percent : null) ??
+    (latestIshihara ? latestIshihara.accuracy : null)
 
   const stagesData = [
     {
@@ -209,14 +230,7 @@ export function StageCards({
       shortLabel: "RIK",
       name: "Kesehatan & Rikkes",
       value: (() => {
-        const anamMetric = candidate.physicalMetrics?.find((m) =>
-          m.label.toLowerCase().includes("anamnesis"),
-        )
-        const score =
-          medicalRecord?.metrics?.anamnesisScore ||
-          (anamMetric ? anamMetric.percent : null) ||
-          (latestIshihara ? latestIshihara.accuracy : null)
-        if (score !== null && score !== undefined) return `${score}`
+        if (rikkesScore !== null) return `${rikkesScore}`
         const effStatus =
           medicalRecord?.result && medicalRecord.result !== "pending"
             ? medicalRecord.result
@@ -235,16 +249,7 @@ export function StageCards({
                 ? "Proses"
                 : "—"
       })(),
-      unit: (() => {
-        const anamMetric = candidate.physicalMetrics?.find((m) =>
-          m.label.toLowerCase().includes("anamnesis"),
-        )
-        const score =
-          medicalRecord?.metrics?.anamnesisScore ||
-          (anamMetric ? anamMetric.percent : null) ||
-          (latestIshihara ? latestIshihara.accuracy : null)
-        return score !== null && score !== undefined ? "/ 100" : ""
-      })(),
+      unit: rikkesScore !== null ? "/ 100" : "",
       target: 70,
       targetText: "≥ 70 (Laik)",
       status: (() => {
@@ -256,7 +261,9 @@ export function StageCards({
               : latestIshihara
                 ? latestIshihara.screeningInterpretation === "normal"
                   ? "passed"
-                  : "review"
+                  : latestIshihara.screeningInterpretation === "total_color_blind"
+                    ? "failed"
+                    : "review"
                 : medicalRecord?.result === "pending"
                   ? "pending"
                   : null
@@ -279,7 +286,9 @@ export function StageCards({
               : latestIshihara
                 ? latestIshihara.screeningInterpretation === "normal"
                   ? "passed"
-                  : "review"
+                  : latestIshihara.screeningInterpretation === "total_color_blind"
+                    ? "failed"
+                    : "review"
                 : medicalRecord?.result === "pending"
                   ? "pending"
                   : null
@@ -293,16 +302,7 @@ export function StageCards({
       })(),
       dotColor: "bg-emerald-500",
       color: "emerald" as LineChartColor,
-      chartValues: (() => {
-        const anamMetric = candidate.physicalMetrics?.find((m) =>
-          m.label.toLowerCase().includes("anamnesis"),
-        )
-        const score =
-          medicalRecord?.metrics?.anamnesisScore ||
-          (anamMetric ? anamMetric.percent : null) ||
-          (latestIshihara ? latestIshihara.accuracy : null)
-        return score !== null && score !== undefined ? [Number(score)] : []
-      })(),
+      chartValues: rikkesScore !== null ? [rikkesScore] : [],
     },
     {
       num: 5,

@@ -10,7 +10,13 @@ import {
   Trash2,
   X,
 } from "lucide-react"
-import { Badge, Button, Card, Input } from "../../components/ui"
+import {
+  Badge,
+  Button,
+  CandidateAvatar,
+  Card,
+  Input,
+} from "../../components/ui"
 import { useApp } from "../../context/AppContext"
 import { administrationDocuments } from "../../data/selectionGuide"
 import type { SupportingDoc } from "../../domain/selection"
@@ -316,102 +322,117 @@ export default function DocumentsView() {
           </Card>
 
           <div className="grid gap-4">
-            {filteredCandidates.map((cand) => {
-              const docs = cand.documents ?? [
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-              ]
-              const validCount = docs.filter(Boolean).length
-              const isAllValid = validCount === 6
+            {filteredCandidates.length === 0 ? (
+              <Card className="p-8 text-center">
+                <p className="font-display text-sm font-bold text-slate-900">
+                  Tidak ada kandidat yang cocok dengan filter
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Ubah kata kunci pencarian atau pilih filter kelengkapan berkas
+                  lainnya.
+                </p>
+              </Card>
+            ) : (
+              filteredCandidates.map((cand) => {
+                const docs = cand.documents ?? [
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                ]
+                const validCount = docs.filter(Boolean).length
+                const isAllValid = validCount === 6
 
-              return (
-                <Card key={cand.id} className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-11 place-items-center rounded-xl bg-slate-900 text-xs font-bold text-white">
-                        {cand.avatar}
-                      </span>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-display text-base font-bold text-slate-900">
-                            {cand.name}
-                          </h2>
-                          <Badge tone={isAllValid ? "success" : "warning"}>
-                            {validCount}/6 Berkas Valid
-                          </Badge>
-                          <Badge
-                            tone={
-                              cand.stageStatuses[0] === "passed"
-                                ? "info"
-                                : "neutral"
-                            }
-                          >
-                            Tahap 1:{" "}
-                            {cand.stageStatuses[0] === "passed"
-                              ? "Lolos Administrasi"
-                              : "Menunggu Verifikasi"}
-                          </Badge>
+                return (
+                  <Card key={cand.id} className="p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                      <div className="flex items-center gap-3">
+                        <CandidateAvatar
+                          name={cand.name}
+                          avatar={cand.avatar}
+                          photoUrl={cand.photoUrl}
+                          className="size-11 shrink-0 rounded-xl"
+                        />
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-display text-base font-bold text-slate-900">
+                              {cand.name}
+                            </h2>
+                            <Badge tone={isAllValid ? "success" : "warning"}>
+                              {validCount}/6 Berkas Valid
+                            </Badge>
+                            <Badge
+                              tone={
+                                cand.stageStatuses[0] === "passed"
+                                  ? "info"
+                                  : "neutral"
+                              }
+                            >
+                              Tahap 1:{" "}
+                              {cand.stageStatuses[0] === "passed"
+                                ? "Lolos Administrasi"
+                                : "Menunggu Verifikasi"}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {cand.number} · {cand.school} · NIK:{" "}
+                            {cand.nik ?? "Belum diisi"} · Medsos:{" "}
+                            {cand.socialMedia ?? "—"}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {cand.number} · {cand.school} · NIK:{" "}
-                          {cand.nik ?? "Belum diisi"} · Medsos:{" "}
-                          {cand.socialMedia ?? "—"}
-                        </p>
                       </div>
+
+                      {!isAllValid || cand.stageStatuses[0] !== "passed" ? (
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            approveAllForCandidate(cand.id, cand.name)
+                          }
+                        >
+                          <CheckCircle2 className="size-4 text-emerald-600" />{" "}
+                          Sahkan 6 berkas & loloskan Adm
+                        </Button>
+                      ) : null}
                     </div>
 
-                    {!isAllValid || cand.stageStatuses[0] !== "passed" ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          approveAllForCandidate(cand.id, cand.name)
-                        }
-                      >
-                        <CheckCircle2 className="size-4 text-emerald-600" />{" "}
-                        Sahkan 6 berkas & loloskan Adm
-                      </Button>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {administrationDocuments.map((docDef, idx) => {
-                      const checked = Boolean(docs[idx])
-                      return (
-                        <label
-                          key={docDef.name}
-                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
-                            checked
-                              ? "border-emerald-200 bg-emerald-50/70"
-                              : "border-slate-200 bg-white hover:bg-slate-50"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              toggleCandidateDocument(cand.id, idx)
-                            }
-                            className="mt-0.5 size-4 accent-emerald-600"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-slate-900">
-                              {idx + 1}. {docDef.name}
-                            </p>
-                            <p className="mt-0.5 text-2xs leading-relaxed text-slate-500">
-                              {docDef.detail}
-                            </p>
-                          </div>
-                        </label>
-                      )
-                    })}
-                  </div>
-                </Card>
-              )
-            })}
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {administrationDocuments.map((docDef, idx) => {
+                        const checked = Boolean(docs[idx])
+                        return (
+                          <label
+                            key={docDef.name}
+                            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                              checked
+                                ? "border-emerald-200 bg-emerald-50/70"
+                                : "border-slate-200 bg-white hover:bg-slate-50"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                toggleCandidateDocument(cand.id, idx)
+                              }
+                              className="mt-0.5 size-4 accent-emerald-600"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900">
+                                {idx + 1}. {docDef.name}
+                              </p>
+                              <p className="mt-0.5 text-2xs leading-relaxed text-slate-500">
+                                {docDef.detail}
+                              </p>
+                            </div>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </Card>
+                )
+              })
+            )}
           </div>
         </>
       ) : (
@@ -433,13 +454,14 @@ export default function DocumentsView() {
                 <Button
                   variant="ghost"
                   className="!px-2"
+                  aria-label="Tutup form dokumen"
                   onClick={() => setShowDocForm(false)}
                 >
                   <X className="size-5" />
                 </Button>
               </div>
               <form onSubmit={handleSaveSupporting} className="mt-5 grid gap-4">
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-4">
                   <Input
                     label="Judul dokumen / pengumuman"
                     required
@@ -464,6 +486,22 @@ export default function DocumentsView() {
                       <option value="Panduan">Panduan</option>
                       <option value="Template">Template</option>
                       <option value="Regulasi">Regulasi</option>
+                    </select>
+                  </label>
+                  <label className="grid gap-2 text-sm font-semibold text-slate-700">
+                    Status Publikasi
+                    <select
+                      value={form.status}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          status: e.target.value as SupportingDoc["status"],
+                        }))
+                      }
+                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-normal outline-none focus:border-red-400"
+                    >
+                      <option value="published">Terbit (Tampil ke Santri)</option>
+                      <option value="draft">Draft (Internal Pelatih)</option>
                     </select>
                   </label>
                   <Input
@@ -502,7 +540,11 @@ export default function DocumentsView() {
                   >
                     Batal
                   </Button>
-                  <Button type="submit">Simpan & terbitkan</Button>
+                  <Button type="submit">
+                    {form.status === "draft"
+                      ? "Simpan sebagai draft"
+                      : "Simpan & terbitkan"}
+                  </Button>
                 </div>
               </form>
             </Card>
@@ -523,12 +565,13 @@ export default function DocumentsView() {
                 <Button
                   variant="ghost"
                   className="!px-2 text-white hover:bg-white/10"
+                  aria-label="Tutup pratinjau dokumen"
                   onClick={() => setViewingDoc(null)}
                 >
                   <X className="size-5" />
                 </Button>
               </div>
-              <p className="mt-4 rounded-2xl bg-white/10 p-4 text-sm leading-relaxed text-slate-100">
+              <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-white/10 p-4 text-sm leading-relaxed text-slate-100">
                 {viewingDoc.content}
               </p>
               <div className="mt-4 flex justify-end gap-3">
@@ -547,7 +590,12 @@ export default function DocumentsView() {
               <Card key={doc.id} className="flex flex-col justify-between p-5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone="info">{doc.category}</Badge>
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone="info">{doc.category}</Badge>
+                      {doc.status === "draft" ? (
+                        <Badge tone="neutral">Draft</Badge>
+                      ) : null}
+                    </div>
                     <span className="text-xs text-slate-400">
                       {doc.fileSize}
                     </span>
@@ -580,6 +628,7 @@ export default function DocumentsView() {
                     <Button
                       variant="ghost"
                       className="!px-2"
+                      aria-label={`Edit ${doc.title}`}
                       onClick={() => openEditSupporting(doc)}
                     >
                       <Edit3 className="size-4" />
@@ -587,7 +636,16 @@ export default function DocumentsView() {
                     <Button
                       variant="ghost"
                       className="!px-2 text-red-600 hover:bg-red-50"
-                      onClick={() => deleteSupportingDoc(doc.id)}
+                      aria-label={`Hapus ${doc.title}`}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `Hapus dokumen "${doc.title}" secara permanen?`,
+                          )
+                        ) {
+                          deleteSupportingDoc(doc.id)
+                        }
+                      }}
                     >
                       <Trash2 className="size-4" />
                     </Button>

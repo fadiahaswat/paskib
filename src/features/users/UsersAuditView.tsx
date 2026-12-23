@@ -128,7 +128,7 @@ export default function UsersAuditView({
     currentUser,
     candidates,
     loginAs,
-    loginCandidateByNik,
+    loginAsCandidate,
     logout,
     addUser,
     toggleUserActive,
@@ -143,6 +143,7 @@ export default function UsersAuditView({
     showToast,
   } = useApp()
 
+  const isAdmin = currentUser.role === "admin"
   const [activeTab, setActiveTab] =
     useState<"switch" | "candidates" | "manage" | "audit">("switch")
 
@@ -234,12 +235,10 @@ export default function UsersAuditView({
   }
 
   function handleSimulateCandidate(cand: Candidate) {
-    if (cand.nik) {
-      loginCandidateByNik(cand.nik)
-      showToast(`Beralih ke simulasi santri: ${cand.name}`, "info")
-      if (onNavigate) {
-        onNavigate("cat-bank")
-      }
+    loginAsCandidate(cand.id)
+    showToast(`Beralih ke simulasi santri: ${cand.name}`, "info")
+    if (onNavigate) {
+      onNavigate("candidate-home")
     }
   }
 
@@ -247,6 +246,11 @@ export default function UsersAuditView({
     if (auditLogs.length === 0) {
       showToast("Tidak ada data audit log untuk diunduh.", "warning")
       return
+    }
+    const safeCsv = (v: unknown) => {
+      const raw = String(v ?? "")
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+      return `"${neutralized.replace(/"/g, '""')}"`
     }
     const headers = [
       "ID",
@@ -258,18 +262,17 @@ export default function UsersAuditView({
       "Detail",
     ]
     const rows = auditLogs.map((l) => [
-      l.id,
-      `"${l.timestamp}"`,
-      `"${l.actor}"`,
-      `"${l.role}"`,
-      `"${l.action}"`,
-      `"${l.target}"`,
-      `"${l.detail.replace(/"/g, '""')}"`,
+      safeCsv(l.id),
+      safeCsv(l.timestamp),
+      safeCsv(l.actor),
+      safeCsv(l.role),
+      safeCsv(l.action),
+      safeCsv(l.target),
+      safeCsv(l.detail),
     ])
-    const csvContent = [
-      headers.join(","),
-      ...rows.map((r) => r.join(",")),
-    ].join("\n")
+    const csvContent =
+      "\uFEFF" +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n")
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -324,14 +327,16 @@ export default function UsersAuditView({
             {isSyncing ? "Menyinkronkan..." : "Sinkronisasi Cloud"}
           </Button>
 
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => setShowResetConfirm(true)}
-            className="!text-xs font-semibold"
-          >
-            <RotateCcw className="size-3.5" /> Reset Database
-          </Button>
+          {isAdmin ? (
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => setShowResetConfirm(true)}
+              className="!text-xs font-semibold"
+            >
+              <RotateCcw className="size-3.5" /> Reset Database
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -376,7 +381,7 @@ export default function UsersAuditView({
       {activeTab === "switch" && (
         <div className="grid gap-6">
           {/* Active User Highlight Banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-linear-to-r from-slate-900 via-slate-850 to-slate-900 p-6 text-white shadow-md">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-linear-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-md">
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <UserAvatar
@@ -467,22 +472,41 @@ export default function UsersAuditView({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {users.map((u) => {
                 const isCurrent = u.id === currentUser.id
+                const isRestrictedAdminSwitch = !isAdmin && u.role === "admin"
+                const isDisabled = !u.active || isRestrictedAdminSwitch
                 return (
-                  <div
+                  <button
                     key={u.id}
+                    type="button"
+                    disabled={isCurrent}
                     onClick={() => {
-                      if (!isCurrent) {
-                        loginAs(u.id)
+                      if (isCurrent) return
+                      if (!u.active) {
                         showToast(
-                          `Beralih ke akun ${u.name} (${u.role.toUpperCase()})`,
-                          "success",
+                          `Akun ${u.name} sedang dinonaktifkan.`,
+                          "warning",
                         )
+                        return
                       }
+                      if (isRestrictedAdminSwitch) {
+                        showToast(
+                          "Hanya Administrator yang dapat beralih ke akun Admin.",
+                          "warning",
+                        )
+                        return
+                      }
+                      loginAs(u.id)
+                      showToast(
+                        `Beralih ke akun ${u.name} (${u.role.toUpperCase()})`,
+                        "success",
+                      )
                     }}
-                    className={`group relative flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                    className={`group relative flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
                       isCurrent
-                        ? "border-red-400 bg-red-50/50 ring-2 ring-red-100 shadow-xs"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+                        ? "border-red-400 bg-red-50/50 ring-2 ring-red-100 shadow-xs cursor-default"
+                        : isDisabled
+                          ? "border-slate-200 bg-slate-50/60 opacity-60 cursor-not-allowed"
+                          : "cursor-pointer border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
                     }`}
                   >
                     <UserAvatar
@@ -500,6 +524,8 @@ export default function UsersAuditView({
                           <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-3xs font-bold text-white">
                             Aktif
                           </span>
+                        ) : !u.active ? (
+                          <Badge tone="danger">NONAKTIF</Badge>
                         ) : (
                           <Badge
                             tone={ROLE_PERMISSIONS[u.role]?.badge || "neutral"}
@@ -515,7 +541,7 @@ export default function UsersAuditView({
                         {u.email}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 )
               })}
             </div>

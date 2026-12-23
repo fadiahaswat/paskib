@@ -3,12 +3,21 @@
  * agar muat dan cepat di localStorage serta sinkronisasi Google Sheet.
  */
 
+const MAX_RAW_IMAGE_BYTES = 10 * 1024 * 1024
+
 export async function compressImageToDataUrl(
   file: File,
   maxWidth = 360,
   maxHeight = 360,
   quality = 0.82,
 ): Promise<string> {
+  if (file.type === "image/svg+xml") {
+    throw new Error("Format SVG tidak didukung. Gunakan JPG, PNG, atau WebP.")
+  }
+  if (file.size > MAX_RAW_IMAGE_BYTES) {
+    throw new Error("Ukuran gambar maksimal 10 MB sebelum kompresi.")
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error("Gagal membaca file gambar"))
@@ -16,20 +25,13 @@ export async function compressImageToDataUrl(
       const img = new Image()
       img.onerror = () => reject(new Error("Gagal memuat gambar"))
       img.onload = () => {
-        let width = img.width
-        let height = img.height
-
-        if (width > height) {
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width)
-            width = maxWidth
-          }
-        } else {
-          if (height > maxHeight) {
-            width = Math.round((width * maxHeight) / height)
-            height = maxHeight
-          }
-        }
+        const scale = Math.min(
+          maxWidth / Math.max(1, img.width),
+          maxHeight / Math.max(1, img.height),
+          1,
+        )
+        const width = Math.max(1, Math.round(img.width * scale))
+        const height = Math.max(1, Math.round(img.height * scale))
 
         const canvas = document.createElement("canvas")
         canvas.width = width
@@ -39,6 +41,9 @@ export async function compressImageToDataUrl(
           resolve(String(e.target?.result))
           return
         }
+        // Latar putih mencegah area transparan PNG berubah menjadi hitam pada JPEG
+        ctx.fillStyle = "#ffffff"
+        ctx.fillRect(0, 0, width, height)
         ctx.drawImage(img, 0, 0, width, height)
         const dataUrl = canvas.toDataURL("image/jpeg", quality)
         resolve(dataUrl)
@@ -56,8 +61,8 @@ export async function readDocumentFileToDataUrl(file: File): Promise<{
   uploadedAt: string
 }> {
   return new Promise((resolve, reject) => {
-    // Jika gambar dokumen, kompres agar hemat memori
-    if (file.type.startsWith("image/")) {
+    // Jika gambar dokumen raster, kompres agar hemat memori
+    if (file.type.startsWith("image/") && file.type !== "image/svg+xml") {
       compressImageToDataUrl(file, 900, 900, 0.8)
         .then((url) => {
           resolve({
@@ -98,3 +103,4 @@ export async function readDocumentFileToDataUrl(file: File): Promise<{
     reader.readAsDataURL(file)
   })
 }
+

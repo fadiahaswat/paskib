@@ -1354,7 +1354,10 @@ function optionsFor(fact: Fact, seed: number) {
   const options = [fact.answer, ...fact.distractors]
   const correctIndex = seed % options.length
   ;[options[0], options[correctIndex]] = [options[correctIndex], options[0]]
-  return { options, correctIndex }
+  return {
+    options: options as [string, string, string, string, string],
+    correctIndex,
+  }
 }
 
 function buildQuestion(index: number): CatQuestion {

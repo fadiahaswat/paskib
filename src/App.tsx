@@ -14,22 +14,19 @@ import {
   ClipboardCheck,
   Clock,
   Cloud,
-  Download,
   Edit3,
   Eye,
   FileCheck2,
   Flame,
-  FileSpreadsheet,
   GraduationCap,
   HeartPulse,
+  Info,
   LayoutDashboard,
   LogOut,
   Menu,
   MoreHorizontal,
-  PanelLeftClose,
   Plus,
   Printer,
-  RefreshCw,
   RotateCw,
   Search,
   Settings2,
@@ -41,7 +38,6 @@ import {
   Trash2,
   TrendingUp,
   Trophy,
-  Upload,
   UserRound,
   UserRoundCheck,
   UsersRound,
@@ -55,6 +51,7 @@ import {
   Input,
   UserAvatar,
 } from "./components/ui"
+import { ErrorBoundary } from "./components/ErrorBoundary"
 import { AppProvider, useApp } from "./context/AppContext"
 import { candidates as initialCandidates } from "./data/initialData"
 import {
@@ -69,7 +66,6 @@ import {
   ageOnReferenceDate,
   bmi,
   compareRankedCandidates,
-  evaluateAnthropometry,
   evaluateRankingAnthropometry,
   finalScore,
   selectionStages,
@@ -86,19 +82,10 @@ import { extractCandidateIntervalLogs } from "./domain/intervalAnalytics"
 import CandidateProjection from "./features/progress/CandidateProjection"
 import { StageCards } from "./features/progress/StageCards"
 import { getProgressStageStatuses } from "./features/progress/readiness"
-import {
-  CandidateLoginModal,
-  LoginScreen,
-} from "./features/users/UsersAndAuditModal"
+import { LoginScreen } from "./features/users/UsersAndAuditModal"
 import { GoogleSheetSyncModal } from "./components/GoogleSheetSyncModal"
 import { formatLastSync } from "./lib/googleSheetSync"
 import logoUrl from "./assets/BACAPASMUIN.webp"
-import {
-  downloadCandidateTemplateCsv,
-  exportCandidatesCsv,
-  exportRankingCsv,
-  printCandidateReport,
-} from "./lib/exportUtils"
 
 const GuideView = lazy(() => import("./features/guide/GuideView"))
 const SimulationCenter = lazy(
@@ -282,17 +269,27 @@ function Sidebar({
     : undefined
   const sectionsToRender = isCandidate ? candidateNavSections : navSections
 
+  useEffect(() => {
+    if (!mobileOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [mobileOpen, onClose])
+
   return (
     <>
       {mobileOpen ? (
         <button
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+          type="button"
+          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden print:hidden"
           onClick={onClose}
           aria-label="Tutup navigasi"
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-950 p-3.5 text-white transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-950 p-3.5 text-white transition-transform lg:translate-x-0 print:hidden ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -324,6 +321,8 @@ function Sidebar({
                   return (
                     <button
                       key={item.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
                       onClick={() => {
                         onView(item.id)
                         onClose()
@@ -361,7 +360,20 @@ function Sidebar({
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-white/[0.08] pt-2.5">
+        <div className="mt-auto space-y-2 border-t border-white/[0.08] pt-2.5">
+          {!isCandidate && onOpenGoogleSync ? (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenGoogleSync()
+                onClose()
+              }}
+              className="flex md:hidden w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              <Cloud className="size-3.5" />
+              <span>Sinkronisasi Google Sheet</span>
+            </button>
+          ) : null}
           {isCandidate ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-red-500/20 bg-red-950/20 p-1.5 pl-2">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -463,41 +475,57 @@ function Header({
     schedules,
   } = useApp()
   const [searchQuery, setSearchQuery] = useState("")
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showNotif, setShowNotif] = useState(false)
   const [candNotifOpen, setCandNotifOpen] = useState(false)
   const [cycleMenuOpen, setCycleMenuOpen] = useState(false)
   const [showNewCycle, setShowNewCycle] = useState(false)
+  const [confirmDeleteCycleId, setConfirmDeleteCycleId] = useState<string | null>(null)
   const [newCycleName, setNewCycleName] = useState("")
   const [newCycleYear, setNewCycleYear] = useState(2027)
   const [newCycleLevel, setNewCycleLevel] =
     useState<"Kabupaten/Kota" | "Provinsi" | "Pusat">("Kabupaten/Kota")
   const cycleMenuRef = useRef<HTMLDivElement>(null)
   const candNotifRef = useRef<HTMLDivElement>(null)
+  const staffNotifRef = useRef<HTMLDivElement>(null)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        cycleMenuRef.current &&
-        !cycleMenuRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node
+      if (cycleMenuRef.current && !cycleMenuRef.current.contains(target)) {
         setCycleMenuOpen(false)
         setShowNewCycle(false)
+        setConfirmDeleteCycleId(null)
       }
-      if (
-        candNotifRef.current &&
-        !candNotifRef.current.contains(event.target as Node)
-      ) {
+      if (candNotifRef.current && !candNotifRef.current.contains(target)) {
         setCandNotifOpen(false)
       }
+      if (staffNotifRef.current && !staffNotifRef.current.contains(target)) {
+        setShowNotif(false)
+      }
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
+        setSearchQuery("")
+      }
     }
-    if (cycleMenuOpen || candNotifOpen) {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setCycleMenuOpen(false)
+        setShowNewCycle(false)
+        setConfirmDeleteCycleId(null)
+        setCandNotifOpen(false)
+        setShowNotif(false)
+        setSearchQuery("")
+      }
+    }
+    if (cycleMenuOpen || candNotifOpen || showNotif || searchQuery) {
       document.addEventListener("mousedown", handleClickOutside)
+      window.addEventListener("keydown", handleKeyDown)
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside)
+      window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [cycleMenuOpen, candNotifOpen])
+  }, [cycleMenuOpen, candNotifOpen, showNotif, searchQuery])
 
   function handleCreateCycle(e: React.FormEvent) {
     e.preventDefault()
@@ -689,7 +717,7 @@ function Header({
   // CANDIDATE RESTRICTED HEADER
   if (currentUser.role === "candidate") {
     return (
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-2.5 sm:px-4 backdrop-blur-xl md:px-6">
+      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-2.5 sm:px-4 backdrop-blur-xl md:px-6 print:hidden">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -713,7 +741,7 @@ function Header({
                   BACAPASMUIN!
                 </span>
                 <span className="hidden md:inline rounded bg-emerald-100 px-1.5 py-0.5 text-3xs font-bold text-emerald-800">
-                  Portal Siswa
+                  Portal Santri
                 </span>
               </div>
               <p className="text-3xs font-bold text-red-600 uppercase tracking-wider leading-none mt-0.5 truncate">
@@ -732,6 +760,8 @@ function Header({
               onClick={() => setCandNotifOpen((v) => !v)}
               className="relative flex size-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
               title="Notifikasi & Arahan Seleksi"
+              aria-label="Buka notifikasi dan arahan seleksi"
+              aria-expanded={candNotifOpen}
             >
               <Bell className="size-5" />
               {candidateNotifications.length > 0 && (
@@ -814,7 +844,7 @@ function Header({
           <div className="flex items-center gap-2 pl-0.5">
             <CandidateAvatar
               name={currentCandidate?.name || currentUser.name}
-              avatar={currentCandidate?.avatar}
+              avatar={currentCandidate?.avatar ?? currentUser.avatar}
               photoUrl={currentCandidate?.photoUrl}
               className="size-8 sm:size-8.5 shrink-0 border border-slate-200 shadow-2xs text-3xs"
               rounded="rounded-xl"
@@ -835,6 +865,7 @@ function Header({
             onClick={logout}
             className="flex size-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600 active:scale-95"
             title="Keluar dari sesi santri"
+            aria-label="Keluar dari sesi santri"
           >
             <LogOut className="size-4.5" />
           </button>
@@ -845,7 +876,7 @@ function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl sm:px-4 md:px-6">
+      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl sm:px-4 md:px-6 print:hidden">
         {/* Sisi Kiri: Menu + Logo Paskib & Judul di Mobile, Periode di Desktop */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -1027,23 +1058,43 @@ function Header({
                         </button>
 
                         {cycles.length > 1 && currentUser.role === "admin" && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              if (
-                                confirm(
-                                  `Hapus periode "${c.name}"? Data di dalamnya akan dibersihkan.`,
-                                )
-                              ) {
-                                deleteCycle(c.id)
-                              }
-                            }}
-                            className="ml-2 rounded p-1 text-slate-400 hover:text-red-600 hover:bg-red-100/50 transition shrink-0"
-                            title="Hapus periode"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
+                          confirmDeleteCycleId === c.id ? (
+                            <div
+                              className="ml-2 flex items-center gap-1 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  deleteCycle(c.id)
+                                  setConfirmDeleteCycleId(null)
+                                }}
+                                className="rounded bg-red-600 px-1.5 py-0.5 text-3xs font-bold text-white hover:bg-red-700"
+                              >
+                                Hapus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCycleId(null)}
+                                className="rounded bg-slate-100 px-1.5 py-0.5 text-3xs font-bold text-slate-600 hover:bg-slate-200"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setConfirmDeleteCycleId(c.id)
+                              }}
+                              className="ml-2 rounded p-1 text-slate-400 hover:text-red-600 hover:bg-red-100/50 transition shrink-0"
+                              title="Hapus periode"
+                              aria-label={`Hapus periode ${c.name}`}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          )
                         )}
                       </div>
                     )
@@ -1055,9 +1106,13 @@ function Header({
         </div>
 
         {/* Tengah: Search Input di Layar Tablet & Desktop (md ke atas) */}
-        <div className="hidden md:block relative min-w-0 flex-1 max-w-md mx-3">
+        <div
+          ref={searchBoxRef}
+          className="hidden md:block relative min-w-0 flex-1 max-w-md mx-3"
+        >
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input
+            aria-label="Cari kandidat, nomor peserta, atau sekolah"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-8 text-xs outline-none transition placeholder:text-slate-400 hover:bg-slate-50 focus:border-slate-300 focus:bg-white focus:ring-2 focus:ring-slate-100"
@@ -1160,6 +1215,7 @@ function Header({
                 }
                 className="flex h-full items-center gap-1.5 px-2.5 font-medium text-slate-700 hover:bg-slate-50 transition border-r border-slate-200 disabled:opacity-50"
                 title="Ambil data terbaru dari Google Sheet"
+                aria-label="Ambil data terbaru dari Google Sheet"
               >
                 <RotateCw className="size-3 text-slate-500" />
                 <span>Refresh</span>
@@ -1170,6 +1226,7 @@ function Header({
                 onClick={onOpenGoogleSync}
                 className="flex h-full items-center px-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 transition rounded-r-lg"
                 title="Pengaturan Google Sheet"
+                aria-label="Pengaturan Google Sheet"
               >
                 <Cloud className="size-3.5" />
               </button>
@@ -1187,12 +1244,13 @@ function Header({
           )}
 
           {/* Notifikasi (Ghost button di mobile, rounded-xl di desktop) */}
-          <div className="relative">
+          <div ref={staffNotifRef} className="relative">
             <button
               type="button"
               onClick={() => setShowNotif((v) => !v)}
               className="relative flex size-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition active:scale-90 md:rounded-xl md:border md:border-slate-200 md:bg-white md:shadow-2xs"
               aria-label="Notifikasi"
+              aria-expanded={showNotif}
             >
               <Bell className="size-4.5 md:size-4" />
               {notifications.length > 0 ? (
@@ -2044,13 +2102,23 @@ function CandidateTable({
   const filtered = useMemo(() => {
     const list = candidates.filter((cand) => {
       const progress = progressByCandidate.get(cand.id)
+      const statuses = progress?.statuses ?? cand.stageStatuses ?? []
       const currentStageIndex = progress?.stageIndex ?? 0
       if (stageFilter !== "all" && currentStageIndex + 1 !== stageFilter)
         return false
-      const currentStatus = progress?.statuses[currentStageIndex] ?? "locked"
-      if (statusFilter !== "all" && currentStatus !== statusFilter) return false
-      if (search.trim()) {
-        const q = search.toLowerCase()
+      if (statusFilter !== "all") {
+        const targetStatus =
+          stageFilter !== "all"
+            ? (statuses[stageFilter - 1] ?? "locked")
+            : statusFilter === "passed"
+              ? statuses.every((s) => s === "passed")
+                ? "passed"
+                : "active"
+              : (statuses[currentStageIndex] ?? "locked")
+        if (targetStatus !== statusFilter) return false
+      }
+      const q = search.trim().toLowerCase()
+      if (q) {
         return (
           cand.name.toLowerCase().includes(q) ||
           cand.number.toLowerCase().includes(q) ||
@@ -2417,27 +2485,40 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
     (item) => item.id === currentUser.candidateId,
   )
 
+  const todayDateKey = new Date().toISOString().slice(0, 10)
+  const dailyTaskStorageKey = candidate
+    ? `bacapasmuin_daily_tasks_${candidate.id}_${todayDateKey}`
+    : null
+
   const [dailyTasks, setDailyTasks] = useState<Record<string, boolean>>(() => {
-    if (!candidate) return {}
+    if (!dailyTaskStorageKey) return {}
     try {
-      const saved = localStorage.getItem(
-        `bacapasmuin_daily_tasks_${candidate.id}`,
-      )
+      const saved = localStorage.getItem(dailyTaskStorageKey)
       return saved ? JSON.parse(saved) : {}
     } catch {
       return {}
     }
   })
 
+  useEffect(() => {
+    if (!dailyTaskStorageKey) {
+      setDailyTasks({})
+      return
+    }
+    try {
+      const saved = localStorage.getItem(dailyTaskStorageKey)
+      setDailyTasks(saved ? JSON.parse(saved) : {})
+    } catch {
+      setDailyTasks({})
+    }
+  }, [dailyTaskStorageKey])
+
   const toggleDailyTask = (id: string) => {
-    if (!candidate) return
+    if (!dailyTaskStorageKey) return
     setDailyTasks((prev) => {
       const next = { ...prev, [id]: !prev[id] }
       try {
-        localStorage.setItem(
-          `bacapasmuin_daily_tasks_${candidate.id}`,
-          JSON.stringify(next),
-        )
+        localStorage.setItem(dailyTaskStorageKey, JSON.stringify(next))
       } catch {}
       return next
     })
@@ -4444,7 +4525,7 @@ function Overview({
       ) {
         tested++
         const distMatch = runM.current.match(/[\d.]+/)
-        const dist = distMatch ? parseFloat(distMatch[0].replace(".", "")) : 0
+        const dist = distMatch ? parseFloat(distMatch[0].replace(/\./g, "")) : 0
         if (dist >= 2400) {
           passedStandard++
         }
@@ -4466,8 +4547,20 @@ function Overview({
   }, [candidates, totalCount])
 
   // 3. Sesi Susulan / Tindak Lanjut Mendesak (HANYA DNF, Absen Sesi, Belum Tes)
-  const urgentFollowUpCandidates = useMemo(() => {
-    return candidates.flatMap((c) => {
+  type UrgentFollowUpItem = {
+    candidate: Candidate
+    category: "dnf" | "attendance" | "no_run"
+    statusLabel: string
+    statusTone: string
+    reason: string
+  }
+
+  const urgentFollowUpCandidates = useMemo<UrgentFollowUpItem[]>(() => {
+    const sortedSessions = [...sessions].sort((a, b) =>
+      b.date.localeCompare(a.date),
+    )
+    const items: UrgentFollowUpItem[] = []
+    for (const c of candidates) {
       const note = (c.coachNote || "").toLowerCase()
       const runM = (c.physicalMetrics ?? []).find((pm) =>
         pm.label.toLowerCase().includes("lari"),
@@ -4477,52 +4570,55 @@ function Overview({
         !runM ||
         !runM.current ||
         ["Belum diuji", "Belum dicatat", "—"].includes(runM.current)
-      const attendanceWord = ["izin", "sakit", "alpa"].find((w) =>
+      let attendanceWord = ["izin", "sakit", "alpa"].find((w) =>
         note.includes(w),
       )
+      if (!attendanceWord) {
+        for (const s of sortedSessions) {
+          const rec = records[`${s.id}:${c.id}`]
+          if (rec?.savedAt) {
+            if (rec.attendance && rec.attendance !== "hadir") {
+              attendanceWord = rec.attendance
+            }
+            break
+          }
+        }
+      }
 
       if (isDnf) {
-        return [
-          {
-            candidate: c,
-            category: "dnf" as const,
-            statusLabel: "Tes Ulang Lari",
-            statusTone: "bg-rose-50 text-rose-700 border-rose-200",
-            reason: "DNF pada uji lari 12 menit · perlu uji ulang fisik",
-          },
-        ]
-      }
-      if (attendanceWord) {
+        items.push({
+          candidate: c,
+          category: "dnf",
+          statusLabel: "Tes Ulang Lari",
+          statusTone: "bg-rose-50 text-rose-700 border-rose-200",
+          reason: "DNF pada uji lari 12 menit · perlu uji ulang fisik",
+        })
+      } else if (attendanceWord) {
         const attUpper = attendanceWord.toUpperCase()
-        return [
-          {
-            candidate: c,
-            category: "attendance" as const,
-            statusLabel: `Susulan (${attUpper})`,
-            statusTone:
-              attendanceWord === "izin"
-                ? "bg-blue-50 text-blue-700 border-blue-200"
-                : attendanceWord === "sakit"
-                  ? "bg-amber-50 text-amber-700 border-amber-200"
-                  : "bg-rose-50 text-rose-700 border-rose-200",
-            reason: `Tidak hadir latihan (${attUpper}) · belum ada nilai lapangan`,
-          },
-        ]
+        items.push({
+          candidate: c,
+          category: "attendance",
+          statusLabel: `Susulan (${attUpper})`,
+          statusTone:
+            attendanceWord === "izin"
+              ? "bg-blue-50 text-blue-700 border-blue-200"
+              : attendanceWord === "sakit"
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "bg-rose-50 text-rose-700 border-rose-200",
+          reason: `Tidak hadir latihan (${attUpper}) · perlu sesi susulan`,
+        })
+      } else if (noRun) {
+        items.push({
+          candidate: c,
+          category: "no_run",
+          statusLabel: "Belum Uji",
+          statusTone: "bg-slate-100 text-slate-700 border-slate-200",
+          reason: "Belum ada catatan tes lari resmi",
+        })
       }
-      if (noRun) {
-        return [
-          {
-            candidate: c,
-            category: "no_run" as const,
-            statusLabel: "Belum Uji",
-            statusTone: "bg-slate-100 text-slate-700 border-slate-200",
-            reason: "Belum ada catatan tes lari resmi",
-          },
-        ]
-      }
-      return []
-    })
-  }, [candidates])
+    }
+    return items
+  }, [candidates, sessions, records])
 
   const attentionStage = selectionStages
     .slice(1)
@@ -5426,7 +5522,7 @@ function getCandidateStageMetric(cand: Candidate, stageIdx: number) {
         ? `BMI ${candBmi.value} (${candBmi.category})`
         : "Antropometri Postur",
       badge:
-        candBmi?.status === "ideal"
+        candBmi?.category === "Normal"
           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
           : "bg-slate-100 text-slate-700 border-slate-200",
     }
@@ -5531,8 +5627,12 @@ function StagesView({
     [candidates, catTryoutAttempts, sessions, records],
   )
   const visibleCandidates = stageCandidates.filter((c) => {
+    const st = c.stageStatuses[activeStage]
     const matchesStatus =
-      statusFilter === "all" || c.stageStatuses[activeStage] === statusFilter
+      statusFilter === "all" ||
+      (statusFilter === "review"
+        ? st === "review" || st === "active"
+        : st === statusFilter)
     const q = searchFilter.trim().toLowerCase()
     const matchesSearch =
       !q ||
@@ -6390,7 +6490,10 @@ function ProgressView({
         label: "Shuttle Run (6×10m)",
         current: `${fShuttle.toFixed(1).replace(".", ",")} dtk`,
         target: `${shuttleTarget.toFixed(1).replace(".", ",")} dtk`,
-        percent: Math.min(100, Math.round((shuttleTarget / fShuttle) * 100)),
+        percent:
+          fShuttle > 0
+            ? Math.min(100, Math.round((shuttleTarget / fShuttle) * 100))
+            : 0,
       })
     }
 
@@ -6413,7 +6516,7 @@ function ProgressView({
         ...(candidate.stageStatuses ?? Array<StageStatus>(8).fill("active")),
       ]
       if (newFitness !== null) {
-        nextStatuses[6] = fRun !== null && fRun >= 2400 ? "passed" : newFitness >= 70 ? "passed" : "review"
+        nextStatuses[6] = fRun !== null && fRun >= 2400 ? "passed" : newFitness >= 75 ? "passed" : "review"
       }
 
       updateCandidate(candidate.id, {
@@ -6438,16 +6541,27 @@ function ProgressView({
         const nextRecMetrics: Record<string, string> = {
           ...(prevRec?.metrics ?? {}),
           runMode: "test12",
-          ...(fRun !== null && !isNaN(fRun) ? { distance: String(fRun), runDnf: fRun === 0 ? "yes" : "no" } : {}),
-          ...(fPush !== null && !isNaN(fPush) ? { pushup: String(fPush) } : {}),
-          ...(fSit !== null && !isNaN(fSit) ? { situp: String(fSit) } : {}),
-          ...(fBack !== null && !isNaN(fBack) ? { backup: String(fBack) } : {}),
-          ...(fShuttle !== null && !isNaN(fShuttle) ? { shuttle: String(fShuttle) } : {}),
         }
+        if (fRun !== null && !isNaN(fRun)) {
+          nextRecMetrics.distance = String(fRun)
+          nextRecMetrics.runDnf = fRun === 0 ? "yes" : "no"
+        } else {
+          delete nextRecMetrics.distance
+          delete nextRecMetrics.runDnf
+        }
+        if (fPush !== null && !isNaN(fPush)) nextRecMetrics.pushup = String(fPush)
+        else delete nextRecMetrics.pushup
+        if (fSit !== null && !isNaN(fSit)) nextRecMetrics.situp = String(fSit)
+        else delete nextRecMetrics.situp
+        if (fBack !== null && !isNaN(fBack)) nextRecMetrics.backup = String(fBack)
+        else delete nextRecMetrics.backup
+        if (fShuttle !== null && !isNaN(fShuttle)) nextRecMetrics.shuttle = String(fShuttle)
+        else delete nextRecMetrics.shuttle
+
         const nextResult =
           fRun !== null && fRun >= 2400
             ? ("passed" as const)
-            : newFitness !== null && newFitness >= 70
+            : newFitness !== null && newFitness >= 75
               ? ("passed" as const)
               : ("review" as const)
         const nextRecords = {
@@ -7133,11 +7247,24 @@ function ProgressView({
 
             {/* Modal Catat / Edit Hasil Tes Samapta Mandiri */}
             {isEditingSamapta && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-                <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setIsEditingSamapta(false)
+                }}
+              >
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="samapta-modal-title"
+                  className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                >
                   <div className="flex items-start justify-between border-b border-slate-100 pb-4">
                     <div>
-                      <h3 className="font-display text-lg font-bold text-slate-900">
+                      <h3
+                        id="samapta-modal-title"
+                        className="font-display text-lg font-bold text-slate-900"
+                      >
                         Input / Catat Hasil Tes Samapta
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500">
@@ -7149,6 +7276,7 @@ function ProgressView({
                       type="button"
                       onClick={() => setIsEditingSamapta(false)}
                       className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      aria-label="Tutup modal Samapta"
                     >
                       <X className="size-5" />
                     </button>
@@ -7711,8 +7839,13 @@ function RankingView({
 }
 
 function StandardsView() {
-  const { standardRules, updateStandardRule, currentUser, candidates } =
-    useApp()
+  const {
+    standardRules,
+    updateStandardRule,
+    currentUser,
+    candidates,
+    activeCycle,
+  } = useApp()
   const isCandidate = currentUser.role === "candidate"
   const myCandidate = useMemo(
     () => candidates.find((c) => c.id === currentUser.candidateId),
@@ -7731,9 +7864,19 @@ function StandardsView() {
   const [shuttle, setShuttle] = useState(16.0)
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
   const [ruleApprover, setRuleApprover] = useState(currentUser.name)
-  const [ruleRef, setRuleRef] = useState("SK Panitia Internal 2027")
+  const [ruleRef, setRuleRef] = useState(`SK Panitia Internal ${activeCycle.year}`)
 
-  const age = ageOnReferenceDate(birthDate, 2027)
+  useEffect(() => {
+    if (myCandidate?.birthDate) setBirthDate(myCandidate.birthDate)
+    if (myCandidate?.weightKg) setWeight(myCandidate.weightKg)
+    if (myCandidate?.heightCm) setHeight(myCandidate.heightCm)
+  }, [myCandidate?.id, myCandidate?.birthDate, myCandidate?.weightKg, myCandidate?.heightCm])
+
+  const age = ageOnReferenceDate(
+    birthDate,
+    activeCycle.year,
+    activeCycle.referenceDate,
+  )
   const bmiResult = bmi(weight, height)
   const samaptaCalc = useMemo(() => {
     const s1 = fitnessScore("run", runDist)
@@ -8017,6 +8160,44 @@ function StandardsView() {
   )
 }
 
+const CANDIDATE_ALLOWED_VIEWS: readonly View[] = [
+  "candidate-home",
+  "candidate-stages",
+  "candidate-progress",
+  "candidate-ranking",
+  "candidate-results",
+  "cat-bank",
+  "standards",
+  "guide",
+  "documents",
+  "ishihara",
+  "anamnesis",
+]
+
+const STAFF_ALLOWED_VIEWS: readonly View[] = [
+  "overview",
+  "candidates",
+  "sessions",
+  "progress",
+  "stages",
+  "ranking",
+  "standards",
+  "cat-bank",
+  "anamnesis",
+  "ishihara",
+  "guide",
+  "documents",
+  "users-audit",
+]
+
+function parseViewFromHash(isCandidate: boolean): View | null {
+  if (typeof window === "undefined") return null
+  const raw = window.location.hash.replace(/^#\/?/, "").split("?")[0].trim()
+  if (!raw) return null
+  const allowed = isCandidate ? CANDIDATE_ALLOWED_VIEWS : STAFF_ALLOWED_VIEWS
+  return allowed.includes(raw as View) ? (raw as View) : null
+}
+
 function AppShell() {
   const { isAuthenticated, toast, clearToast, currentUser, candidates, showToast } =
     useApp()
@@ -8038,7 +8219,6 @@ function AppShell() {
           "pip-final",
           "tiu",
           "tiu-ishihara",
-          "completed",
         ].includes(parsed.sessionPhase)
       ) {
         return false
@@ -8051,11 +8231,14 @@ function AppShell() {
     }
   }
 
+  const isCandidate = currentUser?.role === "candidate"
+
   const [view, setView] = useState<View>(() => {
     if (currentUser?.role === "candidate") {
-      return hasCandidateActiveCatSession() ? "cat-bank" : "candidate-home"
+      if (hasCandidateActiveCatSession()) return "cat-bank"
+      return parseViewFromHash(true) ?? "candidate-home"
     }
-    return "overview"
+    return parseViewFromHash(false) ?? "overview"
   })
   const [activeStage, setActiveStage] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -8064,50 +8247,59 @@ function AppShell() {
     null,
   )
   const [showGoogleSync, setShowGoogleSync] = useState(false)
-  const [showCandidateLogin, setShowCandidateLogin] = useState(false)
 
   // Security Route Guard: Candidate restricted views + Kiosk CAT lock
   useEffect(() => {
-    if (currentUser?.role === "candidate") {
+    if (isCandidate) {
+      if (selectedCandidateId) {
+        setSelectedCandidateId(null)
+      }
       if (hasCandidateActiveCatSession()) {
         if (view !== "cat-bank") {
           setView("cat-bank")
         }
         return
       }
-      const allowedViews: View[] = [
-        "candidate-home",
-        "candidate-stages",
-        "candidate-progress",
-        "candidate-ranking",
-        "candidate-results",
-        "cat-bank",
-        "standards",
-        "guide",
-        "documents",
-        "ishihara",
-        "anamnesis",
-      ]
-      if (!allowedViews.includes(view)) {
+      if (!CANDIDATE_ALLOWED_VIEWS.includes(view)) {
         setView("candidate-home")
       }
-    } else if (
-      view === "candidate-home" ||
-      view === "candidate-stages" ||
-      view === "candidate-progress" ||
-      view === "candidate-ranking" ||
-      view === "candidate-results"
-    ) {
+    } else if (!STAFF_ALLOWED_VIEWS.includes(view)) {
       setView("overview")
     }
-  }, [currentUser?.role, currentUser?.candidateId, view])
+  }, [isCandidate, currentUser?.candidateId, view, selectedCandidateId])
+
+  // URL hash sync so reloads & browser Back/Forward preserve navigation
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") return
+    const targetHash = `#${view}`
+    if (window.location.hash.split("?")[0] !== targetHash) {
+      window.history.replaceState(null, "", targetHash)
+    }
+  }, [isAuthenticated, view])
+
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") return
+    const onHashChange = () => {
+      if (isCandidate && hasCandidateActiveCatSession()) {
+        setView("cat-bank")
+        return
+      }
+      const parsed = parseViewFromHash(isCandidate)
+      if (parsed) {
+        setSelectedCandidateId(null)
+        setView(parsed)
+      }
+    }
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [isAuthenticated, isCandidate])
 
   if (!isAuthenticated) {
     return <LoginScreen />
   }
 
   const handleViewChange = (nextView: View) => {
-    if (currentUser?.role === "candidate" && hasCandidateActiveCatSession() && nextView !== "cat-bank") {
+    if (isCandidate && hasCandidateActiveCatSession() && nextView !== "cat-bank") {
       setSelectedCandidateId(null)
       setView("cat-bank")
       showToast(
@@ -8120,10 +8312,18 @@ function AppShell() {
     setView(nextView)
   }
 
+  const effectiveView: View = isCandidate
+    ? CANDIDATE_ALLOWED_VIEWS.includes(view)
+      ? view
+      : "candidate-home"
+    : STAFF_ALLOWED_VIEWS.includes(view)
+      ? view
+      : "overview"
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Sidebar
-        view={view}
+        view={effectiveView}
         onView={handleViewChange}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -8133,133 +8333,140 @@ function AppShell() {
         <Header
           onMenu={() => setMobileOpen(true)}
           onView={handleViewChange}
-          onSelectCandidate={(id) => setSelectedCandidateId(id)}
+          onSelectCandidate={(id) => {
+            if (!isCandidate) setSelectedCandidateId(id)
+          }}
           onOpenGoogleSync={() => setShowGoogleSync(true)}
         />
         <main className="mx-auto min-w-0 w-full max-w-[100rem] overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-5 md:px-8 md:pt-8 md:pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
-          {selectedCandidateId ? (
-            <CandidateDetailView
-              candidateId={selectedCandidateId}
-              onClose={() => setSelectedCandidateId(null)}
-            />
-          ) : (
-            <>
-              {view === "overview" ? (
-                <Overview
-                  onOpenAddCandidate={() => setShowAddCandidate(true)}
-                  onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                  onNavigateView={handleViewChange}
-                  onNavigateStage={(idx) => {
-                    setActiveStage(idx)
-                    handleViewChange("stages")
-                  }}
-                />
-              ) : null}
-              {view === "candidate-home" ? (
-                <CandidateHome onNavigate={handleViewChange} />
-              ) : null}
-              {view === "candidate-results" ? (
-                <CandidateResults onNavigate={handleViewChange} />
-              ) : null}
-              {view === "candidate-stages" ? <CandidateStages /> : null}
-              {view === "candidate-progress" ? <CandidateProgress /> : null}
-              {view === "candidate-ranking" ? <CandidateRanking /> : null}
-              {view === "sessions" ? (
-                <Suspense fallback={<PageLoader />}>
-                  <SimulationCenter />
-                </Suspense>
-              ) : null}
-              {view === "guide" ? (
-                <Suspense fallback={<PageLoader />}>
-                  <GuideView />
-                </Suspense>
-              ) : null}
-              {view === "stages" ? (
-                <StagesView
-                  activeStage={activeStage}
-                  setActiveStage={setActiveStage}
-                  onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                  onNavigateSessions={() => handleViewChange("sessions")}
-                />
-              ) : null}
-              {view === "candidates" ? (
-                <CandidatesView
-                  onOpenAddCandidate={() => setShowAddCandidate(true)}
-                  onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                />
-              ) : null}
-              {view === "progress" ? (
-                currentUser.role === "candidate" ? (
-                  <CandidateProgress />
-                ) : (
-                  <ProgressView
+          <ErrorBoundary
+            key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
+            onReset={() => setSelectedCandidateId(null)}
+          >
+            {selectedCandidateId && !isCandidate ? (
+              <CandidateDetailView
+                candidateId={selectedCandidateId}
+                onClose={() => setSelectedCandidateId(null)}
+              />
+            ) : (
+              <>
+                {effectiveView === "overview" && !isCandidate ? (
+                  <Overview
+                    onOpenAddCandidate={() => setShowAddCandidate(true)}
+                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                    onNavigateView={handleViewChange}
+                    onNavigateStage={(idx) => {
+                      setActiveStage(idx)
+                      handleViewChange("stages")
+                    }}
+                  />
+                ) : null}
+                {effectiveView === "candidate-home" ? (
+                  <CandidateHome onNavigate={handleViewChange} />
+                ) : null}
+                {effectiveView === "candidate-results" ? (
+                  <CandidateResults onNavigate={handleViewChange} />
+                ) : null}
+                {effectiveView === "candidate-stages" ? <CandidateStages /> : null}
+                {effectiveView === "candidate-progress" ? <CandidateProgress /> : null}
+                {effectiveView === "candidate-ranking" ? <CandidateRanking /> : null}
+                {effectiveView === "sessions" && !isCandidate ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <SimulationCenter />
+                  </Suspense>
+                ) : null}
+                {effectiveView === "guide" ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <GuideView />
+                  </Suspense>
+                ) : null}
+                {effectiveView === "stages" && !isCandidate ? (
+                  <StagesView
+                    activeStage={activeStage}
+                    setActiveStage={setActiveStage}
+                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                    onNavigateSessions={() => handleViewChange("sessions")}
+                  />
+                ) : null}
+                {effectiveView === "candidates" && !isCandidate ? (
+                  <CandidatesView
+                    onOpenAddCandidate={() => setShowAddCandidate(true)}
                     onSelectCandidate={(id) => setSelectedCandidateId(id)}
                   />
-                )
-              ) : null}
-              {view === "ranking" ? (
-                currentUser.role === "candidate" ? (
-                  <CandidateRanking />
-                ) : (
-                  <RankingView
-                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                  />
-                )
-              ) : null}
-              {view === "standards" ? <StandardsView /> : null}
-              {view === "cat-bank" ? (
-                currentUser.role === "candidate" &&
-                !candidates.some(
-                  (candidate) => candidate.id === currentUser.candidateId,
-                ) &&
-                !(
-                  currentUser.candidateId &&
-                  typeof window !== "undefined" &&
-                  localStorage.getItem(
-                    `paska-cat-active-session-${currentUser.candidateId}`,
+                ) : null}
+                {effectiveView === "progress" ? (
+                  isCandidate ? (
+                    <CandidateProgress />
+                  ) : (
+                    <ProgressView
+                      onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                    />
                   )
-                ) ? (
-                  <CandidateProfileMissing />
-                ) : (
+                ) : null}
+                {effectiveView === "ranking" ? (
+                  isCandidate ? (
+                    <CandidateRanking />
+                  ) : (
+                    <RankingView
+                      onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                    />
+                  )
+                ) : null}
+                {effectiveView === "standards" ? <StandardsView /> : null}
+                {effectiveView === "cat-bank" ? (
+                  isCandidate &&
+                  !candidates.some(
+                    (candidate) => candidate.id === currentUser.candidateId,
+                  ) &&
+                  !(
+                    currentUser.candidateId &&
+                    typeof window !== "undefined" &&
+                    localStorage.getItem(
+                      `paska-cat-active-session-${currentUser.candidateId}`,
+                    )
+                  ) ? (
+                    <CandidateProfileMissing />
+                  ) : (
+                    <Suspense fallback={<PageLoader />}>
+                      <CatBankView />
+                    </Suspense>
+                  )
+                ) : null}
+                {effectiveView === "documents" ? (
                   <Suspense fallback={<PageLoader />}>
-                    <CatBankView />
+                    <DocumentsView />
                   </Suspense>
-                )
-              ) : null}
-              {view === "documents" ? (
-                <Suspense fallback={<PageLoader />}>
-                  <DocumentsView />
-                </Suspense>
-              ) : null}
-              {view === "ishihara" ? (
-                currentUser.role === "candidate" &&
-                !candidates.some(
-                  (candidate) => candidate.id === currentUser.candidateId,
-                ) ? (
-                  <CandidateProfileMissing />
-                ) : (
+                ) : null}
+                {effectiveView === "ishihara" ? (
+                  isCandidate &&
+                  !candidates.some(
+                    (candidate) => candidate.id === currentUser.candidateId,
+                  ) ? (
+                    <CandidateProfileMissing />
+                  ) : (
+                    <Suspense fallback={<PageLoader />}>
+                      <IshiharaView />
+                    </Suspense>
+                  )
+                ) : null}
+                {effectiveView === "anamnesis" ? (
                   <Suspense fallback={<PageLoader />}>
-                    <IshiharaView />
+                    <AnamnesisView onNavigate={handleViewChange} />
                   </Suspense>
-                )
-              ) : null}
-              {view === "anamnesis" ? (
-                <Suspense fallback={<PageLoader />}>
-                  <AnamnesisView onNavigate={handleViewChange} />
-                </Suspense>
-              ) : null}
-              {view === "users-audit" ? (
-                <Suspense fallback={<PageLoader />}>
-                  <UsersAuditView onNavigate={handleViewChange} />
-                </Suspense>
-              ) : null}
-            </>
-          )}
+                ) : null}
+                {effectiveView === "users-audit" && !isCandidate ? (
+                  <Suspense fallback={<PageLoader />}>
+                    <UsersAuditView onNavigate={handleViewChange} />
+                  </Suspense>
+                ) : null}
+              </>
+            )}
+          </ErrorBoundary>
         </main>
       </div>
 
       <MobileNav
-        view={view}
+        view={effectiveView}
         onView={handleViewChange}
         onMenu={() => setMobileOpen(true)}
       />
@@ -8269,28 +8476,39 @@ function AppShell() {
         onClose={() => setShowAddCandidate(false)}
       />
 
-      <CandidateLoginModal
-        open={showCandidateLogin}
-        onClose={() => setShowCandidateLogin(false)}
-        onLoggedIn={() => {
-          setSelectedCandidateId(null)
-          setView("cat-bank")
-        }}
-      />
-
       <GoogleSheetSyncModal
         open={showGoogleSync}
         onClose={() => setShowGoogleSync(false)}
       />
 
       {toast ? (
-        <div className="fixed bottom-20 right-4 z-[150] flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3 text-xs font-bold text-white shadow-2xl lg:bottom-6 lg:right-6">
-          <CheckCircle2 className="size-4 text-emerald-400" />
-          <span>{toast.message}</span>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-20 right-4 z-[150] flex max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl lg:bottom-6 lg:right-6 ${
+            toast.tone === "danger"
+              ? "border-red-500/40 bg-red-950 text-red-50"
+              : toast.tone === "warning"
+                ? "border-amber-500/40 bg-amber-950 text-amber-50"
+                : toast.tone === "info"
+                  ? "border-blue-500/40 bg-slate-900 text-blue-50"
+                  : "border-emerald-500/30 bg-slate-950 text-white"
+          }`}
+        >
+          {toast.tone === "danger" ? (
+            <AlertTriangle className="size-4 shrink-0 text-red-400" />
+          ) : toast.tone === "warning" ? (
+            <AlertTriangle className="size-4 shrink-0 text-amber-400" />
+          ) : toast.tone === "info" ? (
+            <Info className="size-4 shrink-0 text-blue-400" />
+          ) : (
+            <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+          )}
+          <span className="leading-snug">{toast.message}</span>
           <button
             type="button"
             onClick={clearToast}
-            className="text-slate-400 hover:text-white"
+            className="ml-1 shrink-0 text-white/60 hover:text-white"
             aria-label="Tutup notifikasi"
           >
             <X className="size-3.5" />
@@ -8303,8 +8521,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppShell />
-    </AppProvider>
+    <ErrorBoundary fallbackTitle="Aplikasi mengalami kendala tak terduga">
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </ErrorBoundary>
   )
 }

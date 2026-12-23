@@ -201,15 +201,11 @@ export default function CatBankView() {
     maxViolations: 3,
   }
 
-  const [packageConfig, setPackageConfig] = useState(() => {
+  const [packageConfig, setPackageConfig] = useState<typeof DEFAULT_PACKAGE_CONFIG>(() => {
     try {
       const saved = localStorage.getItem("paska-cat-package-config")
       if (saved) {
         const parsed = JSON.parse(saved)
-        // Migrasi jika sebelumnya tersimpan angka 3 bawaan lama menjadi 0 (Unlimited)
-        if (parsed.maxAttempts === 3) {
-          parsed.maxAttempts = 0
-        }
         return { ...DEFAULT_PACKAGE_CONFIG, ...parsed }
       }
     } catch {}
@@ -264,20 +260,22 @@ export default function CatBankView() {
       birthDate: "1990-01-01",
       avatar: isUrl ? initials : currentUser.avatar || initials,
       photoUrl: isUrl ? currentUser.avatar : undefined,
-      status: "verified",
-      currentStage: 1,
-      stage1Status: "passed",
-      stage2Status: "passed",
-      stage3Status: "passed",
-      stage4Status: "passed",
-      stage5Status: "passed",
-      stage6Status: "passed",
-      stage7Status: "passed",
-      stages: [],
+      stage: 1,
+      stageStatuses: [
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+      ],
       pip: null,
       tiu: null,
-      notes: "Mode Uji Coba Mandiri Pelatih",
-      registeredAt: new Date().toISOString(),
+      pbb: null,
+      fitness: null,
+      personality: null,
+      coachNote: "Mode Uji Coba Mandiri Pelatih",
       updatedAt: new Date().toISOString(),
     }
   }, [currentUser])
@@ -422,10 +420,9 @@ export default function CatBankView() {
     sessionPhase === "pip-anamnesis" ||
     sessionPhase === "pip-final" ||
     sessionPhase === "tiu" ||
-    sessionPhase === "tiu-ishihara" ||
-    sessionPhase === "completed"
+    sessionPhase === "tiu-ishihara"
 
-  // Kandidat selalu terkunci penuh dalam Kiosk dari awal PIP hingga selesai lihat pembahasan & masukkan Token Admin
+  // Kandidat selalu terkunci penuh dalam Kiosk dari awal PIP hingga selesai Tes Buta Warna
   const isKioskLocked =
     isKioskSessionActive &&
     (Boolean(packageConfig.examBrowserLock) || currentUser.role === "candidate")
@@ -721,9 +718,7 @@ export default function CatBankView() {
             typeof sessionData.violationCount === "number"
               ? sessionData.violationCount
               : 0
-          setIsTimerRunning(
-            remSec > 0 && violationsCount < maxAllowedViolations,
-          )
+          setIsTimerRunning(violationsCount < maxAllowedViolations)
         } else {
           setIsTimerRunning(false)
         }
@@ -1162,22 +1157,15 @@ export default function CatBankView() {
   useEffect(() => {
     if (!isTimerRunning) return
     const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval)
-          setIsTimerRunning(false)
-          // Timeout automatic submit
-          handleTimeExpired()
-          return 0
-        }
-        return prev - 1
-      })
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1))
     }, 1000)
     return () => window.clearInterval(interval)
-  }, [isTimerRunning, sessionPhase])
+  }, [isTimerRunning])
 
-  // Auto submit when time expires
-  const handleTimeExpired = useCallback(() => {
+  // Auto submit when time expires (runs cleanly outside setState updater)
+  useEffect(() => {
+    if (!isTimerRunning || secondsLeft > 0) return
+    setIsTimerRunning(false)
     if (sessionPhase === "pip") {
       finalizePipSession()
       showToast(
@@ -1191,7 +1179,7 @@ export default function CatBankView() {
         "warning",
       )
     }
-  }, [sessionPhase])
+  }, [isTimerRunning, secondsLeft, sessionPhase])
 
   // --------------------------------------------------------------------------
   // PREPARE QUESTIONS HELPER (FISHER-YATES SHUFFLE)
@@ -1241,6 +1229,18 @@ export default function CatBankView() {
     if (!effectiveCandidate) {
       showToast("Silakan pilih santri / peserta terlebih dahulu.", "warning")
       return
+    }
+    if (!effectiveIsCoachSelf && packageConfig.maxAttempts > 0) {
+      const usedAttempts = attempts.filter(
+        (a) => a.candidateId === effectiveCandidate.id,
+      ).length
+      if (usedAttempts >= packageConfig.maxAttempts) {
+        showToast(
+          `Batas percobaan tryout (${packageConfig.maxAttempts}x) telah tercapai untuk ${effectiveCandidate.name}.`,
+          "warning",
+        )
+        return
+      }
     }
     if (!effectiveIsCoachSelf) {
       lockedCandidateRef.current = effectiveCandidate
@@ -1360,7 +1360,7 @@ export default function CatBankView() {
           location: "Klinik / Posko Medis Rikkes",
           coach: "TIM MEDIS",
           participantIds: candidates.map((c) => c.id),
-          status: "ongoing",
+          status: "active",
         }
         nextSessionsList = [activeMedicalSession, ...sessions]
         setSessions(nextSessionsList)
@@ -1642,25 +1642,31 @@ export default function CatBankView() {
     const pipCorrect = pipExamQuestions.filter(
       (q) => pipAnswers[q.id] === q.correctIndex,
     ).length
-    const pipScore = pipCorrect * 2
+    const pipTotal = pipExamQuestions.length || 1
+    const pipScore = Math.round((pipCorrect / pipTotal) * 100)
     const pipPassed = pipScore >= packageConfig.pipPassingGrade
 
     const tiuCorrect = tiuExamQuestions.filter(
       (q) => tiuAnswers[q.id] === q.correctIndex,
     ).length
+    const tiuTotal = tiuExamQuestions.length || 1
     const tiuScoreRaw = tiuCorrect
-    const tiuScoreScaled = tiuCorrect * 2
+    const tiuScoreScaled = Math.round((tiuCorrect / tiuTotal) * 100)
     const tiuPassed = tiuScoreScaled >= packageConfig.tiuPassingGrade
 
     const combined = Math.round((pipScore + tiuScoreScaled) / 2)
     const nowStr = new Date().toISOString().replace("T", " ").substring(0, 19)
     const nowIso = new Date().toISOString()
 
-    const targetCandidateId = isCoachTest
+    const resolvedCandidateId = isCoachTest
       ? currentUser.id || "coach-self"
       : (selectedCandidate?.id ??
-        (currentUser.role === "candidate" ? currentUser.candidateId : undefined) ??
-        "cand-001")
+        (currentUser.role === "candidate" ? currentUser.candidateId : undefined))
+    if (!resolvedCandidateId) {
+      showToast("Identitas peserta tidak ditemukan. Gagal menyimpan hasil.", "danger")
+      return
+    }
+    const targetCandidateId = resolvedCandidateId
     const attemptId = currentAttemptIdRef.current || `att-${Date.now()}`
     currentAttemptIdRef.current = attemptId
     const prevAttempts = attempts.filter(
@@ -1698,6 +1704,19 @@ export default function CatBankView() {
 
     // 2. Simpan hasil Tes Buta Warna (Ishihara) ke Rikkes Tahap 4 (untuk kandidat asli)
     if (!isCoachTest && selectedCandidate) {
+      const screeningInterpretation =
+        gateIshiharaStats.status === "normal"
+          ? "normal"
+          : gateIshiharaStats.status === "total"
+            ? "total_color_blind"
+            : "partial_protan_deutan"
+      const selectionDecision =
+        gateIshiharaStats.status === "normal"
+          ? "eligible"
+          : gateIshiharaStats.status === "total"
+            ? "ineligible"
+            : "pending"
+
       const ishiharaResultObj: IshiharaScreeningResult = {
         id: `res-${Date.now()}-${selectedCandidate.id.slice(-4)}`,
         attemptId: `att-ish-${Date.now()}`,
@@ -1713,10 +1732,7 @@ export default function CatBankView() {
         totalPlates: gateIshiharaStats.total,
         correctCount: gateIshiharaStats.correctCount,
         avgTimeSec: Number(gateIshiharaStats.avgTime),
-        screeningInterpretation:
-          gateIshiharaStats.status === "normal"
-            ? "normal"
-            : "partial_protan_deutan",
+        screeningInterpretation,
         interpretationLabel: gateIshiharaStats.statusLabel,
         protocolVersion: "BPIP-ISH-25-CAT",
         clinicalFollowUp:
@@ -1727,12 +1743,13 @@ export default function CatBankView() {
           gateIshiharaStats.status === "normal"
             ? "Skrining visual primer memenuhi ambang batas protokol."
             : "Diperlukan konfirmasi pemeriksaan klinis oleh dokter spesialis mata menggunakan buku cetak fisik resmi.",
-        selectionDecision:
-          gateIshiharaStats.status === "normal" ? "eligible" : "pending",
+        selectionDecision,
         decisionNote:
           gateIshiharaStats.status === "normal"
             ? "Memenuhi syarat kriteria kesehatan mata Rikkes Tahap 4."
-            : "Menunggu hasil verifikasi medis klinis lebih lanjut.",
+            : gateIshiharaStats.status === "total"
+              ? "Indikasi buta warna total — tidak memenuhi syarat (TMS), perlu verifikasi klinis."
+              : "Menunggu hasil verifikasi medis klinis lebih lanjut.",
         createdAt: nowIso,
       }
       saveIshiharaScreeningResult(ishiharaResultObj)
@@ -1756,22 +1773,19 @@ export default function CatBankView() {
       })
     }
 
-    // 3. Tampilkan seluruh nilai & pembahasan lengkap 100 soal DI DALAM KIOSK (Kiosk tetap terkunci sampai Token Admin dimasukkan)
+    // 3. Tampilkan seluruh nilai & pembahasan lengkap soal
     setReviewTab("all")
     setSessionPhase("completed")
-    if (packageConfig.examBrowserLock || currentUser.role === "candidate") {
-      enterFullscreen()
-    }
     setShowTiuResultModal(true)
     logAudit(
       isCoachTest
         ? "Simulasi Tes Buta Warna & CAT Pelatih Selesai"
         : "Tes Buta Warna & Tryout CAT Selesai",
       isCoachTest ? currentUser.name : (selectedCandidate?.name ?? "Peserta"),
-      `PIP: ${pipScore}/100 (${pipPassed ? "Lolos" : "Remedial"}), TIU: ${tiuScoreScaled}/100 (${tiuPassed ? "Lolos" : "Remedial"}), Anamnesa: ${gateAnamnesisEval.score}/100, Ishihara: ${gateIshiharaStats.accuracy}%. Menunggu Token Admin untuk keluar Kiosk.`,
+      `PIP: ${pipScore}/100 (${pipPassed ? "Lolos" : "Remedial"}), TIU: ${tiuScoreScaled}/100 (${tiuPassed ? "Lolos" : "Remedial"}), Anamnesa: ${gateAnamnesisEval.score}/100, Ishihara: ${gateIshiharaStats.accuracy}%.`,
     )
     showToast(
-      "Tes Buta Warna selesai! Seluruh nilai (PIP, TIU, Anamnesa & Buta Warna) serta pembahasan 100 soal telah dibuka.",
+      "Tes Buta Warna selesai! Seluruh nilai (PIP, TIU, Anamnesa & Buta Warna) serta pembahasan soal telah dibuka.",
       "success",
     )
   }
@@ -1781,6 +1795,10 @@ export default function CatBankView() {
   // --------------------------------------------------------------------------
   const lastViolationTimeRef = useRef(0)
   const isSubmittingViolationsRef = useRef(false)
+  const violationCountRef = useRef(violationCount)
+  useEffect(() => {
+    violationCountRef.current = violationCount
+  }, [violationCount])
 
   // Reset violation submission lock when exam is completely idle or completed
   useEffect(() => {
@@ -1802,32 +1820,31 @@ export default function CatBankView() {
       }
       lastViolationTimeRef.current = nowTime
 
-      setViolationCount((prev) => {
-        const nextCount = prev + 1
-        setViolationReason(reason)
-        setShowViolationModal(true)
+      const nextCount = violationCountRef.current + 1
+      violationCountRef.current = nextCount
+      setViolationCount(nextCount)
+      setViolationReason(reason)
+      setShowViolationModal(true)
 
-        const maxViolations = packageConfig.maxViolations || 3
-        if (nextCount >= maxViolations) {
-          isSubmittingViolationsRef.current = true
-          setIsTimerRunning(false)
-          showToast(
-            `Layar ujian dikunci: batas ${maxViolations} pelanggaran terlampaui! Panggil Pengawas/Admin.`,
-            "danger",
-          )
-          logAudit(
-            "Kunci Pelanggaran Safe Exam Browser",
-            selectedCandidate?.name || currentUser.name,
-            `Terdeteksi ${nextCount} kali pelanggaran integritas pada fase ${sessionPhase.toUpperCase()}. Alasan: ${reason}. Menunggu otorisasi Token Admin.`,
-          )
-        } else {
-          showToast(
-            `Peringatan Pelanggaran (${nextCount}/${maxViolations}): ${reason}`,
-            "warning",
-          )
-        }
-        return nextCount
-      })
+      const maxViolations = packageConfig.maxViolations || 3
+      if (nextCount >= maxViolations) {
+        isSubmittingViolationsRef.current = true
+        setIsTimerRunning(false)
+        showToast(
+          `Layar ujian dikunci: batas ${maxViolations} pelanggaran terlampaui! Panggil Pengawas/Admin.`,
+          "danger",
+        )
+        logAudit(
+          "Kunci Pelanggaran Safe Exam Browser",
+          selectedCandidate?.name || currentUser.name,
+          `Terdeteksi ${nextCount} kali pelanggaran integritas pada fase ${sessionPhase.toUpperCase()}. Alasan: ${reason}. Menunggu otorisasi Token Admin.`,
+        )
+      } else {
+        showToast(
+          `Peringatan Pelanggaran (${nextCount}/${maxViolations}): ${reason}`,
+          "warning",
+        )
+      }
     },
     [
       isKioskLocked,
@@ -1983,27 +2000,27 @@ export default function CatBankView() {
   }, [isKioskLocked, showExitTokenModal, recordViolation, showToast])
   const currentPipResults = useMemo(() => {
     if (pipExamQuestions.length === 0)
-      return { correct: 0, total: 50, score: 0, passed: false }
+      return { correct: 0, total: packageConfig.pipQuestionCount, score: 0, passed: false }
     const correct = pipExamQuestions.filter(
       (q) => pipAnswers[q.id] === q.correctIndex,
     ).length
-    const score = correct * 2
+    const score = Math.round((correct / pipExamQuestions.length) * 100)
     return {
       correct,
       total: pipExamQuestions.length,
       score,
       passed: score >= packageConfig.pipPassingGrade,
     }
-  }, [pipExamQuestions, pipAnswers, packageConfig.pipPassingGrade])
+  }, [pipExamQuestions, pipAnswers, packageConfig.pipPassingGrade, packageConfig.pipQuestionCount])
 
   const currentTiuResults = useMemo(() => {
     if (tiuExamQuestions.length === 0)
-      return { correct: 0, total: 50, raw: 0, scaled: 0, passed: false }
+      return { correct: 0, total: packageConfig.tiuQuestionCount, raw: 0, scaled: 0, passed: false }
     const correct = tiuExamQuestions.filter(
       (q) => tiuAnswers[q.id] === q.correctIndex,
     ).length
     const raw = correct
-    const scaled = correct * 2
+    const scaled = Math.round((correct / tiuExamQuestions.length) * 100)
     return {
       correct,
       total: tiuExamQuestions.length,
@@ -2011,7 +2028,7 @@ export default function CatBankView() {
       scaled,
       passed: scaled >= packageConfig.tiuPassingGrade,
     }
-  }, [tiuExamQuestions, tiuAnswers, packageConfig.tiuPassingGrade])
+  }, [tiuExamQuestions, tiuAnswers, packageConfig.tiuPassingGrade, packageConfig.tiuQuestionCount])
 
   const combinedTryoutScore = useMemo(() => {
     return Math.round((currentPipResults.score + currentTiuResults.scaled) / 2)
@@ -2081,6 +2098,12 @@ export default function CatBankView() {
       return
     }
 
+    const safeCsv = (v: unknown) => {
+      const raw = String(v ?? "")
+      const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+      return `"${neutralized.replace(/"/g, '""')}"`
+    }
+
     const headers = [
       "participant_id",
       "participant_name",
@@ -2097,34 +2120,32 @@ export default function CatBankView() {
     ]
 
     const rows = attempts.map((att) => [
-      `"${att.candidateId}"`,
-      `"${att.candidateName.replace(/"/g, '""')}"`,
-      `"${att.candidateGroup.replace(/"/g, '""')}"`,
-      `"${att.packageName.replace(/"/g, '""')}"`,
+      safeCsv(att.candidateId),
+      safeCsv(att.candidateName),
+      safeCsv(att.candidateGroup),
+      safeCsv(att.packageName),
       att.attemptNumber,
       att.pipScore,
       att.tiuScoreRaw,
       att.tiuScoreScaled,
-      `"${att.pipStatus}"`,
-      `"${att.tiuStatus}"`,
-      `"${att.startedAt}"`,
-      `"${att.finalizedAt}"`,
+      safeCsv(att.pipStatus),
+      safeCsv(att.tiuStatus),
+      safeCsv(att.startedAt),
+      safeCsv(att.finalizedAt),
     ])
 
-    const csvContent =
-      "data:text/csv;charset=utf-8,\uFEFF" +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n")
+    const csvText =
+      "\uFEFF" + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n")
 
-    const encodedUri = encodeURI(csvContent)
+    const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
-    link.setAttribute("href", encodedUri)
-    link.setAttribute(
-      "download",
-      `rekap_cat_pip_tiu_${new Date().toISOString().slice(0, 10)}.csv`,
-    )
+    link.href = url
+    link.download = `rekap_cat_pip_tiu_${new Date().toISOString().slice(0, 10)}.csv`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
 
     showToast("File CSV rekap nilai CAT berhasil diunduh.", "success")
   }
@@ -2211,17 +2232,22 @@ export default function CatBankView() {
       showToast("Teks soal tidak boleh kosong.", "warning")
       return
     }
+    const trimmedOptions: [string, string, string, string, string] = [
+      qForm.optionA.trim(),
+      qForm.optionB.trim(),
+      qForm.optionC.trim(),
+      qForm.optionD.trim(),
+      qForm.optionE.trim(),
+    ]
+    if (trimmedOptions.some((opt) => !opt)) {
+      showToast("Semua pilihan jawaban (A sampai E) harus diisi.", "warning")
+      return
+    }
     const payload: Omit<CatQuestion, "id"> = {
       type: qForm.type,
       category: qForm.category,
       question: qForm.question.trim(),
-      options: [
-        qForm.optionA.trim(),
-        qForm.optionB.trim(),
-        qForm.optionC.trim(),
-        qForm.optionD.trim(),
-        qForm.optionE.trim(),
-      ],
+      options: trimmedOptions,
       correctIndex: qForm.correctIndex,
       explanation: qForm.explanation.trim(),
       status: qForm.status,

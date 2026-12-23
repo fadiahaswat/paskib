@@ -350,7 +350,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           location: "Klinik / Posko Medis Rikkes",
           coach: "TIM MEDIS",
           participantIds: candidates.map((c) => c.id),
-          status: "ongoing",
+          status: "active",
         }
         setSessions((prev) => [activeMedicalSession!, ...prev])
       }
@@ -360,6 +360,11 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
         sessionId: activeMedicalSession.id,
         candidateId: targetCandidate.id,
         attendance: "hadir" as const,
+        discipline: "4",
+        focus: "4",
+        stamina: "4",
+        note: "",
+        result: "pending" as const,
         metrics: {},
         updatedAt: new Date().toISOString(),
       }
@@ -397,7 +402,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
         status === "failed"
           ? `Screening Kesehatan: Gagal Kritis (${criticalList.map((c) => c.item[0].split("/")[0]).join(", ")})`
           : status === "review"
-            ? `Screening Kesehatan: Perlu Tinjau (${totalYes} YA > ambang 5)`
+            ? `Screening Kesehatan: Perlu Tinjau (${totalYes} YA · Skor ${score}/100)`
             : `Screening Kesehatan: Laik (${totalYes} YA · Skor ${score}/100)`
 
       updateCandidateStage(targetCandidate.id, 3, stageStatus, statusNote)
@@ -409,7 +414,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
         {
           label: "Anamnesis Rikkes",
           current: `${score}/100 (${totalYes} YA)`,
-          target: "≥70 (Maks 5 YA)",
+          target: "≥70 (Maks 3 YA)",
           percent: score,
         },
       ]
@@ -438,7 +443,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
     [targetCandidate, medicalSession, candidates, records, setSessions, setRecords, updateCandidateStage, updateCandidate],
   )
 
-  // Handle setting individual answer with full autosave directly to Rikkes & History
+  // Simpan jawaban ke draft lokal saat mengisi (tidak mengunci form sebelum tombol Selesaikan diklik)
   const handleSetAnswer = (index: number, val: "yes" | "no") => {
     if (!isFillingMode || !targetCandidate) return
 
@@ -447,48 +452,63 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
       [String(index)]: val,
     }
     setAnswers(updated)
+    setAutoSavePulse(true)
+    setTimeout(() => setAutoSavePulse(false), 900)
+  }
 
-    const answered = Object.keys(updated).length
-    const nextYesCount = anamnesisItems.filter((_, i) => updated[String(i)] === "yes").length
+  // Finalisasi & simpan seluruh 21 jawaban screening ke Riwayat dan Rikkes Tahap 4
+  const handleFinalizeScreening = () => {
+    if (!isFillingMode || !targetCandidate) return
+    const answered = Object.keys(answers).filter(
+      (k) => answers[k] === "yes" || answers[k] === "no",
+    ).length
+    if (answered < anamnesisQuestions.length) {
+      showToast(
+        `Masih ada ${anamnesisQuestions.length - answered} pertanyaan yang belum dijawab. Lengkapi seluruh 21 pertanyaan terlebih dahulu.`,
+        "warning",
+      )
+      return
+    }
+
+    const nextYesCount = anamnesisItems.filter((_, i) => answers[String(i)] === "yes").length
     const nextCritical = anamnesisItems
       .map((item, i) => ({ item, index: i }))
-      .filter(({ index: i }) => criticalAnamnesis.has(i) && updated[String(i)] === "yes")
+      .filter(({ index: i }) => criticalAnamnesis.has(i) && answers[String(i)] === "yes")
 
     let nextScore = 0
-    if (answered > 0) {
-      if (nextCritical.length > 0) {
-        nextScore = 0
-      } else if (nextYesCount === 0) {
-        nextScore = 100
-      } else if (nextYesCount <= 5) {
-        nextScore = Math.max(60, 100 - nextYesCount * 8)
-      } else {
-        nextScore = Math.max(20, 60 - (nextYesCount - 5) * 8)
-      }
+    if (nextCritical.length > 0) {
+      nextScore = 0
+    } else if (nextYesCount === 0) {
+      nextScore = 100
+    } else if (nextYesCount <= 5) {
+      nextScore = Math.max(60, 100 - nextYesCount * 8)
+    } else {
+      nextScore = Math.max(20, 60 - (nextYesCount - 5) * 8)
     }
 
     const nextStatus: "passed" | "review" | "failed" =
-      answered === 0
-        ? "passed"
-        : nextCritical.length > 0
-          ? "failed"
-          : nextYesCount > 5
-            ? "review"
-            : "passed"
+      nextCritical.length > 0
+        ? "failed"
+        : nextScore < 70 || nextYesCount > 3
+          ? "review"
+          : "passed"
 
     setSavedScore(nextScore)
+    syncScoreToRikkes(answers, nextScore, nextStatus, nextYesCount, nextCritical)
 
-    // 1. Sync immediately to Sub-Nilai Rikkes Tahap 4
-    syncScoreToRikkes(updated, nextScore, nextStatus, nextYesCount, nextCritical)
-
-    // 2. Automatically save / update History
     setHistory((prev) => {
       const existingAttemptIndex = prev.findIndex(
-        (h) => h.candidateId === targetCandidate.id && h.monthKey === currentMonthKey && h.attemptInMonth === currentAttemptNumber,
+        (h) =>
+          h.candidateId === targetCandidate.id &&
+          h.monthKey === currentMonthKey &&
+          h.attemptInMonth === currentAttemptNumber,
       )
 
       const historyEntry: ScreeningHistoryEntry = {
-        id: existingAttemptIndex >= 0 ? prev[existingAttemptIndex].id : `screening-${Date.now()}`,
+        id:
+          existingAttemptIndex >= 0
+            ? prev[existingAttemptIndex].id
+            : `screening-${Date.now()}`,
         candidateId: targetCandidate.id,
         timestamp: new Date().toISOString(),
         monthKey: currentMonthKey,
@@ -498,19 +518,19 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
         yesCount: nextYesCount,
         criticalCount: nextCritical.length,
         status: nextStatus,
-        answers: updated,
+        answers,
       }
 
-      let updatedHistory: ScreeningHistoryEntry[]
-      if (existingAttemptIndex >= 0) {
-        updatedHistory = [...prev]
-        updatedHistory[existingAttemptIndex] = historyEntry
-      } else {
-        updatedHistory = [historyEntry, ...prev]
-      }
+      const updatedHistory =
+        existingAttemptIndex >= 0
+          ? prev.map((h, idx) => (idx === existingAttemptIndex ? historyEntry : h))
+          : [historyEntry, ...prev]
 
       try {
-        localStorage.setItem(`paska-anamnesis-history-${targetCandidate.id}`, JSON.stringify(updatedHistory))
+        localStorage.setItem(
+          `paska-anamnesis-history-${targetCandidate.id}`,
+          JSON.stringify(updatedHistory),
+        )
       } catch (e) {
         console.error(e)
       }
@@ -518,8 +538,17 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
       return updatedHistory
     })
 
-    setAutoSavePulse(true)
-    setTimeout(() => setAutoSavePulse(false), 1200)
+    setIsFillingSecondAttempt(false)
+    showToast(
+      `Screening Kesehatan #${currentAttemptNumber} selesai disimpan (Skor ${nextScore}/100 · ${
+        nextStatus === "passed"
+          ? "Memenuhi Syarat"
+          : nextStatus === "failed"
+            ? "Gagal Kritis"
+            : "Perlu Tinjau"
+      }).`,
+      nextStatus === "passed" ? "success" : nextStatus === "failed" ? "danger" : "warning",
+    )
   }
 
   // Mulai pengisian screening ke-2 (jika baru 1x bulan ini dan jeda minimal 2 minggu terpenuhi)
@@ -835,12 +864,19 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             const answer = answers[String(index)]
             const isYes = answer === "yes"
             const isNo = answer === "no"
+            const isCritical = criticalAnamnesis.has(index)
 
             return (
               <div
                 key={index}
                 className={`flex flex-col gap-3 p-3.5 sm:p-4 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                  isYes ? "bg-emerald-50/25" : isNo ? "bg-red-50/20" : "hover:bg-slate-50/50"
+                  isYes
+                    ? isCritical
+                      ? "bg-red-50/40"
+                      : "bg-amber-50/35"
+                    : isNo
+                      ? "bg-emerald-50/25"
+                      : "hover:bg-slate-50/50"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -852,7 +888,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                   </p>
                 </div>
 
-                {/* Options TIDAK (X merah) & YA (Centang ijo) */}
+                {/* Options TIDAK (sehat = hijau) & YA (ada keluhan = kuning/merah) */}
                 <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                   <button
                     type="button"
@@ -862,13 +898,13 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                       isFillingMode ? "active:scale-95 cursor-pointer" : "cursor-default"
                     } ${
                       isNo
-                        ? "border-red-600 bg-red-600 text-white shadow-2xs"
+                        ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
                         : isFillingMode
-                          ? "border-slate-200 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50/50"
+                          ? "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50/50"
                           : "border-slate-200 bg-slate-50 text-slate-400 opacity-60"
                     }`}
                   >
-                    <XCircle className={`size-3.5 ${isNo ? "text-white" : isFillingMode ? "text-red-500" : "text-slate-400"}`} />
+                    <CheckCircle2 className={`size-3.5 ${isNo ? "text-white" : isFillingMode ? "text-emerald-600" : "text-slate-400"}`} />
                     TIDAK
                   </button>
                   <button
@@ -879,13 +915,15 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                       isFillingMode ? "active:scale-95 cursor-pointer" : "cursor-default"
                     } ${
                       isYes
-                        ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
+                        ? isCritical
+                          ? "border-red-600 bg-red-600 text-white shadow-2xs"
+                          : "border-amber-600 bg-amber-500 text-white shadow-2xs"
                         : isFillingMode
-                          ? "border-slate-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50/50"
+                          ? "border-slate-200 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50/50"
                           : "border-slate-200 bg-slate-50 text-slate-400 opacity-60"
                     }`}
                   >
-                    <CheckCircle2 className={`size-3.5 ${isYes ? "text-white" : isFillingMode ? "text-emerald-600" : "text-slate-400"}`} />
+                    <AlertTriangle className={`size-3.5 ${isYes ? "text-white" : isFillingMode ? "text-amber-600" : "text-slate-400"}`} />
                     YA
                   </button>
                 </div>
@@ -893,6 +931,47 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             )
           })}
         </div>
+
+        {isFillingMode ? (
+          <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="text-xs text-slate-600">
+              <span className="font-bold text-slate-900">
+                Terjawab {answeredCount} dari {anamnesisQuestions.length} pertanyaan
+              </span>
+              {answeredCount < anamnesisQuestions.length ? (
+                <span className="block text-2xs text-slate-500 mt-0.5">
+                  Lengkapi seluruh 21 pertanyaan sebelum menyimpan hasil ke Rikkes Tahap 4.
+                </span>
+              ) : (
+                <span className="block text-2xs text-emerald-700 font-medium mt-0.5">
+                  Semua pertanyaan lengkap. Klik tombol di kanan untuk menyimpan hasil screening.
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {isFillingSecondAttempt ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsFillingSecondAttempt(false)}
+                >
+                  Batal
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="primary"
+                onClick={handleFinalizeScreening}
+                disabled={answeredCount < anamnesisQuestions.length}
+                className="font-bold"
+              >
+                <CheckCircle2 className="size-4" />
+                Selesaikan &amp; Simpan Screening ({answeredCount}/{anamnesisQuestions.length})
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </Card>
 
       {/* Riwayat Screening Kesehatan Card */}
