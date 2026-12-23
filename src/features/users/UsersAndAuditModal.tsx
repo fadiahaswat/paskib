@@ -1164,53 +1164,52 @@ export function LoginScreen() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-red-700 selection:text-white">
-
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-slate-50 via-[#F8FAFC] to-slate-100/80 text-slate-900 flex flex-col font-sans selection:bg-red-700 selection:text-white">
       {/* Top 3px National Accent Bar */}
-      <div className="relative z-10 h-[3px] w-full bg-red-700" />
+      <div className="relative z-10 h-[3px] w-full bg-gradient-to-r from-red-800 via-red-600 to-red-700" />
 
       {/* Top Institutional Bar */}
-      <header className="relative z-10 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-[84rem] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+      <header className="relative z-10 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 sm:h-16 max-w-[84rem] items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <img
               src={logoUrl}
               alt="BACAPASMUIN!"
-              className="h-9 w-auto object-contain"
+              className="h-8 sm:h-9 w-auto object-contain drop-shadow-2xs shrink-0"
             />
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <span className="font-display text-sm font-extrabold tracking-tight text-slate-950 sm:text-base truncate">
                 BACAPASMUIN!
               </span>
               <span className="hidden text-slate-300 sm:inline">/</span>
-              <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+              <span className="hidden text-xs font-medium text-slate-500 sm:inline truncate">
                 Madrasah Mu&apos;allimin Muhammadiyah Yogyakarta
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-slate-500">
-            <span className="font-mono text-2xs font-medium text-slate-600">
-              PERIODE 2026/2027
+          <div className="flex items-center gap-2 shrink-0 text-xs text-slate-500">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-3xs sm:text-2xs font-semibold text-slate-600">
+              2026/2027
             </span>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 flex items-center">
-        <div className="mx-auto w-full max-w-[84rem] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <div className="grid items-start gap-8 lg:grid-cols-[0.94fr_1.06fr] lg:gap-9">
+      <main className="relative z-10 flex-1 flex items-start sm:items-center animate-page-enter">
+        <div className="mx-auto w-full max-w-[84rem] px-3.5 py-4 sm:px-6 sm:py-10 lg:px-8">
+          <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
             {/* Left Column: System Overview & Complete 8-Stage Index */}
             <div className="order-2 lg:order-1">
-              <div className="border-b border-slate-200 pb-6">
-                <p className="font-mono text-2xs font-semibold uppercase tracking-[0.16em] text-red-700">
+              <div className="border-b border-slate-200/80 pb-5 sm:pb-6">
+                <p className="font-mono text-3xs sm:text-2xs font-semibold uppercase tracking-[0.16em] text-red-700">
                   Sistem Pembinaan &amp; Seleksi Paskibraka
                 </p>
-                <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+                <h1 className="mt-1.5 sm:mt-2 font-display text-xl font-extrabold tracking-tight text-slate-950 sm:text-3xl leading-[1.2]">
                   Manajemen Latihan, Evaluasi Fisik, dan Seleksi Terpadu
                 </h1>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+                <p className="mt-2.5 sm:mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-slate-600">
                   Pusat data pemantauan kesiapan calon Paskibraka utusan MA
                   Mu&apos;allimin Yogyakarta. Mencakup rekapitulasi berkas,
                   antropometri kesehatan, latihan baris-berbaris, kesamaptaan
@@ -1218,144 +1217,130 @@ export function LoginScreen() {
                 </p>
               </div>
 
-              {/* 8-Stage Specification Index (Editorial Grid, No AI Slop Cards) */}
-              <div className="mt-6">
-                <div className="flex items-center justify-between pb-3">
-                  <span className="font-mono text-2xs font-semibold uppercase tracking-wider text-slate-500">
+              {/* 8-Stage Specification Index */}
+              <div className="mt-5 sm:mt-6">
+                <div className="flex items-center justify-between pb-2.5 sm:pb-3">
+                  <span className="font-mono text-3xs sm:text-2xs font-semibold uppercase tracking-wider text-slate-500">
                     Cakupan 8 Materi Pembinaan &amp; Seleksi
                   </span>
-                  <span className="font-mono text-2xs text-slate-400">
+                  <span className="font-mono text-3xs sm:text-2xs font-medium text-slate-400">
                     Acuan BPIP
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 border-t border-l border-slate-200 bg-white sm:grid-cols-2">
-                  {[
-                    {
-                      num: "01",
-                      code: "ADM",
-                      title: "Administrasi & Berkas",
-                      desc: "Verifikasi 6 dokumen syarat pendaftaran",
-                      icon: FileCheck2,
-                      iconWrap:
-                        "bg-emerald-50 text-emerald-600 border-emerald-200/80",
-                      badge:
-                        "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-                      numColor: "text-emerald-600",
-                    },
-                    {
-                      num: "02",
-                      code: "PIP",
-                      title: "Wawasan Kebangsaan",
-                      desc: "Ideologi Pancasila & kepaskibrakaan",
-                      icon: Landmark,
-                      iconWrap: "bg-red-50 text-red-600 border-red-200/80",
-                      badge: "bg-red-50 text-red-700 border-red-200/80",
-                      numColor: "text-red-600",
-                    },
-                    {
-                      num: "03",
-                      code: "TIU",
-                      title: "Intelegensia Umum",
-                      desc: "Kemampuan verbal, numerik & logika",
-                      icon: BrainCircuit,
-                      iconWrap: "bg-blue-50 text-blue-600 border-blue-200/80",
-                      badge: "bg-blue-50 text-blue-700 border-blue-200/80",
-                      numColor: "text-blue-600",
-                    },
-                    {
-                      num: "04",
-                      code: "RIK",
-                      title: "Kesehatan & Antropometri",
-                      desc: "Tinggi/berat badan, postur & buta warna",
-                      icon: HeartPulse,
-                      iconWrap: "bg-teal-50 text-teal-600 border-teal-200/80",
-                      badge: "bg-teal-50 text-teal-700 border-teal-200/80",
-                      numColor: "text-teal-600",
-                    },
-                    {
-                      num: "05",
-                      code: "PAR",
-                      title: "Parade & Sikap Tubuh",
-                      desc: "Proporsi anatomi & konsistensi sikap",
-                      icon: Ruler,
-                      iconWrap:
-                        "bg-indigo-50 text-indigo-600 border-indigo-200/80",
-                      badge:
-                        "bg-indigo-50 text-indigo-700 border-indigo-200/80",
-                      numColor: "text-indigo-600",
-                    },
-                    {
-                      num: "06",
-                      code: "PBB",
-                      title: "Peraturan Baris-Berbaris",
-                      desc: "Gerak di tempat, berjalan & aba-aba",
-                      icon: Compass,
-                      iconWrap:
-                        "bg-amber-50 text-amber-600 border-amber-200/80",
-                      badge: "bg-amber-50 text-amber-700 border-amber-200/80",
-                      numColor: "text-amber-600",
-                    },
-                    {
-                      num: "07",
-                      code: "SAM",
-                      title: "Kesamaptaan Jasmani",
-                      desc: "Lari 12 menit, push-up, sit-up & shuttle",
-                      icon: Activity,
-                      iconWrap:
-                        "bg-orange-50 text-orange-600 border-orange-200/80",
-                      badge:
-                        "bg-orange-50 text-orange-700 border-orange-200/80",
-                      numColor: "text-orange-600",
-                    },
-                    {
-                      num: "08",
-                      code: "KEP",
-                      title: "Kepribadian & Wawancara",
-                      desc: "Evaluasi mental, rekam jejak & minat bakat",
-                      icon: MessagesSquare,
-                      iconWrap:
-                        "bg-violet-50 text-violet-600 border-violet-200/80",
-                      badge:
-                        "bg-violet-50 text-violet-700 border-violet-200/80",
-                      numColor: "text-violet-600",
-                    },
-                  ].map((item) => {
-                    const StageIcon = item.icon
-                    return (
-                      <div
-                        key={item.num}
-                        className="flex items-start gap-2.5 border-r border-b border-slate-200 px-3.5 py-3 transition-colors hover:bg-slate-50/70"
-                      >
+                <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04),0_6px_20px_rgba(15,23,42,0.03)]">
+                  <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0">
+                    {[
+                      {
+                        num: "01",
+                        code: "ADM",
+                        title: "Administrasi & Berkas",
+                        desc: "Verifikasi 6 dokumen syarat pendaftaran",
+                        icon: FileCheck2,
+                        iconWrap:
+                          "bg-emerald-50 text-emerald-600 border-emerald-200/80",
+                      },
+                      {
+                        num: "02",
+                        code: "PIP",
+                        title: "Wawasan Kebangsaan",
+                        desc: "Ideologi Pancasila & kepaskibrakaan",
+                        icon: Landmark,
+                        iconWrap: "bg-red-50 text-red-600 border-red-200/80",
+                      },
+                      {
+                        num: "03",
+                        code: "TIU",
+                        title: "Intelegensia Umum",
+                        desc: "Kemampuan verbal, numerik & logika",
+                        icon: BrainCircuit,
+                        iconWrap: "bg-blue-50 text-blue-600 border-blue-200/80",
+                      },
+                      {
+                        num: "04",
+                        code: "RIK",
+                        title: "Kesehatan & Antropometri",
+                        desc: "Tinggi/berat badan, postur & buta warna",
+                        icon: HeartPulse,
+                        iconWrap: "bg-teal-50 text-teal-600 border-teal-200/80",
+                      },
+                      {
+                        num: "05",
+                        code: "PAR",
+                        title: "Parade & Sikap Tubuh",
+                        desc: "Proporsi anatomi & konsistensi sikap",
+                        icon: Ruler,
+                        iconWrap:
+                          "bg-indigo-50 text-indigo-600 border-indigo-200/80",
+                      },
+                      {
+                        num: "06",
+                        code: "PBB",
+                        title: "Peraturan Baris-Berbaris",
+                        desc: "Gerak di tempat, berjalan & aba-aba",
+                        icon: Compass,
+                        iconWrap:
+                          "bg-amber-50 text-amber-600 border-amber-200/80",
+                      },
+                      {
+                        num: "07",
+                        code: "SAM",
+                        title: "Kesamaptaan Jasmani",
+                        desc: "Lari 12 menit, push-up, sit-up & shuttle",
+                        icon: Activity,
+                        iconWrap:
+                          "bg-orange-50 text-orange-600 border-orange-200/80",
+                      },
+                      {
+                        num: "08",
+                        code: "KEP",
+                        title: "Kepribadian & Wawancara",
+                        desc: "Evaluasi mental, rekam jejak & minat bakat",
+                        icon: MessagesSquare,
+                        iconWrap:
+                          "bg-violet-50 text-violet-600 border-violet-200/80",
+                      },
+                    ].map((item, idx) => {
+                      const StageIcon = item.icon
+                      const isRightCol = idx % 2 === 1
+                      const isBottomRow = idx >= 6
+                      return (
                         <div
-                          className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border ${item.iconWrap}`}
+                          key={item.num}
+                          className={`group flex items-start gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 transition-colors hover:bg-slate-50/80 ${
+                            isRightCol ? "sm:border-l sm:border-slate-100" : ""
+                          } ${!isBottomRow ? "sm:border-b sm:border-slate-100" : ""}`}
                         >
-                          <StageIcon className="size-3.5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-3xs font-semibold text-slate-400">
-                              {item.num}
-                            </span>
-                            <p className="text-xs font-semibold text-slate-900 truncate">
-                              {item.title}
+                          <div
+                            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border transition-transform duration-150 group-hover:scale-105 ${item.iconWrap}`}
+                          >
+                            <StageIcon className="size-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-3xs font-bold text-slate-400">
+                                {item.num}
+                              </span>
+                              <p className="text-xs font-bold text-slate-900 truncate">
+                                {item.title}
+                              </p>
+                            </div>
+                            <p className="mt-0.5 text-2xs leading-snug text-slate-500">
+                              {item.desc}
                             </p>
                           </div>
-                          <p className="mt-0.5 text-2xs leading-snug text-slate-500">
-                            {item.desc}
-                          </p>
                         </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
               {/* Institutional Footnote */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
+              <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1.5 text-2xs sm:text-xs text-slate-500">
                 <span>
                   Terdaftar:{" "}
-                  <strong className="font-semibold text-slate-800">
+                  <strong className="font-semibold tabular-nums text-slate-800">
                     {candidates.length} santri aktif
                   </strong>
                 </span>
@@ -1376,25 +1361,27 @@ export function LoginScreen() {
               </div>
             </div>
 
-            {/* Right Column: Authentication Panel */}
+            {/* Right Column: Authentication Panel (First on Mobile, Above the Fold) */}
             <div className="order-1 lg:order-2">
-              <div className="border border-slate-200 bg-white shadow-2xs">
-                {/* Role Switcher Tabs (Top Bordered) */}
-                <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+              <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.04),0_16px_40px_rgba(15,23,42,0.07)]">
+                {/* Role Switcher Tabs (48px mobile touch targets) */}
+                <div className="grid grid-cols-2 border-b border-slate-200/80 bg-slate-50/90">
                   <button
                     type="button"
                     onClick={() => {
                       setLoginTab("candidate")
                       setNikError(null)
                     }}
-                    className={`flex items-center justify-center gap-2 border-b-2 py-3.5 px-4 text-xs font-semibold transition sm:text-sm ${
+                    className={`flex min-h-12 items-center justify-center gap-2 border-b-2 py-3 px-3 sm:px-4 text-xs font-bold transition-all sm:text-sm ${
                       loginTab === "candidate"
-                        ? "border-red-700 bg-white text-slate-950"
-                        : "border-transparent text-slate-500 hover:text-slate-800"
+                        ? "border-red-600 bg-white text-slate-950"
+                        : "border-transparent text-slate-500 hover:bg-white/60 hover:text-slate-800"
                     }`}
                   >
-                    <GraduationCap className="size-4" />
-                    <span>Santri / Peserta</span>
+                    <GraduationCap
+                      className={`size-4 shrink-0 ${loginTab === "candidate" ? "text-red-600" : ""}`}
+                    />
+                    <span className="truncate">Santri / Peserta</span>
                   </button>
 
                   <button
@@ -1403,22 +1390,24 @@ export function LoginScreen() {
                       setLoginTab("coach")
                       setGoogleError(null)
                     }}
-                    className={`flex items-center justify-center gap-2 border-b-2 border-l border-l-slate-200 py-3.5 px-4 text-xs font-semibold transition sm:text-sm ${
+                    className={`flex min-h-12 items-center justify-center gap-2 border-b-2 border-l border-l-slate-200/80 py-3 px-3 sm:px-4 text-xs font-bold transition-all sm:text-sm ${
                       loginTab === "coach"
                         ? "border-b-slate-900 bg-white text-slate-950"
-                        : "border-b-transparent text-slate-500 hover:text-slate-800"
+                        : "border-b-transparent text-slate-500 hover:bg-white/60 hover:text-slate-800"
                     }`}
                   >
-                    <Shield className="size-4" />
-                    <span>Pelatih &amp; Juri</span>
+                    <Shield
+                      className={`size-4 shrink-0 ${loginTab === "coach" ? "text-slate-900" : ""}`}
+                    />
+                    <span className="truncate">Pelatih &amp; Juri</span>
                   </button>
                 </div>
 
-                <div className="p-5 sm:p-6 min-h-[21rem] flex flex-col justify-between">
+                <div className="p-4 sm:p-7 sm:min-h-[22rem] flex flex-col justify-between">
                   {loginTab === "candidate" ? (
-                    <div className="space-y-5">
+                    <div className="space-y-4 sm:space-y-5">
                       <div>
-                        <h2 className="font-display text-lg font-bold tracking-tight text-slate-950">
+                        <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-950">
                           Akses Portal Santri
                         </h2>
                         <p className="mt-1 text-xs leading-relaxed text-slate-500">
@@ -1432,11 +1421,17 @@ export function LoginScreen() {
                         onSubmit={handleCandidateSubmit}
                         className="space-y-4"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="nik-mobile-input"
+                              className="text-xs font-bold text-slate-700 sm:hidden"
+                            >
+                              16 Digit NIK Santri
+                            </label>
                             <label
                               htmlFor="nik-otp-0"
-                              className="text-xs font-semibold text-slate-700"
+                              className="hidden sm:inline text-xs font-bold text-slate-700"
                             >
                               Nomor Induk Kependudukan (NIK)
                             </label>
@@ -1449,13 +1444,13 @@ export function LoginScreen() {
                                     setNikError(null)
                                     focusSlot(0)
                                   }}
-                                  className="text-2xs font-medium text-slate-400 hover:text-slate-700 transition"
+                                  className="text-2xs font-semibold text-slate-400 hover:text-red-600 transition"
                                 >
                                   Reset
                                 </button>
                               )}
                               <span
-                                className={`font-mono text-2xs font-semibold ${
+                                className={`font-mono text-2xs font-bold tabular-nums ${
                                   filledCount === 16
                                     ? "text-emerald-700"
                                     : "text-slate-400"
@@ -1466,9 +1461,69 @@ export function LoginScreen() {
                             </div>
                           </div>
 
-                          {/* 16-Box OTP Style Input: 3 - 3 - 6 - 4 */}
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-x-1">
+                          {/* Mobile-First Large Numeric NIK Input (< sm) */}
+                          <div className="sm:hidden space-y-2">
+                            <div className="relative">
+                              <input
+                                id="nik-mobile-input"
+                                type="tel"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                autoComplete="off"
+                                maxLength={16}
+                                value={cleanNik}
+                                onChange={(e) => {
+                                  const digits = e.target.value
+                                    .replace(/\D/g, "")
+                                    .slice(0, 16)
+                                  setNikError(null)
+                                  const next = Array(16).fill("")
+                                  for (let i = 0; i < digits.length; i++) {
+                                    next[i] = digits[i]
+                                  }
+                                  setNikSlots(next)
+                                }}
+                                placeholder="Ketik atau tempel 16 digit NIK"
+                                className={`min-h-12 w-full rounded-xl border px-4 pr-10 font-mono text-base font-bold tracking-[0.08em] outline-none transition-all ${
+                                  Boolean(matchedCandidate) && filledCount === 16
+                                    ? "border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:ring-4 focus:ring-emerald-100"
+                                    : "border-slate-300 bg-white text-slate-950 focus:border-red-600 focus:ring-4 focus:ring-red-100"
+                                }`}
+                              />
+                              {filledCount > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNikSlots(Array(16).fill(""))
+                                    setNikError(null)
+                                  }}
+                                  aria-label="Hapus NIK"
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                >
+                                  <X className="size-4" />
+                                </button>
+                              ) : null}
+                            </div>
+                            {cleanNik.length > 0 ? (
+                              <p className="font-mono text-2xs tracking-wider text-slate-500 px-1">
+                                Format:{" "}
+                                <span className="font-bold text-slate-800">
+                                  {[
+                                    cleanNik.slice(0, 3),
+                                    cleanNik.slice(3, 6),
+                                    cleanNik.slice(6, 12),
+                                    cleanNik.slice(12, 16),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" - ")}
+                                </span>
+                              </p>
+                            ) : null}
+                          </div>
+
+                          {/* Tablet/Desktop 16-Box OTP Style Input: 3 - 3 - 6 - 4 (sm+) */}
+                          <div className="space-y-2">
+                            <div className="hidden sm:flex items-center justify-between gap-x-1">
                               {[
                                 { indices: [0, 1, 2], label: "Wil. I (3)" },
                                 { indices: [3, 4, 5], label: "Wil. II (3)" },
@@ -1535,11 +1590,11 @@ export function LoginScreen() {
                                           onPaste={(e) =>
                                             handleSlotPaste(slotIdx, e)
                                           }
-                                          className={`aspect-square w-full rounded-[5px] border text-center font-mono text-xs sm:text-sm font-bold p-0 outline-none transition-all duration-150 focus:z-10 focus:border-blue-600 focus:bg-white focus:ring-[3px] focus:ring-blue-500/20 ${
+                                          className={`aspect-square w-full rounded-md border text-center font-mono text-xs sm:text-sm font-bold p-0 outline-none transition-all duration-150 focus:z-10 focus:border-red-600 focus:bg-white focus:ring-[3px] focus:ring-red-500/20 ${
                                             isCompleteMatch
-                                              ? "border-emerald-500 bg-emerald-50/40 text-emerald-950"
+                                              ? "border-emerald-500 bg-emerald-50/50 text-emerald-950"
                                               : val
-                                                ? "border-slate-400 bg-white text-slate-950"
+                                                ? "border-slate-400 bg-slate-50/40 text-slate-950"
                                                 : "border-slate-300 bg-white text-slate-900 hover:border-slate-400"
                                           }`}
                                         />
@@ -1550,7 +1605,22 @@ export function LoginScreen() {
                               ))}
                             </div>
 
-                            {/* Subtle Segment Guide (3 - 3 - 6 - 4) */}
+                            {/* Visual Progress Bar + Segment Guide */}
+                            <div className="h-1.5 sm:h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className={`h-full rounded-full transition-all duration-200 ${
+                                  matchedCandidate && filledCount === 16
+                                    ? "bg-emerald-500"
+                                    : filledCount === 16
+                                      ? "bg-red-600"
+                                      : "bg-red-500/75"
+                                }`}
+                                style={{
+                                  width: `${Math.round((filledCount / 16) * 100)}%`,
+                                }}
+                              />
+                            </div>
+
                             <div className="hidden sm:flex items-center justify-between text-3xs font-mono text-slate-400 px-0.5">
                               <span>Kode Wil. (3-3)</span>
                               <span>Tgl Lahir DDMMYY (6)</span>
@@ -1560,7 +1630,7 @@ export function LoginScreen() {
                         </div>
 
                         {matchedCandidate && (
-                          <div className="flex items-center gap-3 border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5">
+                          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 animate-page-enter">
                             <CandidateAvatar
                               name={matchedCandidate.name}
                               avatar={matchedCandidate.avatar}
@@ -1581,7 +1651,7 @@ export function LoginScreen() {
                         )}
 
                         {nikError && (
-                          <div className="flex items-start gap-2 border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
+                          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                             <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
                             <span>{nikError}</span>
                           </div>
@@ -1590,7 +1660,7 @@ export function LoginScreen() {
                         <button
                           type="submit"
                           disabled={filledCount !== 16}
-                          className="flex w-full items-center justify-center gap-2 bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:text-sm"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-xs font-bold text-white shadow-sm shadow-red-900/15 transition-all hover:bg-red-700 hover:shadow-md hover:shadow-red-900/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:text-sm"
                         >
                           <span>Masuk sebagai Santri</span>
                           <ArrowRight className="size-4" />
@@ -1600,7 +1670,7 @@ export function LoginScreen() {
                   ) : (
                     <div className="space-y-5">
                       <div>
-                        <h2 className="font-display text-lg font-bold tracking-tight text-slate-950">
+                        <h2 className="font-display text-lg font-extrabold tracking-tight text-slate-950">
                           Akses Pelatih, Juri &amp; Tim Penyeleksi
                         </h2>
                         <p className="mt-1 text-xs leading-relaxed text-slate-500">
@@ -1615,7 +1685,7 @@ export function LoginScreen() {
                           type="button"
                           disabled={isConnectingGoogle}
                           onClick={handleTriggerRealGoogleSignIn}
-                          className="flex w-full items-center justify-center gap-3 border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 hover:border-slate-400 disabled:cursor-wait disabled:opacity-60 sm:text-sm"
+                          className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-400 hover:shadow-xs active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 sm:text-sm"
                         >
                           {isConnectingGoogle ? (
                             <Loader2 className="size-4 animate-spin text-slate-700" />
@@ -1630,18 +1700,18 @@ export function LoginScreen() {
                         </button>
 
                         {googleError && (
-                          <div className="flex items-start gap-2 border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
+                          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                             <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
                             <span>{googleError}</span>
                           </div>
                         )}
                       </div>
 
-                      <div className="border-t border-slate-100 pt-4 text-2xs leading-relaxed text-slate-500">
-                        <p className="font-semibold text-slate-700">
-                          Otorisasi Pelatih, Juri &amp; Medis:
+                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-2xs leading-relaxed text-slate-500">
+                        <p className="font-bold text-slate-700">
+                          Otorisasi Pelatih, Juri &amp; Medis
                         </p>
-                        <p className="mt-0.5">
+                        <p className="mt-1">
                           Akses penilaian dan manajemen hanya diberikan bagi
                           akun Google pelatih, juri (tim penyeleksi), serta
                           petugas medis yang terdaftar di daftar izin
@@ -1668,7 +1738,7 @@ export function LoginScreen() {
                         Utusan MA Mu&apos;allimin
                       </span>
                     </div>
-                    <span className="font-mono text-2xs text-slate-400">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-500">
                       BPIP-STD
                     </span>
                   </div>
@@ -1680,7 +1750,7 @@ export function LoginScreen() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-200/80 bg-white/85 backdrop-blur-[2px] py-3.5 text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-slate-200/80 bg-white/85 backdrop-blur-xs py-3.5 text-xs text-slate-500">
         <div className="mx-auto flex max-w-[84rem] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <p>© 2026–2027 Madrasah Mu&apos;allimin Muhammadiyah Yogyakarta</p>
           <p className="text-2xs text-slate-400">

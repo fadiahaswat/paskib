@@ -475,6 +475,8 @@ function Header({
     schedules,
   } = useApp()
   const [searchQuery, setSearchQuery] = useState("")
+  const [selectedSearchIdx, setSelectedSearchIdx] = useState(0)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showNotif, setShowNotif] = useState(false)
   const [candNotifOpen, setCandNotifOpen] = useState(false)
   const [cycleMenuOpen, setCycleMenuOpen] = useState(false)
@@ -488,6 +490,30 @@ function Header({
   const candNotifRef = useRef<HTMLDivElement>(null)
   const staffNotifRef = useRef<HTMLDivElement>(null)
   const searchBoxRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  // Reset highlighted search index whenever query changes
+  useEffect(() => {
+    setSelectedSearchIdx(0)
+  }, [searchQuery])
+
+  // Global Ctrl+K / Cmd+K quick search shortcut for staff
+  useEffect(() => {
+    if (currentUser.role === "candidate") return
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault()
+        if (window.innerWidth < 768) {
+          setMobileSearchOpen(true)
+        } else {
+          searchInputRef.current?.focus()
+          searchInputRef.current?.select()
+        }
+      }
+    }
+    window.addEventListener("keydown", handleShortcut)
+    return () => window.removeEventListener("keydown", handleShortcut)
+  }, [currentUser.role])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -515,9 +541,10 @@ function Header({
         setCandNotifOpen(false)
         setShowNotif(false)
         setSearchQuery("")
+        setMobileSearchOpen(false)
       }
     }
-    if (cycleMenuOpen || candNotifOpen || showNotif || searchQuery) {
+    if (cycleMenuOpen || candNotifOpen || showNotif || searchQuery || mobileSearchOpen) {
       document.addEventListener("mousedown", handleClickOutside)
       window.addEventListener("keydown", handleKeyDown)
     }
@@ -525,7 +552,7 @@ function Header({
       document.removeEventListener("mousedown", handleClickOutside)
       window.removeEventListener("keydown", handleKeyDown)
     }
-  }, [cycleMenuOpen, candNotifOpen, showNotif, searchQuery])
+  }, [cycleMenuOpen, candNotifOpen, showNotif, searchQuery, mobileSearchOpen])
 
   function handleCreateCycle(e: React.FormEvent) {
     e.preventDefault()
@@ -721,7 +748,7 @@ function Header({
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
-            className="!px-2 lg:hidden shrink-0"
+            className="size-10 !p-0 lg:hidden shrink-0"
             onClick={onMenu}
             aria-label="Buka navigasi"
           >
@@ -752,13 +779,13 @@ function Header({
         </div>
 
         {/* Sisi Kanan: Bersih, Rapi & Tidak Padat */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Lonceng Notifikasi */}
           <div ref={candNotifRef} className="relative">
             <button
               type="button"
               onClick={() => setCandNotifOpen((v) => !v)}
-              className="relative flex size-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+              className="relative flex size-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
               title="Notifikasi & Arahan Seleksi"
               aria-label="Buka notifikasi dan arahan seleksi"
               aria-expanded={candNotifOpen}
@@ -778,7 +805,7 @@ function Header({
                   onClick={() => setCandNotifOpen(false)}
                   aria-hidden="true"
                 />
-                <div className="fixed inset-x-3 top-15 max-w-sm mx-auto sm:max-w-none sm:mx-0 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2">
+                <div className="fixed inset-x-3 top-15 max-w-sm mx-auto sm:max-w-none sm:mx-0 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xl z-50 animate-page-enter">
                   <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
                     <div>
                       <p className="text-xs font-bold text-slate-900">
@@ -863,7 +890,7 @@ function Header({
           <button
             type="button"
             onClick={logout}
-            className="flex size-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600 active:scale-95"
+            className="flex size-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600 active:scale-95"
             title="Keluar dari sesi santri"
             aria-label="Keluar dari sesi santri"
           >
@@ -1112,52 +1139,84 @@ function Header({
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input
+            ref={searchInputRef}
             aria-label="Cari kandidat, nomor peserta, atau sekolah"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-8 text-xs outline-none transition placeholder:text-slate-400 hover:bg-slate-50 focus:border-slate-300 focus:bg-white focus:ring-2 focus:ring-slate-100"
-            placeholder="Cari kandidat, nomor peserta, atau sekolah..."
+            onKeyDown={(e) => {
+              if (!searchResults.length) return
+              if (e.key === "ArrowDown") {
+                e.preventDefault()
+                setSelectedSearchIdx((prev) => (prev + 1) % searchResults.length)
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault()
+                setSelectedSearchIdx(
+                  (prev) => (prev - 1 + searchResults.length) % searchResults.length,
+                )
+              } else if (e.key === "Enter") {
+                e.preventDefault()
+                const picked = searchResults[selectedSearchIdx] ?? searchResults[0]
+                if (picked) {
+                  onSelectCandidate(picked.id)
+                  setSearchQuery("")
+                }
+              }
+            }}
+            className="h-9 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 pl-9 pr-14 text-xs outline-none transition-all placeholder:text-slate-400 hover:bg-slate-50 hover:border-slate-300 focus:border-red-400 focus:bg-white focus:ring-3 focus:ring-red-100"
+            placeholder="Cari kandidat, nomor peserta, atau NIK..."
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               aria-label="Bersihkan pencarian"
             >
               <X className="size-3.5" />
             </button>
-          ) : null}
+          ) : (
+            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden lg:inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-3xs font-semibold text-slate-400 shadow-2xs">
+              Ctrl K
+            </kbd>
+          )}
 
           {searchQuery.trim() ? (
-            <div className="absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl z-50">
-              <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-2xs font-bold uppercase tracking-wider text-slate-500">
-                Hasil pencarian kandidat ({searchResults.length})
+            <div className="absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl z-50 animate-page-enter">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2 text-2xs font-bold uppercase tracking-wider text-slate-500">
+                <span>Hasil pencarian kandidat ({searchResults.length})</span>
+                <span className="font-mono text-3xs font-normal text-slate-400">
+                  ↑↓ pilih · Enter buka
+                </span>
               </div>
               {searchResults.length ? (
                 <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                  {searchResults.map((cand) => (
+                  {searchResults.map((cand, idx) => (
                     <button
                       key={cand.id}
                       type="button"
+                      onMouseEnter={() => setSelectedSearchIdx(idx)}
                       onClick={() => {
                         onSelectCandidate(cand.id)
                         setSearchQuery("")
                       }}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50"
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition ${
+                        idx === selectedSearchIdx
+                          ? "bg-red-50/70"
+                          : "hover:bg-slate-50"
+                      }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <CandidateAvatar
                           name={cand.name}
                           avatar={cand.avatar}
                           photoUrl={cand.photoUrl}
                           className="size-8 text-xs shrink-0"
                         />
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900">
                             {cand.name}
                           </p>
-                          <p className="text-2xs text-slate-500">
+                          <p className="truncate text-2xs text-slate-500">
                             {cand.number} · {cand.school}
                           </p>
                         </div>
@@ -1177,9 +1236,20 @@ function Header({
 
         {/* Sisi Kanan: Aksi & Notifikasi */}
         <div className="flex items-center gap-1 shrink-0">
+          {/* Tombol Cari Cepat di Mobile */}
+          <button
+            type="button"
+            onClick={() => setMobileSearchOpen(true)}
+            className="flex md:hidden size-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition active:scale-90"
+            aria-label="Cari kandidat"
+            title="Cari kandidat"
+          >
+            <Search className="size-4.5" />
+          </button>
+
           {/* Google Sheet Bar Lengkap di Layar Desktop (md ke atas) */}
           {googleSheetUrl ? (
-            <div className="hidden md:flex h-9 items-center rounded-lg border border-slate-200 bg-white shadow-2xs text-xs">
+            <div className="hidden md:flex h-9 items-center rounded-xl border border-slate-200 bg-white shadow-2xs text-xs">
               <div
                 className="flex h-full items-center gap-1.5 px-2.5 font-medium border-r border-slate-200 select-none cursor-default"
                 title={`Tersimpan aman di Google Sheet (Terakhir: ${formatLastSync(lastCloudSync)})`}
@@ -1224,7 +1294,7 @@ function Header({
               <button
                 type="button"
                 onClick={onOpenGoogleSync}
-                className="flex h-full items-center px-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 transition rounded-r-lg"
+                className="flex h-full items-center px-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 transition rounded-r-xl"
                 title="Pengaturan Google Sheet"
                 aria-label="Pengaturan Google Sheet"
               >
@@ -1235,7 +1305,7 @@ function Header({
             <button
               type="button"
               onClick={onOpenGoogleSync}
-              className="hidden md:flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+              className="hidden md:flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs"
               title="Hubungkan Google Sheet"
             >
               <Cloud className="size-3.5 text-slate-400" />
@@ -1259,7 +1329,7 @@ function Header({
             </button>
 
             {showNotif ? (
-              <div className="absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:w-96 z-50">
+              <div className="absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:w-96 z-50 animate-page-enter">
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     Notifikasi & Tugas ({notifications.length})
@@ -1305,6 +1375,94 @@ function Header({
           </div>
         </div>
       </header>
+
+      {/* Mobile Quick Search Modal */}
+      {mobileSearchOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pencarian cepat kandidat"
+          className="fixed inset-0 z-50 flex flex-col bg-slate-950/50 p-3 pt-4 backdrop-blur-xs md:hidden print:hidden"
+          onClick={() => {
+            setMobileSearchOpen(false)
+            setSearchQuery("")
+          }}
+        >
+          <div
+            className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-page-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-2.5">
+              <Search className="size-4 text-slate-400 shrink-0" />
+              <input
+                autoFocus
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama, nomor peserta, atau NIK..."
+                className="h-9 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearchOpen(false)
+                  setSearchQuery("")
+                }}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Tutup pencarian"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
+              {searchQuery.trim() ? (
+                searchResults.length ? (
+                  searchResults.map((cand) => (
+                    <button
+                      key={cand.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectCandidate(cand.id)
+                        setSearchQuery("")
+                        setMobileSearchOpen(false)
+                      }}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CandidateAvatar
+                          name={cand.name}
+                          avatar={cand.avatar}
+                          photoUrl={cand.photoUrl}
+                          className="size-8 text-xs shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900">
+                            {cand.name}
+                          </p>
+                          <p className="truncate text-2xs text-slate-500">
+                            {cand.number} · {cand.school}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge tone="info" size="sm">
+                        Tahap {cand.stage}
+                      </Badge>
+                    </button>
+                  ))
+                ) : (
+                  <p className="p-6 text-center text-xs text-slate-500">
+                    Kandidat tidak ditemukan.
+                  </p>
+                )
+              ) : (
+                <p className="p-5 text-center text-xs text-slate-400">
+                  Ketik nama, nomor peserta, atau NIK santri untuk membuka profilnya.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }
@@ -1312,7 +1470,6 @@ function Header({
 function MobileNav({
   view,
   onView,
-  onMenu,
 }: {
   view: View
   onView: (view: View) => void
@@ -1326,31 +1483,26 @@ function MobileNav({
             id: "candidate-home" as View,
             label: "Beranda",
             icon: LayoutDashboard,
-            color: "bg-indigo-600 shadow-indigo-600/30",
           },
           {
             id: "cat-bank" as View,
             label: "Ujian CAT",
             icon: GraduationCap,
-            color: "bg-pink-600 shadow-pink-600/30",
           },
           {
             id: "candidate-progress" as View,
-            label: "Perkembangan",
+            label: "Progres",
             icon: Activity,
-            color: "bg-emerald-600 shadow-emerald-600/30",
           },
           {
             id: "candidate-stages" as View,
             label: "Tahap",
             icon: CheckCircle2,
-            color: "bg-amber-500 shadow-amber-500/30",
           },
           {
             id: "candidate-ranking" as View,
             label: "Peringkat",
             icon: Trophy,
-            color: "bg-cyan-600 shadow-cyan-600/30",
           },
         ]
       : [
@@ -1358,37 +1510,32 @@ function MobileNav({
             id: "overview" as View,
             label: "Beranda",
             icon: LayoutDashboard,
-            color: "bg-indigo-600 shadow-indigo-600/30",
           },
           {
             id: "sessions" as View,
             label: "Sesi",
             icon: ClipboardCheck,
-            color: "bg-pink-600 shadow-pink-600/30",
           },
           {
             id: "candidates" as View,
             label: "Kandidat",
             icon: UsersRound,
-            color: "bg-amber-500 shadow-amber-500/30",
           },
           {
             id: "progress" as View,
-            label: "Perkembangan",
+            label: "Progres",
             icon: Activity,
-            color: "bg-emerald-600 shadow-emerald-600/30",
           },
           {
             id: "ranking" as View,
             label: "Peringkat",
             icon: Trophy,
-            color: "bg-cyan-600 shadow-cyan-600/30",
           },
         ]
 
   return (
     <nav
-      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[360px] mx-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-2xl ring-1 ring-slate-900/5 lg:hidden"
+      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[400px] mx-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-2xl ring-1 ring-slate-900/5 lg:hidden print:hidden"
       aria-label="Navigasi mobile"
     >
       <div className="flex items-center justify-between gap-1 w-full">
@@ -1399,8 +1546,9 @@ function MobileNav({
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => onView(item.id)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-white font-bold text-xs shadow-md transition-all duration-200 active:scale-95 shrink-0 ${item.color}`}
+                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-white font-bold text-xs shadow-md shadow-red-600/25 transition-all duration-200 active:scale-95 shrink-0"
                 title={item.label}
                 aria-label={item.label}
                 aria-current="page"
@@ -1415,8 +1563,9 @@ function MobileNav({
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onView(item.id)}
-              className="flex size-9.5 items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-all duration-150 active:scale-90 shrink-0"
+              className="flex size-11 items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-all duration-150 active:scale-90 shrink-0"
               title={item.label}
               aria-label={item.label}
             >
@@ -4784,22 +4933,64 @@ function Overview({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center shrink-0 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => onNavigateView("sessions")}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 h-9 w-full sm:w-auto"
-            >
-              <CalendarDays className="size-3.5 shrink-0 text-slate-300" />
-              <span className="truncate">Jadwal latihan</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenAddCandidate}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 h-9 w-full sm:w-auto"
-            >
-              <Plus className="size-3.5 shrink-0" />
-              <span className="truncate">Tambah santri</span>
-            </button>
+            {currentUser.role === "medical" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView("anamnesis")}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
+                >
+                  <HeartPulse className="size-4 shrink-0 text-emerald-300" />
+                  <span className="truncate">Screening Medis</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView("ishihara")}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
+                >
+                  <Eye className="size-4 shrink-0" />
+                  <span className="truncate">Tes Buta Warna</span>
+                </button>
+              </>
+            ) : currentUser.role === "judge" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView("stages")}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
+                >
+                  <CheckCircle2 className="size-4 shrink-0 text-slate-300" />
+                  <span className="truncate">Tahapan seleksi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView("sessions")}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
+                >
+                  <ClipboardCheck className="size-4 shrink-0" />
+                  <span className="truncate">Input penilaian</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView("sessions")}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
+                >
+                  <CalendarDays className="size-4 shrink-0 text-slate-300" />
+                  <span className="truncate">Jadwal latihan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAddCandidate}
+                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
+                >
+                  <Plus className="size-4 shrink-0" />
+                  <span className="truncate">Tambah santri</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -8320,6 +8511,33 @@ function AppShell() {
       ? view
       : "overview"
 
+  useEffect(() => {
+    const viewTitles: Record<View, string> = {
+      overview: "Ringkasan",
+      stages: "Tahapan Seleksi",
+      candidates: "Daftar Kandidat",
+      progress: "Perkembangan",
+      ranking: "Pemeringkatan",
+      sessions: "Sesi Seleksi & Latihan",
+      standards: "Standar & Kalkulator BPIP",
+      "cat-bank": "Tryout & Bank Soal CAT",
+      anamnesis: "Screening Kesehatan",
+      ishihara: "Tes Buta Warna",
+      guide: "Panduan Lengkap",
+      documents: "Dokumen & Regulasi",
+      "users-audit": "Manajemen Staf & Audit",
+      "candidate-home": "Beranda Santri",
+      "candidate-stages": "Tahapan Seleksi Saya",
+      "candidate-progress": "Perkembangan Saya",
+      "candidate-ranking": "Peringkat Sementara",
+      "candidate-results": "Hasil & Riwayat Ujian",
+    }
+    const label = viewTitles[effectiveView]
+    document.title = label
+      ? `${label} — BACAPASMUIN!`
+      : "BACAPASMUIN! — Seleksi Paskibraka 2027"
+  }, [effectiveView])
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Sidebar
@@ -8343,124 +8561,129 @@ function AppShell() {
             key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
             onReset={() => setSelectedCandidateId(null)}
           >
-            {selectedCandidateId && !isCandidate ? (
-              <CandidateDetailView
-                candidateId={selectedCandidateId}
-                onClose={() => setSelectedCandidateId(null)}
-              />
-            ) : (
-              <>
-                {effectiveView === "overview" && !isCandidate ? (
-                  <Overview
-                    onOpenAddCandidate={() => setShowAddCandidate(true)}
-                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                    onNavigateView={handleViewChange}
-                    onNavigateStage={(idx) => {
-                      setActiveStage(idx)
-                      handleViewChange("stages")
-                    }}
-                  />
-                ) : null}
-                {effectiveView === "candidate-home" ? (
-                  <CandidateHome onNavigate={handleViewChange} />
-                ) : null}
-                {effectiveView === "candidate-results" ? (
-                  <CandidateResults onNavigate={handleViewChange} />
-                ) : null}
-                {effectiveView === "candidate-stages" ? <CandidateStages /> : null}
-                {effectiveView === "candidate-progress" ? <CandidateProgress /> : null}
-                {effectiveView === "candidate-ranking" ? <CandidateRanking /> : null}
-                {effectiveView === "sessions" && !isCandidate ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <SimulationCenter />
-                  </Suspense>
-                ) : null}
-                {effectiveView === "guide" ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <GuideView />
-                  </Suspense>
-                ) : null}
-                {effectiveView === "stages" && !isCandidate ? (
-                  <StagesView
-                    activeStage={activeStage}
-                    setActiveStage={setActiveStage}
-                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                    onNavigateSessions={() => handleViewChange("sessions")}
-                  />
-                ) : null}
-                {effectiveView === "candidates" && !isCandidate ? (
-                  <CandidatesView
-                    onOpenAddCandidate={() => setShowAddCandidate(true)}
-                    onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                  />
-                ) : null}
-                {effectiveView === "progress" ? (
-                  isCandidate ? (
-                    <CandidateProgress />
-                  ) : (
-                    <ProgressView
+            <div
+              key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
+              className="animate-page-enter"
+            >
+              {selectedCandidateId && !isCandidate ? (
+                <CandidateDetailView
+                  candidateId={selectedCandidateId}
+                  onClose={() => setSelectedCandidateId(null)}
+                />
+              ) : (
+                <>
+                  {effectiveView === "overview" && !isCandidate ? (
+                    <Overview
+                      onOpenAddCandidate={() => setShowAddCandidate(true)}
+                      onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                      onNavigateView={handleViewChange}
+                      onNavigateStage={(idx) => {
+                        setActiveStage(idx)
+                        handleViewChange("stages")
+                      }}
+                    />
+                  ) : null}
+                  {effectiveView === "candidate-home" ? (
+                    <CandidateHome onNavigate={handleViewChange} />
+                  ) : null}
+                  {effectiveView === "candidate-results" ? (
+                    <CandidateResults onNavigate={handleViewChange} />
+                  ) : null}
+                  {effectiveView === "candidate-stages" ? <CandidateStages /> : null}
+                  {effectiveView === "candidate-progress" ? <CandidateProgress /> : null}
+                  {effectiveView === "candidate-ranking" ? <CandidateRanking /> : null}
+                  {effectiveView === "sessions" && !isCandidate ? (
+                    <Suspense fallback={<PageLoader />}>
+                      <SimulationCenter />
+                    </Suspense>
+                  ) : null}
+                  {effectiveView === "guide" ? (
+                    <Suspense fallback={<PageLoader />}>
+                      <GuideView />
+                    </Suspense>
+                  ) : null}
+                  {effectiveView === "stages" && !isCandidate ? (
+                    <StagesView
+                      activeStage={activeStage}
+                      setActiveStage={setActiveStage}
+                      onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                      onNavigateSessions={() => handleViewChange("sessions")}
+                    />
+                  ) : null}
+                  {effectiveView === "candidates" && !isCandidate ? (
+                    <CandidatesView
+                      onOpenAddCandidate={() => setShowAddCandidate(true)}
                       onSelectCandidate={(id) => setSelectedCandidateId(id)}
                     />
-                  )
-                ) : null}
-                {effectiveView === "ranking" ? (
-                  isCandidate ? (
-                    <CandidateRanking />
-                  ) : (
-                    <RankingView
-                      onSelectCandidate={(id) => setSelectedCandidateId(id)}
-                    />
-                  )
-                ) : null}
-                {effectiveView === "standards" ? <StandardsView /> : null}
-                {effectiveView === "cat-bank" ? (
-                  isCandidate &&
-                  !candidates.some(
-                    (candidate) => candidate.id === currentUser.candidateId,
-                  ) &&
-                  !(
-                    currentUser.candidateId &&
-                    typeof window !== "undefined" &&
-                    localStorage.getItem(
-                      `paska-cat-active-session-${currentUser.candidateId}`,
+                  ) : null}
+                  {effectiveView === "progress" ? (
+                    isCandidate ? (
+                      <CandidateProgress />
+                    ) : (
+                      <ProgressView
+                        onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                      />
                     )
-                  ) ? (
-                    <CandidateProfileMissing />
-                  ) : (
+                  ) : null}
+                  {effectiveView === "ranking" ? (
+                    isCandidate ? (
+                      <CandidateRanking />
+                    ) : (
+                      <RankingView
+                        onSelectCandidate={(id) => setSelectedCandidateId(id)}
+                      />
+                    )
+                  ) : null}
+                  {effectiveView === "standards" ? <StandardsView /> : null}
+                  {effectiveView === "cat-bank" ? (
+                    isCandidate &&
+                    !candidates.some(
+                      (candidate) => candidate.id === currentUser.candidateId,
+                    ) &&
+                    !(
+                      currentUser.candidateId &&
+                      typeof window !== "undefined" &&
+                      localStorage.getItem(
+                        `paska-cat-active-session-${currentUser.candidateId}`,
+                      )
+                    ) ? (
+                      <CandidateProfileMissing />
+                    ) : (
+                      <Suspense fallback={<PageLoader />}>
+                        <CatBankView />
+                      </Suspense>
+                    )
+                  ) : null}
+                  {effectiveView === "documents" ? (
                     <Suspense fallback={<PageLoader />}>
-                      <CatBankView />
+                      <DocumentsView />
                     </Suspense>
-                  )
-                ) : null}
-                {effectiveView === "documents" ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <DocumentsView />
-                  </Suspense>
-                ) : null}
-                {effectiveView === "ishihara" ? (
-                  isCandidate &&
-                  !candidates.some(
-                    (candidate) => candidate.id === currentUser.candidateId,
-                  ) ? (
-                    <CandidateProfileMissing />
-                  ) : (
+                  ) : null}
+                  {effectiveView === "ishihara" ? (
+                    isCandidate &&
+                    !candidates.some(
+                      (candidate) => candidate.id === currentUser.candidateId,
+                    ) ? (
+                      <CandidateProfileMissing />
+                    ) : (
+                      <Suspense fallback={<PageLoader />}>
+                        <IshiharaView />
+                      </Suspense>
+                    )
+                  ) : null}
+                  {effectiveView === "anamnesis" ? (
                     <Suspense fallback={<PageLoader />}>
-                      <IshiharaView />
+                      <AnamnesisView onNavigate={handleViewChange} />
                     </Suspense>
-                  )
-                ) : null}
-                {effectiveView === "anamnesis" ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <AnamnesisView onNavigate={handleViewChange} />
-                  </Suspense>
-                ) : null}
-                {effectiveView === "users-audit" && !isCandidate ? (
-                  <Suspense fallback={<PageLoader />}>
-                    <UsersAuditView onNavigate={handleViewChange} />
-                  </Suspense>
-                ) : null}
-              </>
-            )}
+                  ) : null}
+                  {effectiveView === "users-audit" && !isCandidate ? (
+                    <Suspense fallback={<PageLoader />}>
+                      <UsersAuditView onNavigate={handleViewChange} />
+                    </Suspense>
+                  ) : null}
+                </>
+              )}
+            </div>
           </ErrorBoundary>
         </main>
       </div>
@@ -8485,7 +8708,7 @@ function AppShell() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-20 right-4 z-[150] flex max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl lg:bottom-6 lg:right-6 ${
+          className={`animate-toast-enter fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] inset-x-3 mx-auto sm:inset-x-auto sm:mx-0 sm:right-4 z-[150] flex max-w-md items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl lg:bottom-6 lg:right-6 ${
             toast.tone === "danger"
               ? "border-red-500/40 bg-red-950 text-red-50"
               : toast.tone === "warning"
@@ -8504,11 +8727,11 @@ function AppShell() {
           ) : (
             <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
           )}
-          <span className="leading-snug">{toast.message}</span>
+          <span className="flex-1 leading-snug">{toast.message}</span>
           <button
             type="button"
             onClick={clearToast}
-            className="ml-1 shrink-0 text-white/60 hover:text-white"
+            className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
             aria-label="Tutup notifikasi"
           >
             <X className="size-3.5" />

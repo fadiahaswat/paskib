@@ -22,11 +22,13 @@ export function Button({
 }) {
   const variants = {
     primary:
-      "bg-red-600 text-white hover:bg-red-700 shadow-sm shadow-red-950/10",
+      "bg-red-600 text-white hover:bg-red-700 active:scale-[0.98] shadow-sm shadow-red-900/15 hover:shadow-md hover:shadow-red-900/20",
     secondary:
-      "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
-    ghost: "text-slate-600 hover:bg-slate-100",
-    danger: "bg-red-50 text-red-700 hover:bg-red-100",
+      "border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 active:scale-[0.98] shadow-2xs",
+    ghost:
+      "text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 active:scale-[0.98]",
+    danger:
+      "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/15 hover:bg-red-100 hover:text-red-800 active:scale-[0.98]",
   }
   const sizes = {
     sm: "min-h-8 px-2.5 sm:px-3 py-1.5 text-xs rounded-lg gap-1.5",
@@ -35,7 +37,7 @@ export function Button({
   }
   return (
     <button
-      className={`inline-flex items-center justify-center font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${sizes[size]} ${variants[variant]} ${className}`}
       disabled={loading || props.disabled}
       {...props}
     >
@@ -53,7 +55,7 @@ export function Input({
 }: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }) {
   const inputEl = (
     <input
-      className={`min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-100 ${className}`}
+      className={`min-h-11 w-full rounded-xl border border-slate-200/90 bg-white px-3.5 text-sm font-normal text-slate-900 shadow-2xs outline-none transition-all duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100/80 ${className}`}
       {...props}
     />
   )
@@ -63,7 +65,7 @@ export function Input({
   }
 
   return (
-    <label className="grid gap-2 text-sm font-semibold text-slate-700">
+    <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
       {label ? <span>{label}</span> : null}
       {inputEl}
       {hint ? (
@@ -94,13 +96,13 @@ export function Badge({
   className?: string
 }) {
   const tones: Record<BadgeTone, string> = {
-    success: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-    warning: "bg-amber-50 text-amber-700 ring-amber-600/15",
-    danger: "bg-red-50 text-red-700 ring-red-600/15",
-    info: "bg-blue-50 text-blue-700 ring-blue-600/15",
-    neutral: "bg-slate-100 text-slate-600 ring-slate-500/15",
-    purple: "bg-purple-50 text-purple-700 ring-purple-600/15",
-    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/15",
+    success: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    warning: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    danger: "bg-red-50 text-red-700 ring-red-600/20",
+    info: "bg-blue-50 text-blue-700 ring-blue-600/20",
+    neutral: "bg-slate-100/90 text-slate-600 ring-slate-500/15",
+    purple: "bg-purple-50 text-purple-700 ring-purple-600/20",
+    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
   }
   const sizes = {
     sm: "px-2 py-0.5 text-2xs",
@@ -108,7 +110,7 @@ export function Badge({
   }
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap shrink-0 rounded-full font-semibold ring-1 ring-inset ${sizes[size]} ${tones[tone] ?? tones.neutral} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap shrink-0 rounded-full font-semibold tracking-tight ring-1 ring-inset ${sizes[size]} ${tones[tone] ?? tones.neutral} ${className}`}
     >
       {children}
     </span>
@@ -139,7 +141,11 @@ export function Card({
             }
           : undefined
       }
-      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/80 bg-white shadow-sm ${onClick ? "cursor-pointer" : ""} ${className}`}
+      className={`min-w-0 max-w-full rounded-2xl border border-slate-200/85 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_rgba(15,23,42,0.03)] ${
+        onClick
+          ? "cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/90 hover:shadow-[0_6px_20px_rgba(15,23,42,0.08)] active:translate-y-0"
+          : ""
+      } ${className}`}
     >
       {children}
     </section>
@@ -152,6 +158,24 @@ function deriveInitials(name?: string, fallback = "PK"): string {
   if (parts.length === 0) return fallback
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+}
+
+const AVATAR_TONES = [
+  "bg-gradient-to-br from-slate-800 to-slate-950",
+  "bg-gradient-to-br from-red-700 to-red-900",
+  "bg-gradient-to-br from-emerald-700 to-teal-900",
+  "bg-gradient-to-br from-blue-700 to-indigo-900",
+  "bg-gradient-to-br from-amber-700 to-orange-900",
+  "bg-gradient-to-br from-slate-700 to-zinc-900",
+]
+
+function getAvatarTone(seed?: string): string {
+  if (!seed) return AVATAR_TONES[0]
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length]
 }
 
 export function CandidateAvatar({
@@ -196,10 +220,11 @@ export function CandidateAvatar({
     avatar && !isImageAvatar && avatar.length <= 4
       ? avatar
       : deriveInitials(name, "PK")
+  const toneClass = getAvatarTone(name || labelText)
 
   return (
     <span
-      className={`grid place-items-center font-display font-bold text-white shrink-0 bg-slate-900 select-none ${rounded} ${className}`}
+      className={`grid place-items-center font-display font-bold text-white shrink-0 shadow-2xs select-none ${toneClass} ${rounded} ${className}`}
     >
       {labelText}
     </span>
@@ -244,10 +269,11 @@ export function UserAvatar({
   }
 
   const textVal = avatar && !isUrl && avatar.length <= 4 ? avatar : initials
+  const toneClass = getAvatarTone(name || textVal)
 
   return (
     <span
-      className={`grid ${className} ${rounded} shrink-0 place-items-center bg-slate-900 text-xs font-bold text-white shadow-xs select-none`}
+      className={`grid ${className} ${rounded} shrink-0 place-items-center text-xs font-bold text-white shadow-xs select-none ${toneClass}`}
     >
       {textVal}
     </span>
