@@ -2002,7 +2002,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loginCandidateByNik = useCallback(
     (nikInput: string): { success: boolean; candidate?: Candidate; error?: string } => {
       const clean = nikInput.replace(/\s+/g, "").trim()
-      if (!clean) {
+      if (!/^\d{16}$/.test(clean)) {
         const errMsg = "Silakan masukkan 16 digit NIK santri."
         showToast(errMsg, "warning")
         return { success: false, error: errMsg }
@@ -2025,21 +2025,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setAllCandidates(latestList)
       }
 
-      const cand = latestList.find(
-        (c) =>
-          (c.nik && c.nik.replace(/\s+/g, "") === clean) ||
-          c.number.toLowerCase() === clean.toLowerCase() ||
-          c.id.toLowerCase() === clean.toLowerCase(),
+      const matched = latestList.filter(
+        (c) => c.nik?.replace(/\s+/g, "") === clean,
       )
+      const cand = matched.length === 1 ? matched[0] : undefined
 
       if (!cand) {
-        const errMsg = `NIK "${clean}" tidak terdaftar dalam basis data calon Paskibraka.`
+        const errMsg = "NIK tidak dapat diverifikasi. Hubungi pelatih bila masalah berlanjut."
         showToast(errMsg, "danger")
-        logAudit("Gagal Login Santri", clean, "NIK tidak ditemukan dalam database")
+        logAudit("Gagal Login Santri", "Percobaan login", "Identitas tidak dapat diverifikasi")
         return { success: false, error: errMsg }
       }
 
-      loginAsCandidate(cand.id)
+      if (!loginAsCandidate(cand.id)) {
+        return { success: false, error: "Login tidak berhasil. Silakan coba lagi." }
+      }
       return { success: true, candidate: cand }
     },
     [loginAsCandidate, showToast, logAudit],
