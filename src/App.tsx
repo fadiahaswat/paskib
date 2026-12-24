@@ -99,7 +99,7 @@ const IshiharaView = lazy(() => import("./features/ishihara/IshiharaView"))
 const UsersAuditView = lazy(() => import("./features/users/UsersAuditView"))
 const AnamnesisView = lazy(() => import("./features/medical/AnamnesisView"))
 
-export type View = "overview" | "candidate-home" | "candidate-stages" | "candidate-results" | "candidate-progress" | "candidate-ranking" | "sessions" | "guide" | "stages" | "candidates" | "progress" | "ranking" | "standards" | "cat-bank" | "documents" | "ishihara" | "users-audit" | "anamnesis"
+export type View = "overview" | "candidate-home" | "candidate-stages" | "candidate-results" | "candidate-profile" | "candidate-progress" | "candidate-ranking" | "sessions" | "guide" | "stages" | "candidates" | "progress" | "ranking" | "standards" | "cat-bank" | "documents" | "ishihara" | "users-audit" | "anamnesis"
 
 type NavItem = {
   id: View
@@ -110,90 +110,83 @@ type NavItem = {
 
 type NavSection = {
   title: string
+  primary: View
+  icon: typeof LayoutDashboard
   items: NavItem[]
 }
 
+// Workspaces express tasks, not the underlying data modules. Existing routes
+// remain available as contextual tabs, so bookmarks and deep links still work.
 const navSections: NavSection[] = [
-  {
-    title: "Pendidikan & Latihan",
-    items: [
-      { id: "overview", label: "Ringkasan", icon: LayoutDashboard },
-      { id: "candidates", label: "Kandidat", icon: UsersRound, hasCount: true },
-      { id: "sessions", label: "Sesi & latihan", icon: ClipboardCheck },
-      { id: "progress", label: "Perkembangan", icon: Activity },
-    ],
-  },
-  {
-    title: "Tahapan Seleksi",
-    items: [
-      { id: "stages", label: "Tahapan seleksi", icon: Settings2 },
-      { id: "ranking", label: "Pemeringkatan sementara", icon: Trophy },
-      {
-        id: "standards",
-        label: "Standar & kalkulator",
-        icon: SlidersHorizontal,
-      },
-    ],
-  },
-  {
-    title: "Uji Kesiapan & Medis",
-    items: [
-      { id: "cat-bank", label: "CAT Tryout (PIP & TIU)", icon: GraduationCap },
-      { id: "anamnesis", label: "Screening Kesehatan", icon: HeartPulse },
-      { id: "ishihara", label: "Tes buta warna", icon: Eye },
-    ],
-  },
-  {
-    title: "Panduan & Regulasi",
-    items: [
-      { id: "guide", label: "Panduan lengkap", icon: BookOpenCheck },
-      { id: "documents", label: "Dokumen & regulasi", icon: FileCheck2 },
-    ],
-  },
-  {
-    title: "Administrasi",
-    items: [
-      {
-        id: "users-audit",
-        label: "Manajemen staf & audit",
-        icon: ShieldCheck,
-      },
-    ],
-  },
+  { title: "Beranda", primary: "overview", icon: LayoutDashboard, items: [
+    { id: "overview", label: "Beranda", icon: LayoutDashboard },
+  ] },
+  { title: "Santri", primary: "candidates", icon: UsersRound, items: [
+    { id: "candidates", label: "Daftar santri", icon: UsersRound, hasCount: true },
+    { id: "stages", label: "Tahapan seleksi", icon: CheckCircle2 },
+    { id: "documents", label: "Berkas & pengumuman", icon: FileCheck2 },
+  ] },
+  { title: "Sesi", primary: "sessions", icon: ClipboardCheck, items: [
+    { id: "sessions", label: "Jadwal & penilaian", icon: CalendarDays },
+    { id: "cat-bank", label: "CAT", icon: GraduationCap },
+    { id: "anamnesis", label: "Skrining kesehatan", icon: HeartPulse },
+    { id: "ishihara", label: "Tes buta warna", icon: Eye },
+  ] },
+  { title: "Laporan", primary: "progress", icon: Activity, items: [
+    { id: "progress", label: "Perkembangan", icon: Activity },
+    { id: "ranking", label: "Peringkat", icon: Trophy },
+  ] },
+  { title: "Pengaturan", primary: "standards", icon: Settings2, items: [
+    { id: "standards", label: "Standar & kalkulator", icon: SlidersHorizontal },
+    { id: "guide", label: "Panduan", icon: BookOpenCheck },
+    { id: "users-audit", label: "Staf & audit", icon: ShieldCheck },
+  ] },
 ]
 
 const candidateNavSections: NavSection[] = [
-  {
-    title: "Aktivitas & Pantauan",
-    items: [
-      { id: "candidate-home", label: "Beranda saya", icon: LayoutDashboard },
-      { id: "candidate-stages", label: "Tahapan seleksi", icon: CheckCircle2 },
-      { id: "candidate-progress", label: "Perkembangan saya", icon: Activity },
-      { id: "candidate-ranking", label: "Peringkat sementara", icon: Trophy },
-    ],
-  },
-  {
-    title: "Latihan & Simulasi",
-    items: [
-      { id: "cat-bank", label: "Latihan & ujian CAT", icon: GraduationCap },
-      { id: "candidate-results", label: "Hasil & riwayat", icon: Activity },
-      { id: "anamnesis", label: "Screening Kesehatan", icon: HeartPulse },
-      { id: "ishihara", label: "Tes Buta Warna", icon: Eye },
-      {
-        id: "standards",
-        label: "Kalkulator Nilai BPIP",
-        icon: SlidersHorizontal,
-      },
-    ],
-  },
-  {
-    title: "Materi & Dokumen",
-    items: [
-      { id: "guide", label: "Panduan Lengkap", icon: BookOpenCheck },
-      { id: "documents", label: "Dokumen & Regulasi", icon: FileCheck2 },
-    ],
-  },
+  { title: "Beranda", primary: "candidate-home", icon: LayoutDashboard, items: [
+    { id: "candidate-home", label: "Beranda", icon: LayoutDashboard },
+  ] },
+  { title: "Ujian", primary: "cat-bank", icon: GraduationCap, items: [
+    { id: "cat-bank", label: "Ujian CAT", icon: GraduationCap },
+    { id: "anamnesis", label: "Skrining kesehatan", icon: HeartPulse },
+    { id: "ishihara", label: "Tes buta warna", icon: Eye },
+    { id: "standards", label: "Kalkulator latihan", icon: SlidersHorizontal },
+  ] },
+  { title: "Progres", primary: "candidate-stages", icon: Activity, items: [
+    { id: "candidate-stages", label: "Tahapan seleksi", icon: CheckCircle2 },
+    { id: "candidate-progress", label: "Perkembangan", icon: Activity },
+    { id: "candidate-results", label: "Hasil & riwayat", icon: ClipboardCheck },
+    { id: "candidate-ranking", label: "Peringkat", icon: Trophy },
+  ] },
+  { title: "Profil", primary: "candidate-profile", icon: UserRound, items: [
+    { id: "candidate-profile", label: "Profil saya", icon: UserRound },
+    { id: "documents", label: "Dokumen", icon: FileCheck2 },
+    { id: "guide", label: "Panduan", icon: BookOpenCheck },
+  ] },
 ]
+
+function WorkspaceNav({ view, onView }: { view: View; onView: (view: View) => void }) {
+  const { currentUser } = useApp()
+  const sections = currentUser.role === "candidate" ? candidateNavSections : navSections
+  const group = sections.find((s) => s.items.some((item) => item.id === view))
+  if (!group || group.items.length < 2) return null
+  return (
+    <nav aria-label={`Menu ${group.title}`} className="mb-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-2.5 print:hidden sm:p-3">
+      <p className="mb-2 px-1 text-xs font-semibold text-slate-500">{group.title}</p>
+      <div className="flex min-w-0 flex-wrap gap-1.5">
+        {group.items.map((item) => {
+          const Icon = item.icon
+          const active = item.id === view
+          return <button key={item.id} type="button" onClick={() => onView(item.id)} aria-current={active ? "page" : undefined}
+            className={`flex min-h-10 min-w-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold leading-snug text-left transition-colors ${active ? "border-red-200 bg-red-50 text-red-700" : "border-transparent bg-slate-50 text-slate-600 hover:bg-slate-100"}`}>
+            <Icon className="size-4 shrink-0" /><span className="min-w-0 break-words">{item.label}</span>
+          </button>
+        })}
+      </div>
+    </nav>
+  )
+}
 
 function stageTone(status: StageStatus) {
   if (status === "passed") return "bg-emerald-500 text-white"
@@ -311,58 +304,21 @@ function Sidebar({
         </div>
 
         <nav
-          className="flex-1 space-y-4 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex-1 space-y-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Navigasi utama"
         >
-          {sectionsToRender.map((section) => (
-            <div key={section.title} className="space-y-0.5">
-              <p className="px-2.5 pt-2 pb-1 text-3xs font-bold uppercase tracking-[0.16em] text-stone-400/90">
-                {section.title}
-              </p>
-              <div className="space-y-0.5">
-                {section.items.map((item) => {
-                  const Icon = item.icon
-                  const active = view === item.id
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => {
-                        onView(item.id)
-                        onClose()
-                      }}
-                      className={`group relative flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs transition-all duration-150 ${
-                        active
-                          ? "bg-gradient-to-r from-red-700 to-red-600 text-white font-semibold shadow-sm shadow-red-950/40 ring-1 ring-inset ring-white/15"
-                          : "text-stone-300 hover:bg-white/[0.06] hover:text-white font-medium"
-                      }`}
-                    >
-                      <Icon
-                        className={`size-4 shrink-0 transition-colors ${
-                          active
-                            ? "text-amber-100"
-                            : "text-stone-400 group-hover:text-stone-200"
-                        }`}
-                      />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {item.hasCount ? (
-                        <span
-                          className={`text-3xs px-1.5 py-0.5 rounded-full font-bold tabular-nums tracking-tight ${
-                            active
-                              ? "bg-black/20 text-amber-100"
-                              : "bg-white/10 text-stone-300"
-                          }`}
-                        >
-                          {candidates.length}
-                        </span>
-                      ) : null}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
+          <p className="px-2.5 pt-2 pb-1 text-xs font-semibold text-stone-400">Ruang kerja</p>
+          {sectionsToRender.map((section) => {
+            const Icon = section.icon
+            const active = section.items.some((item) => item.id === view)
+            return <button key={section.primary} type="button" aria-current={active ? "page" : undefined}
+              onClick={() => { onView(section.primary); onClose() }}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors ${active ? "bg-red-700 text-white" : "text-stone-300 hover:bg-white/10 hover:text-white"}`}>
+              <Icon className={`size-5 shrink-0 ${active ? "text-amber-100" : "text-stone-400"}`} />
+              <span className="flex-1">{section.title}</span>
+              {active && <ChevronRight className="size-4 shrink-0" />}
+            </button>
+          })}
         </nav>
 
         <div className="mt-auto space-y-2 border-t border-white/[0.08] pt-2.5">
@@ -373,7 +329,7 @@ function Sidebar({
                 onOpenGoogleSync()
                 onClose()
               }}
-              className="flex md:hidden w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
             >
               <Cloud className="size-3.5" />
               <span>Sinkronisasi Google Sheet</span>
@@ -1472,115 +1428,23 @@ function Header({
   )
 }
 
-function MobileNav({
-  view,
-  onView,
-  onMenu,
-}: {
-  view: View
-  onView: (view: View) => void
-  onMenu?: () => void
-}) {
+function MobileNav({ view, onView }: { view: View; onView: (view: View) => void }) {
   const { currentUser } = useApp()
-  const items =
-    currentUser.role === "candidate"
-      ? [
-          {
-            id: "candidate-home" as View,
-            label: "Beranda",
-            icon: LayoutDashboard,
-          },
-          {
-            id: "cat-bank" as View,
-            label: "Ujian CAT",
-            icon: GraduationCap,
-          },
-          {
-            id: "candidate-progress" as View,
-            label: "Progres",
-            icon: Activity,
-          },
-          {
-            id: "candidate-stages" as View,
-            label: "Tahap",
-            icon: CheckCircle2,
-          },
-          {
-            id: "candidate-ranking" as View,
-            label: "Peringkat",
-            icon: Trophy,
-          },
-        ]
-      : [
-          {
-            id: "overview" as View,
-            label: "Beranda",
-            icon: LayoutDashboard,
-          },
-          {
-            id: "sessions" as View,
-            label: "Sesi",
-            icon: ClipboardCheck,
-          },
-          {
-            id: "candidates" as View,
-            label: "Kandidat",
-            icon: UsersRound,
-          },
-          {
-            id: "progress" as View,
-            label: "Progres",
-            icon: Activity,
-          },
-          {
-            id: "ranking" as View,
-            label: "Peringkat",
-            icon: Trophy,
-          },
-        ]
-  const outsideShortcuts = !items.some((item) => item.id === view)
-
+  const isCandidate = currentUser.role === "candidate"
+  const groups = isCandidate ? candidateNavSections : navSections
   return (
-    <nav
-      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[480px] mx-auto rounded-2xl border border-stone-200/95 bg-white/95 p-1.5 shadow-[0_14px_38px_-6px_rgba(28,25,23,0.18)] backdrop-blur-2xl ring-1 ring-stone-900/5 lg:hidden print:hidden"
-      aria-label="Navigasi mobile"
-    >
-      <div className={`grid w-full gap-0.5 ${currentUser.role !== "candidate" ? "grid-cols-6" : "grid-cols-5"}`}>
-        {items.map((item) => {
-          const Icon = item.icon
-          const active = view === item.id
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onView(item.id)}
-              className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 transition-colors active:scale-95 ${
-                active
-                  ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100"
-                  : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
-              }`}
-              title={item.label}
-              aria-label={item.label}
-              aria-current={active ? "page" : undefined}
-            >
-              <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.4]" : "stroke-[1.8]"}`} />
-              <span className="max-w-full text-[10px] font-semibold leading-tight tracking-tight text-center break-words">
-                {item.label}
-              </span>
-            </button>
-          )
-        })}
-        {currentUser.role !== "candidate" && (
-          <button
-            type="button"
-            onClick={onMenu}
-            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 transition-colors active:scale-95 ${outsideShortcuts ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100" : "text-stone-500 hover:bg-stone-100"}`}
-            aria-label="Buka semua modul"
-          >
-            <Menu className="size-5 shrink-0" />
-            <span className="text-[10px] font-semibold leading-tight">Modul</span>
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/98 px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(15,23,42,.06)] backdrop-blur-xl lg:hidden print:hidden" aria-label="Navigasi mobile">
+      <div className={`mx-auto grid max-w-[480px] gap-1 ${isCandidate ? "grid-cols-4" : "grid-cols-5"}`}>
+        {groups.map((group) => {
+          const Icon = group.icon
+          const active = group.items.some((item) => item.id === view)
+          return <button key={group.primary} type="button" onClick={() => onView(group.primary)}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${active ? "bg-red-50 text-red-700" : "text-slate-500 hover:bg-slate-100"}`}>
+            <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.4]" : "stroke-[1.8]"}`} />
+            <span className="max-w-full break-words text-[11px] font-semibold leading-tight text-center">{group.title}</span>
           </button>
-        )}
+        })}
       </div>
     </nav>
   )
@@ -2719,20 +2583,24 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
     .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt))
   const latestAttempt = ownAttempts[0]
 
-  const upcomingSchedule = schedules
-    .filter(
-      (schedule) =>
-        schedule.assignedCandidateIds?.includes(candidate.id) &&
-        schedule.status !== "completed",
-    )
-    .filter(
-      (schedule) =>
-        new Date(`${schedule.date}T${schedule.time || "00:00"}`).getTime() >=
-        Date.now(),
-    )
-    .sort((a, b) =>
-      `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`),
-    )[0]
+  // CAT uses assigned training sessions, while other selection events use schedules.
+  // Display them together without changing their stored values or eligibility rules.
+  const todayCatSession = sessions
+    .filter((session) => session.type === "cat" && session.status !== "completed" && session.participantIds.includes(candidate.id))
+    .find((session) => {
+      const now = Date.now()
+      return now >= new Date(`${session.date}T00:00:00`).getTime() && now <= new Date(`${session.date}T23:59:59.999`).getTime()
+    })
+  const upcomingItems = [
+    ...schedules.filter((item) => item.assignedCandidateIds?.includes(candidate.id) && item.status !== "completed")
+      .map((item) => ({ id: item.id, date: item.date, time: item.time, title: item.title, location: item.location, notes: item.notes, link: "candidate-stages" as View })),
+    ...sessions.filter((item) => item.participantIds.includes(candidate.id) && item.status !== "completed")
+      .map((item) => ({ id: item.id, date: item.date, time: item.time, title: item.title, location: item.location, notes: undefined, link: (item.type === "cat" ? "cat-bank" : "candidate-stages") as View })),
+  ].filter((item) => new Date(`${item.date}T23:59:59.999`).getTime() >= Date.now())
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+  const upcomingSchedule = todayCatSession
+    ? { id: todayCatSession.id, date: todayCatSession.date, time: todayCatSession.time, title: todayCatSession.title, location: todayCatSession.location, notes: undefined, link: "cat-bank" as View }
+    : upcomingItems[0]
 
   const scheduleCountdown = upcomingSchedule
     ? (() => {
@@ -2823,74 +2691,197 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
 
   return (
     <div className="grid gap-4 sm:gap-5">
-      {/* 1. Profil Santri — Modern Presidential / Garuda Editorial */}
-      <section className="relative overflow-hidden rounded-2xl surface-presidential p-5 sm:p-6 text-white">
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-700" />
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4 min-w-0">
-            <CandidateAvatar
-              name={candidate.name}
-              avatar={candidate.avatar}
-              photoUrl={candidate.photoUrl}
-              className="size-14 sm:size-16 shrink-0 border-2 border-amber-200/30 text-sm shadow-md"
-              rounded="rounded-2xl"
-            />
-            <div className="min-w-0 space-y-1">
-              <p className="text-3xs sm:text-2xs font-bold uppercase tracking-[0.14em] text-amber-300/90 truncate">
-                {candidate.number} · {candidate.gender}
-              </p>
-              <h1 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                {candidate.name}
-              </h1>
-              <p className="text-xs text-stone-300 font-medium truncate">
-                {candidate.school} · Seleksi Paskibraka 2027
-              </p>
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate("cat-bank")}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-3.5 text-xs font-bold text-white ring-1 ring-inset ring-white/15 transition hover:from-red-500 hover:to-red-600 active:scale-95 whitespace-nowrap shadow-md shadow-red-950/40"
-                >
-                  <GraduationCap className="size-3.5 text-amber-100" /> Mulai Ujian / Latihan CAT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate("standards")}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-stone-100 transition hover:bg-white/15 hover:text-white active:scale-95 whitespace-nowrap"
-                >
-                  <SlidersHorizontal className="size-3.5 text-amber-200" /> Kalkulator BPIP
-                </button>
-              </div>
-            </div>
+      <Card className="p-4 sm:p-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <CandidateAvatar name={candidate.name} avatar={candidate.avatar} photoUrl={candidate.photoUrl} className="size-12 shrink-0 text-sm" rounded="rounded-xl" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-slate-500">Beranda santri</p>
+            <h1 className="font-display text-xl font-bold text-slate-950 sm:text-2xl">Halo, {candidate.name.split(" ")[0]}!</h1>
           </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t border-white/10 sm:border-0 shrink-0">
-            <div className="sm:text-right">
-              <p className="text-3xs font-bold uppercase tracking-wider text-stone-400">
-                Tahap Tuntas
-              </p>
-              <p className="mt-0.5 font-display text-lg font-extrabold tabular-nums text-white">
-                {completedStages}{" "}
-                <span className="text-xs font-semibold text-stone-400">
-                  / {selectionStages.length} tahap
-                </span>
-              </p>
-              <p className="mt-0.5 text-2xs text-amber-200/85 font-medium truncate max-w-[11rem]">
-                {currentStage ? `Fokus: ${currentStage.label}` : "Seluruh tahap tuntas"}
-              </p>
-            </div>
-            <ReadinessRing
-              value={readinessPct}
-              size={88}
-              strokeWidth={8}
-              label="Progres"
-              tone={readinessPct >= 75 ? "emerald" : readinessPct >= 40 ? "gold" : "crimson"}
-              dark
-            />
-          </div>
+          <button type="button" onClick={() => onNavigate("candidate-profile")} className="min-h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700">Profil</button>
         </div>
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-semibold text-slate-700">Progres seleksi</span>
+            <span className="font-bold tabular-nums text-slate-900">{completedStages}/{selectionStages.length} tahap</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Tahap selesai" aria-valuenow={readinessPct} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-red-600" style={{ width: `${readinessPct}%` }} /></div>
+          <p className="mt-2 text-xs text-slate-600">{currentStage ? `Fokus berikutnya: ${currentStage.label}` : "Seluruh tahapan tuntas"}</p>
+        </div>
+      </Card>
+
+      {/* 4. Jadwal Terdekat & Target Latihan Harian */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        {/* Jadwal dengan Countdown */}
+        {upcomingSchedule ? (
+          <Card className="flex flex-col justify-between border-blue-200 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-800">
+                  <CalendarDays className="size-3.5" /> Agenda berikutnya
+                </span>
+                {scheduleCountdown && (
+                  <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-2xs font-black text-white shadow-2xs animate-pulse">
+                    <Clock className="inline size-3 mr-1" />
+                    {scheduleCountdown}
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-2 font-display text-xl font-bold text-slate-950">
+                {upcomingSchedule.title}
+              </h2>
+              <p className="mt-1 text-sm text-slate-700 font-medium">
+                {new Date(
+                  `${upcomingSchedule.date}T${upcomingSchedule.time || "00:00"}`,
+                ).toLocaleString("id-ID", {
+                  dateStyle: "full",
+                  timeStyle: "short",
+                })}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Lokasi: <strong>{upcomingSchedule.location}</strong>
+              </p>
+              {upcomingSchedule.notes && (
+                <div className="mt-3 rounded-xl bg-white/80 border border-blue-200/80 p-2.5 text-xs text-blue-900 leading-relaxed">
+                  📌 <strong>Catatan:</strong> {upcomingSchedule.notes}
+                </div>
+              )}
+            </div>
+            <div className="mt-4 pt-3 border-t border-blue-200/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600">
+                {upcomingSchedule.link === "cat-bank" ? "Periksa jadwal dan instruksi sebelum memulai." : "Periksa persiapan pada rincian tahapan."}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate(upcomingSchedule.link)}
+                className="min-h-10 rounded-lg bg-red-700 px-3 font-semibold text-white hover:bg-red-800"
+              >
+                {upcomingSchedule.link === "cat-bank" ? "Buka ujian CAT" : "Lihat tahapan"}
+              </button>
+            </div>
+          </Card>
+        ) : (
+          <Card className="flex flex-col justify-between p-5">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <CheckCircle2 className="size-4 text-emerald-600" /> Status
+                Jadwal
+              </div>
+              <h2 className="mt-2 font-display text-lg font-bold text-slate-950">
+                Belum ada jadwal baru
+              </h2>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                Belum ada sesi terjadwal. Anda dapat melihat pilihan latihan yang tersedia tanpa memulai ujian.
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100">
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => onNavigate("cat-bank")}
+                className="w-full justify-center"
+              >
+                Lihat latihan & ujian
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Target Latihan Mandiri Santri (Interactive Daily Checklist) */}
+        <Card className="p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Latihan mandiri hari ini
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Beri centang saat Anda telah menyelesaikan target
+                </p>
+              </div>
+              <Badge
+                tone={
+                  completedTaskCount === defaultTasks.length
+                    ? "success"
+                    : "info"
+                }
+              >
+                {completedTaskCount}/{defaultTasks.length} tercapai
+              </Badge>
+            </div>
+
+            <div className="mt-3 space-y-2">
+              {defaultTasks.map((task) => {
+                const isDone = Boolean(dailyTasks[task.id])
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => toggleDailyTask(task.id)}
+                    className={`w-full flex items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                      isDone
+                        ? "border-emerald-200 bg-emerald-50/60 text-slate-700"
+                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`size-4.5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                          isDone
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-slate-300 bg-white"
+                        }`}
+                      >
+                        {isDone && <Check className="size-3 stroke-[3]" />}
+                      </div>
+                      <span
+                        className={`text-xs ${
+                          isDone
+                            ? "line-through text-slate-400 font-medium"
+                            : "font-semibold text-slate-800"
+                        }`}
+                      >
+                        {task.label}
+                      </span>
+                    </div>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-3xs font-bold text-slate-500 shrink-0">
+                      {task.category}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div className="mt-3 pt-2 text-2xs text-slate-500 text-center">
+            Konsistensi harian menentukan keberhasilan di seleksi tingkat
+            Kota/Provinsi.
+          </div>
+        </Card>
       </section>
 
+      {/* 2. Spotlight: Arahan & Catatan Pelatih */}
+      {coachMessage && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs shadow-2xs flex items-start gap-2.5">
+          <Sparkles className="size-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-amber-900 uppercase tracking-wider text-2xs">
+                Catatan &amp; Arahan Pelatih
+              </p>
+              <span className="text-3xs font-semibold text-amber-700">
+                Tindak Lanjut
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-800 leading-relaxed font-medium">
+              &ldquo;{coachMessage}&rdquo;
+            </p>
+          </div>
+        </section>
+      )}
+
+      <details className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-slate-800"><span>Ringkasan kesiapan &amp; nilai</span><ChevronDown className="size-4 text-slate-500" /></summary>
+        <div className="mt-4 grid gap-4">
       {/* 1B. Peta Visual 8 Tahap Seleksi */}
       <Card className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -2919,26 +2910,6 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
           statuses={stageStatuses}
         />
       </Card>
-
-      {/* 2. Spotlight: Arahan & Catatan Pelatih */}
-      {coachMessage && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs shadow-2xs flex items-start gap-2.5">
-          <Sparkles className="size-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-bold text-amber-900 uppercase tracking-wider text-2xs">
-                Catatan &amp; Arahan Pelatih
-              </p>
-              <span className="text-3xs font-semibold text-amber-700">
-                Tindak Lanjut
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-800 leading-relaxed font-medium">
-              &ldquo;{coachMessage}&rdquo;
-            </p>
-          </div>
-        </section>
-      )}
 
       {/* 3. Peta Kesiapan 4 Dimensi Seleksi Paskibraka (Format 2 x 2) */}
       <section
@@ -3108,232 +3079,41 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
         </Card>
       </section>
 
-      {/* 4. Jadwal Terdekat & Target Latihan Harian */}
-      <section className="grid gap-4 lg:grid-cols-2">
-        {/* Jadwal dengan Countdown */}
-        {upcomingSchedule ? (
-          <Card className="flex flex-col justify-between border-blue-200 bg-gradient-to-br from-blue-50/70 to-indigo-50/40 p-5">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-800">
-                  <CalendarDays className="size-3.5" /> Jadwal Seleksi Terdekat
-                </span>
-                {scheduleCountdown && (
-                  <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-2xs font-black text-white shadow-2xs animate-pulse">
-                    <Clock className="inline size-3 mr-1" />
-                    {scheduleCountdown}
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-2 font-display text-xl font-bold text-slate-950">
-                {upcomingSchedule.title}
-              </h2>
-              <p className="mt-1 text-sm text-slate-700 font-medium">
-                {new Date(
-                  `${upcomingSchedule.date}T${upcomingSchedule.time || "00:00"}`,
-                ).toLocaleString("id-ID", {
-                  dateStyle: "full",
-                  timeStyle: "short",
-                })}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Lokasi: <strong>{upcomingSchedule.location}</strong>
-              </p>
-              {upcomingSchedule.notes && (
-                <div className="mt-3 rounded-xl bg-white/80 border border-blue-200/80 p-2.5 text-xs text-blue-900 leading-relaxed">
-                  📌 <strong>Catatan:</strong> {upcomingSchedule.notes}
-                </div>
-              )}
-            </div>
-            <div className="mt-4 pt-3 border-t border-blue-200/60 flex items-center justify-between text-xs">
-              <span className="text-slate-600">
-                Bawa atribut lengkap &amp; hadir 15 menit sebelum sesi.
-              </span>
-              <button
-                type="button"
-                onClick={() => onNavigate("candidate-stages")}
-                className="font-bold text-blue-700 hover:text-blue-900"
-              >
-                Cek panduan &rarr;
-              </button>
-            </div>
-          </Card>
-        ) : (
-          <Card className="flex flex-col justify-between p-5">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <CheckCircle2 className="size-4 text-emerald-600" /> Status
-                Jadwal
-              </div>
-              <h2 className="mt-2 font-display text-lg font-bold text-slate-950">
-                Tidak ada agenda mendesak hari ini
-              </h2>
-              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                Pelatih belum menjadwalkan sesi tes baru. Manfaatkan waktu luang
-                ini untuk drill fisik mandiri dan latihan soal tryout CAT.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onNavigate("cat-bank")}
-                className="w-full justify-center"
-              >
-                Mulai 1 Tryout Sekarang
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        {/* Target Latihan Mandiri Santri (Interactive Daily Checklist) */}
-        <Card className="p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Target Latihan Mandiri Hari Ini
-                </h3>
-                <p className="text-2xs text-slate-500">
-                  Beri centang saat Anda telah menyelesaikan target
-                </p>
-              </div>
-              <Badge
-                tone={
-                  completedTaskCount === defaultTasks.length
-                    ? "success"
-                    : "info"
-                }
-              >
-                {completedTaskCount}/{defaultTasks.length} tercapai
-              </Badge>
-            </div>
-
-            <div className="mt-3 space-y-2">
-              {defaultTasks.map((task) => {
-                const isDone = Boolean(dailyTasks[task.id])
-                return (
-                  <button
-                    key={task.id}
-                    type="button"
-                    onClick={() => toggleDailyTask(task.id)}
-                    className={`w-full flex items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition ${
-                      isDone
-                        ? "border-emerald-200 bg-emerald-50/60 text-slate-700"
-                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-900"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`size-4.5 rounded-md border flex items-center justify-center shrink-0 transition ${
-                          isDone
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-slate-300 bg-white"
-                        }`}
-                      >
-                        {isDone && <Check className="size-3 stroke-[3]" />}
-                      </div>
-                      <span
-                        className={`text-xs ${
-                          isDone
-                            ? "line-through text-slate-400 font-medium"
-                            : "font-semibold text-slate-800"
-                        }`}
-                      >
-                        {task.label}
-                      </span>
-                    </div>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-3xs font-bold text-slate-500 shrink-0">
-                      {task.category}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="mt-3 pt-2 text-2xs text-slate-500 text-center">
-            Konsistensi harian menentukan keberhasilan di seleksi tingkat
-            Kota/Provinsi.
-          </div>
-        </Card>
-      </section>
-
-      {/* 5. Akses Cepat 6 Modul Utama */}
-      <Card className="p-5">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Akses Cepat Modul Pembinaan &amp; Panduan
-        </p>
-        <div className="mt-3 grid gap-2.5 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
-          <button
-            type="button"
-            onClick={() => onNavigate("cat-bank")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-red-300 hover:bg-red-50/50 group"
-          >
-            <GraduationCap className="size-5 text-red-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              Latihan CAT
-            </span>
-            <span className="text-3xs text-slate-500">PIP &amp; TIU</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("candidate-stages")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-amber-300 hover:bg-amber-50/50 group"
-          >
-            <CheckCircle2 className="size-5 text-amber-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              8 Tahap Seleksi
-            </span>
-            <span className="text-3xs text-slate-500">Status kelulusan</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("standards")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50 group"
-          >
-            <SlidersHorizontal className="size-5 text-indigo-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              Kalkulator BPIP
-            </span>
-            <span className="text-3xs text-slate-500">Simulasi fisik</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("ishihara")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-blue-300 hover:bg-blue-50/50 group"
-          >
-            <Eye className="size-5 text-blue-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              Tes Ishihara
-            </span>
-            <span className="text-3xs text-slate-500">Penglihatan warna</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("guide")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50 group"
-          >
-            <BookOpenCheck className="size-5 text-emerald-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              Panduan Lengkap
-            </span>
-            <span className="text-3xs text-slate-500">Juknis resmi BPIP</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("candidate-ranking")}
-            className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-violet-300 hover:bg-violet-50/50 group"
-          >
-            <Trophy className="size-5 text-violet-600 group-hover:scale-110 transition" />
-            <span className="mt-2 block text-xs font-bold text-slate-800">
-              Peringkat Saya
-            </span>
-            <span className="text-3xs text-slate-500">Posisi seleksi</span>
-          </button>
+          <Button variant="secondary" onClick={() => onNavigate("candidate-results")}>Lihat hasil &amp; riwayat</Button>
         </div>
-      </Card>
+      </details>
     </div>
   )
+}
+
+function CandidateProfile({ onNavigate }: { onNavigate: (view: View) => void }) {
+  const { currentUser, candidates, logout } = useApp()
+  const candidate = candidates.find((c) => c.id === currentUser.candidateId)
+  if (!candidate) return <CandidateProfileMissing />
+  const documentsDone = (candidate.documents ?? []).filter(Boolean).length
+  return <div className="grid min-w-0 grid-cols-1 gap-4">
+    <Card className="p-5 sm:p-6">
+      <div className="flex items-center gap-4">
+        <CandidateAvatar name={candidate.name} avatar={candidate.avatar} photoUrl={candidate.photoUrl} className="size-16 shrink-0 text-lg" rounded="rounded-2xl" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-500">Profil saya · {candidate.number}</p>
+          <h1 className="font-display text-lg font-bold break-words text-slate-950">{candidate.name}</h1>
+          <p className="text-sm text-slate-600 break-words">{candidate.school}</p>
+        </div>
+      </div>
+      <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">Hubungi pelatih apabila identitas atau data berkas perlu diperbarui.</p>
+    </Card>
+    <Card className="divide-y divide-slate-100 px-4">
+      {[
+        { view: "candidate-stages" as View, icon: FileCheck2, title: "Kelengkapan berkas", detail: `${documentsDone}/6 berkas terverifikasi · lihat tahap administrasi` },
+        { view: "documents" as View, icon: FileCheck2, title: "Dokumen & pengumuman", detail: "Baca dan unduh dokumen dari pelatih" },
+        { view: "guide" as View, icon: BookOpenCheck, title: "Panduan seleksi", detail: "Materi dan petunjuk persiapan" },
+      ].map((item) => { const Icon = item.icon; return <button type="button" key={item.view} onClick={() => onNavigate(item.view)} className="flex w-full items-center gap-3 py-4 text-left">
+        <Icon className="size-5 shrink-0 text-red-700" /><span className="min-w-0 flex-1"><span className="block font-semibold text-sm text-slate-950">{item.title}</span><span className="block text-xs text-slate-600">{item.detail}</span></span><ChevronRight className="size-4 shrink-0 text-slate-400" />
+      </button> })}
+    </Card>
+    <Button variant="secondary" className="justify-start text-red-700" onClick={logout}><LogOut className="size-4" /> Keluar akun</Button>
+  </div>
 }
 
 function CandidateStages() {
@@ -4694,6 +4474,7 @@ function Overview({
     catTryoutAttempts,
     sessions,
     records,
+    schedules,
   } = useApp()
 
   const totalCount = candidates.length
@@ -4973,104 +4754,133 @@ function Overview({
       ? Math.round((activeInFieldCount / totalCount) * 100)
       : 0
 
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+  const todaySchedules = [...new Map(
+    [...schedules, ...sessions].filter((item) => item.date === today && item.status !== "completed").map((item) => [item.id, item] as const),
+  ).values()].sort((a,b) => a.time.localeCompare(b.time))
+
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-5">
-      <div className="relative overflow-hidden rounded-2xl surface-presidential p-4 sm:p-6 text-white w-full min-w-0">
-        {/* Top ceremonial crimson-gold hairline */}
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-700" />
-
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between w-full min-w-0">
-          <div className="min-w-0 flex-1">
-            <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.16em] text-amber-300/90 truncate">
-              {activeCycle.name} · {activeCycle.level} · MA Mu&apos;allimin
-            </p>
-            <h1 className="mt-1.5 font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white">
-              Selamat datang,{" "}
-              <span className="capitalize">
-                {currentUser.name.split(" ")[0]}
-              </span>
-            </h1>
-            <p className="mt-1 text-xs text-stone-300/90 leading-relaxed max-w-xl">
-              Pusat kendali pembinaan fisik, skrining kesehatan, ujian CAT, dan pemeringkatan santri calon Paskibraka.
-            </p>
+      <Card className="p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-500">{activeCycle.name} · {activeCycle.level}</p>
+            <h1 className="mt-1 font-display text-xl font-bold text-slate-950 sm:text-2xl">Halo, {currentUser.name.split(" ")[0]}!</h1>
+            <p className="mt-1 text-sm text-slate-600">Agenda dan tindak lanjut pembinaan hari ini.</p>
           </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 shrink-0 w-full sm:w-auto">
-            <div className="hidden md:flex items-center gap-3 pr-3 border-r border-white/10">
-              <ReadinessRing
-                value={cohortReadinessPct}
-                size={76}
-                strokeWidth={7}
-                label="Aktif"
-                tone={cohortReadinessPct >= 75 ? "emerald" : "gold"}
-                dark
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center shrink-0 w-full sm:w-auto">
-            {currentUser.role === "medical" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView("anamnesis")}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
-                >
-                  <HeartPulse className="size-4 shrink-0 text-emerald-300" />
-                  <span className="truncate">Screening Medis</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView("ishihara")}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
-                >
-                  <Eye className="size-4 shrink-0" />
-                  <span className="truncate">Tes Buta Warna</span>
-                </button>
-              </>
-            ) : currentUser.role === "judge" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView("stages")}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
-                >
-                  <CheckCircle2 className="size-4 shrink-0 text-slate-300" />
-                  <span className="truncate">Tahapan seleksi</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView("sessions")}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
-                >
-                  <ClipboardCheck className="size-4 shrink-0" />
-                  <span className="truncate">Input penilaian</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView("sessions")}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-95 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md transition-all duration-150 w-full sm:w-auto"
-                >
-                  <CalendarDays className="size-4 shrink-0 text-slate-300" />
-                  <span className="truncate">Jadwal latihan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAddCandidate}
-                  className="inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-95 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-red-600/30 transition-all duration-150 w-full sm:w-auto"
-                >
-                  <Plus className="size-4 shrink-0" />
-                  <span className="truncate">Tambah santri</span>
-                </button>
-              </>
-            )}
-            </div>
-          </div>
+          <Badge tone="neutral">{totalCount} santri</Badge>
         </div>
-      </div>
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          {currentUser.role === "medical" ? <>
+            <Button onClick={() => onNavigateView("anamnesis")}><HeartPulse className="size-4" /> Skrining kesehatan</Button>
+            <Button variant="secondary" onClick={() => onNavigateView("ishihara")}><Eye className="size-4" /> Tes buta warna</Button>
+          </> : <>
+            <Button onClick={() => onNavigateView("sessions")}><ClipboardCheck className="size-4" /> {currentUser.role === "judge" ? "Input penilaian" : "Buka sesi latihan"}</Button>
+            {currentUser.role !== "judge" && <Button variant="secondary" onClick={onOpenAddCandidate}><Plus className="size-4" /> Tambah santri</Button>}
+          </>}
+          <Button variant="secondary" onClick={() => onNavigateView("candidates")}><UsersRound className="size-4" /> Daftar santri</Button>
+        </div>
+      </Card>
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold text-slate-950">Agenda hari ini</h2>
+          <Button size="sm" variant="ghost" onClick={() => onNavigateView("sessions")}>Semua sesi <ChevronRight className="size-4" /></Button>
+        </div>
+        {todaySchedules.length ? <div className="mt-2 divide-y divide-slate-100">
+          {todaySchedules.map((item) => <button key={item.id} type="button" onClick={() => onNavigateView("sessions")} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
+            <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-2 tabular-nums text-xs font-bold text-slate-700">{item.time || "—"}</span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900 break-words">{item.title}</span><span className="block text-xs text-slate-500 break-words">{item.location || "Lokasi belum ditentukan"}</span></span>
+            <ChevronRight className="size-4 shrink-0 text-slate-400" />
+          </button>)}
+        </div> : <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Tidak ada agenda terjadwal hari ini.</p>}
+      </Card>
+      <section aria-label="Perlu tindak lanjut" className="grid min-w-0 gap-4">
+        <Card className="p-4 sm:p-6 flex flex-col justify-between border border-slate-200 shadow-xs min-w-0">
+          <div>
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">
+                  <AlertTriangle className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                    Santri perlu tindak lanjut
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tes ulang, susulan, atau belum mengikuti sesi latihan
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800 shrink-0">
+                {urgentFollowUpCandidates.length} Santri
+              </span>
+            </div>
 
+            <div className="mt-2.5 divide-y divide-slate-100">
+              {urgentFollowUpCandidates.length === 0 && <p className="py-4 text-sm text-slate-600">Tidak ada santri yang memerlukan sesi susulan dari data ini.</p>}
+              {urgentFollowUpCandidates.map(
+                ({ candidate: cand, statusLabel, statusTone, reason }) => {
+                  return (
+                    <div
+                      key={cand.id}
+                      onClick={() => onSelectCandidate(cand.id)}
+                      className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <CandidateAvatar
+                          name={cand.name}
+                          avatar={cand.avatar}
+                          photoUrl={cand.photoUrl}
+                          className="size-9.5 shrink-0 border border-slate-200 text-xs font-bold"
+                          rounded="rounded-xl"
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs sm:text-sm font-bold text-slate-900 group-hover:text-red-600 transition">
+                            {cand.name}
+                          </p>
+                          <p className="mt-0.5 text-2xs text-slate-500 truncate">
+                            {reason}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-3xs sm:text-2xs font-bold ${statusTone}`}
+                        >
+                          {statusLabel}
+                        </span>
+                        <ChevronRight className="size-4 text-slate-300 group-hover:text-slate-500 transition shrink-0" />
+                      </div>
+                    </div>
+                  )
+                },
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              onClick={() => onNavigateView("sessions")}
+              className="w-full flex items-center justify-between gap-1.5 rounded-xl bg-slate-50/90 hover:bg-amber-50 border border-slate-200/80 hover:border-amber-200/80 px-3 py-2 text-2xs sm:text-xs font-semibold text-slate-700 hover:text-amber-800 transition-all duration-200 group active:scale-[0.99]"
+            >
+              <span className="flex items-center gap-1.5 min-w-0">
+                <CalendarDays className="size-3.5 text-slate-400 group-hover:text-amber-600 transition shrink-0" />
+                <span className="font-bold truncate">Jadwal sesi susulan</span>
+              </span>
+              <span className="flex items-center gap-0.5 font-bold text-amber-700 group-hover:text-amber-800 shrink-0">
+                <span>Jadwal</span>
+                <ChevronRight className="size-3 group-hover:translate-x-0.5 transition shrink-0" />
+              </span>
+            </button>
+          </div>
+        </Card>
+      </section>
+      <details className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="flex cursor-pointer items-center justify-between gap-2 font-semibold text-sm text-slate-800"><span>Ringkasan kesiapan &amp; performa</span><ChevronDown className="size-4 text-slate-500" /></summary>
+        <div className="mt-4 space-y-4">
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4 w-full min-w-0">
         <StatCard
           label="Santri Binaan"
@@ -5165,8 +4975,6 @@ function Overview({
       {/* Peta Kesiapan 8 Materi Latihan */}
       <StagePipeline onSelectStage={onNavigateStage} />
 
-      {/* Dua Kartu Aksi Cepat: Kandidat Unggulan & Atensi Sesi Susulan */}
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 w-full min-w-0">
         <Card className="p-4 sm:p-6 flex flex-col justify-between border border-slate-200 shadow-xs min-w-0">
           <div>
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
@@ -5257,90 +5065,8 @@ function Overview({
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-6 flex flex-col justify-between border border-slate-200 shadow-xs min-w-0">
-          <div>
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">
-                  <AlertTriangle className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                    Prioritas sesi susulan &amp; perbaikan
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Santri berstatus DNF atau belum mengikuti sesi latihan
-                    lapangan
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800 shrink-0">
-                {urgentFollowUpCandidates.length} Santri
-              </span>
-            </div>
-
-            <div className="mt-2.5 divide-y divide-slate-100">
-              {urgentFollowUpCandidates.map(
-                ({ candidate: cand, statusLabel, statusTone, reason }) => {
-                  return (
-                    <div
-                      key={cand.id}
-                      onClick={() => onSelectCandidate(cand.id)}
-                      className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <CandidateAvatar
-                          name={cand.name}
-                          avatar={cand.avatar}
-                          photoUrl={cand.photoUrl}
-                          className="size-9.5 shrink-0 border border-slate-200 text-xs font-bold"
-                          rounded="rounded-xl"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs sm:text-sm font-bold text-slate-900 group-hover:text-red-600 transition">
-                            {cand.name}
-                          </p>
-                          <p className="mt-0.5 text-2xs text-slate-500 truncate">
-                            {reason}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-3xs sm:text-2xs font-bold ${statusTone}`}
-                        >
-                          {statusLabel}
-                        </span>
-                        <ChevronRight className="size-4 text-slate-300 group-hover:text-slate-500 transition shrink-0" />
-                      </div>
-                    </div>
-                  )
-                },
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              onClick={() => onNavigateView("sessions")}
-              className="w-full flex items-center justify-between gap-1.5 rounded-xl bg-slate-50/90 hover:bg-amber-50 border border-slate-200/80 hover:border-amber-200/80 px-3 py-2 text-2xs sm:text-xs font-semibold text-slate-700 hover:text-amber-800 transition-all duration-200 group active:scale-[0.99]"
-            >
-              <span className="flex items-center gap-1.5 min-w-0">
-                <CalendarDays className="size-3.5 text-slate-400 group-hover:text-amber-600 transition shrink-0" />
-                <span className="font-bold truncate">Jadwal sesi susulan</span>
-              </span>
-              <span className="flex items-center gap-0.5 font-bold text-amber-700 group-hover:text-amber-800 shrink-0">
-                <span>Jadwal</span>
-                <ChevronRight className="size-3 group-hover:translate-x-0.5 transition shrink-0" />
-              </span>
-            </button>
-          </div>
-        </Card>
-      </div>
-
+        </div>
+      </details>
       {/* Tabel Kandidat Binaan Terpadu */}
       <CandidateTable
         compact
@@ -6522,8 +6248,10 @@ function StagesView({
 
 function ProgressView({
   onSelectCandidate,
+  initialCandidateId = "",
 }: {
   onSelectCandidate: (candidateId: string) => void
+  initialCandidateId?: string
 }) {
   const {
     candidates,
@@ -6535,7 +6263,7 @@ function ProgressView({
     setRecords,
     syncCandidateFromSession,
   } = useApp()
-  const [selectedId, setSelectedId] = useState("")
+  const [selectedId, setSelectedId] = useState(initialCandidateId)
   const [isEditingSamapta, setIsEditingSamapta] = useState(false)
   const [samaptaForm, setSamaptaForm] = useState<{
     run: string
@@ -8429,6 +8157,7 @@ function StandardsView() {
 
 const CANDIDATE_ALLOWED_VIEWS: readonly View[] = [
   "candidate-home",
+  "candidate-profile",
   "candidate-stages",
   "candidate-progress",
   "candidate-ranking",
@@ -8515,6 +8244,7 @@ function AppShell() {
     null,
   )
   const [showGoogleSync, setShowGoogleSync] = useState(false)
+  const [progressFocus, setProgressFocus] = useState("")
 
   // Security Route Guard: Candidate restricted views + Kiosk CAT lock
   useEffect(() => {
@@ -8573,6 +8303,7 @@ function AppShell() {
       return
     }
     setSelectedCandidateId(null)
+    setProgressFocus("")
     setView(nextView)
   }
 
@@ -8604,6 +8335,7 @@ function AppShell() {
       documents: "Dokumen & Regulasi",
       "users-audit": "Manajemen Staf & Audit",
       "candidate-home": "Beranda Santri",
+      "candidate-profile": "Profil Saya",
       "candidate-stages": "Tahapan Seleksi Saya",
       "candidate-progress": "Perkembangan Saya",
       "candidate-ranking": "Peringkat Sementara",
@@ -8620,7 +8352,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-stone-900">
+    <div className="min-h-screen bg-[#F5F6F8] text-slate-900">
       <Sidebar
         view={effectiveView}
         onView={handleViewChange}
@@ -8637,19 +8369,21 @@ function AppShell() {
           }}
           onOpenGoogleSync={() => setShowGoogleSync(true)}
         />
-        <main className="mx-auto min-w-0 w-full max-w-[100rem] overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-5 md:px-8 md:pt-8 md:pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
+        <main className="workspace-content mx-auto min-w-0 w-full max-w-[90rem] overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-5 md:px-8 md:pt-8 md:pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
           <ErrorBoundary
             key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
             onReset={() => setSelectedCandidateId(null)}
           >
             <div
               key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
-              className="animate-page-enter"
+              className="min-w-0 animate-page-enter"
             >
+              {!selectedCandidateId && <WorkspaceNav view={effectiveView} onView={handleViewChange} />}
               {selectedCandidateId && !isCandidate ? (
                 <CandidateDetailView
                   candidateId={selectedCandidateId}
                   onClose={() => setSelectedCandidateId(null)}
+                  onOpenProgress={(id) => { setSelectedCandidateId(null); setProgressFocus(id); setView("progress") }}
                 />
               ) : (
                 <>
@@ -8667,6 +8401,7 @@ function AppShell() {
                   {effectiveView === "candidate-home" ? (
                     <CandidateHome onNavigate={handleViewChange} />
                   ) : null}
+                  {effectiveView === "candidate-profile" ? <CandidateProfile onNavigate={handleViewChange} /> : null}
                   {effectiveView === "candidate-results" ? (
                     <CandidateResults onNavigate={handleViewChange} />
                   ) : null}
@@ -8702,6 +8437,7 @@ function AppShell() {
                       <CandidateProgress />
                     ) : (
                       <ProgressView
+                        initialCandidateId={progressFocus}
                         onSelectCandidate={(id) => setSelectedCandidateId(id)}
                       />
                     )
@@ -8772,7 +8508,6 @@ function AppShell() {
       <MobileNav
         view={effectiveView}
         onView={handleViewChange}
-        onMenu={() => setMobileOpen(true)}
       />
 
       <CreateCandidateModal

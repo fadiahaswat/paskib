@@ -825,9 +825,11 @@ function getDetailedStageAnalysis(
 export function CandidateDetailView({
   candidateId,
   onClose,
+  onOpenProgress,
 }: {
   candidateId: string | null
   onClose: () => void
+  onOpenProgress?: (id: string) => void
 }) {
   const {
     allCandidates,
@@ -1112,9 +1114,9 @@ export function CandidateDetailView({
             <Button
               variant="ghost"
               className="!px-3 !py-1.5 !text-xs text-white hover:bg-white/10"
-              onClick={onClose}
+              onClick={() => onOpenProgress ? onOpenProgress(candidate.id) : onClose()}
             >
-              <ArrowLeft className="size-4" /> Kembali
+              {onOpenProgress ? <><Activity className="size-4" /> Lihat perkembangan</> : <><ArrowLeft className="size-4" /> Kembali</>}
             </Button>
           </div>
         </div>
@@ -1131,8 +1133,8 @@ export function CandidateDetailView({
               },
               {
                 id: "stages" as const,
-                label: "Kesiapan Materi",
-                shortLabel: "Materi",
+                label: "Tahapan & nilai",
+                shortLabel: "Tahapan & nilai",
                 icon: Activity,
               },
             ].map(({ id, label, shortLabel, icon: TabIcon }) => {

@@ -807,10 +807,9 @@ export function LoginScreen() {
   const { candidates, loginCandidateByNik, loginCoachWithGoogle } = useApp()
   const [loginTab, setLoginTab] = useState<"candidate" | "coach">("candidate")
 
-  // Candidate NIK state (16-digit OTP slots: 3 - 3 - 6 - 4)
+  // One consistent NIK input on all devices.
   const [nikSlots, setNikSlots] = useState<string[]>(() => Array(16).fill(""))
   const [nikError, setNikError] = useState<string | null>(null)
-  const otpRefs = useRef<Array<HTMLInputElement | null>>([])
 
   // Coach Google state
   const [googleError, setGoogleError] = useState<string | null>(null)
@@ -828,146 +827,6 @@ export function LoginScreen() {
     [nikSlots],
   )
   const cleanNik = useMemo(() => nikSlots.join(""), [nikSlots])
-
-  function focusSlot(idx: number) {
-    const clamped = Math.max(0, Math.min(15, idx))
-    const el = otpRefs.current[clamped]
-    if (el) {
-      el.focus()
-      el.select()
-    }
-  }
-
-  function handleSlotChange(index: number, rawValue: string) {
-    const digits = rawValue.replace(/\D/g, "")
-    setNikError(null)
-
-    if (!digits) {
-      setNikSlots((prev) => {
-        const next = [...prev]
-        next[index] = ""
-        return next
-      })
-      return
-    }
-
-    if (digits.length === 1) {
-      setNikSlots((prev) => {
-        const next = [...prev]
-        next[index] = digits
-        return next
-      })
-      if (index < 15) {
-        focusSlot(index + 1)
-      }
-      return
-    }
-
-    // Multiple digits entered at once (e.g. mobile autofill)
-    const startIdx = digits.length >= 12 ? 0 : index
-    setNikSlots((prev) => {
-      const next = [...prev]
-      for (let i = 0; i < digits.length && startIdx + i < 16; i++) {
-        next[startIdx + i] = digits[i]
-      }
-      return next
-    })
-    focusSlot(Math.min(15, startIdx + digits.length))
-  }
-
-  function handleSlotKeyDown(
-    index: number,
-    e: React.KeyboardEvent<HTMLInputElement>,
-  ) {
-    if (e.key === "Backspace") {
-      e.preventDefault()
-      setNikError(null)
-      if (nikSlots[index]) {
-        setNikSlots((prev) => {
-          const next = [...prev]
-          next[index] = ""
-          return next
-        })
-      } else if (index > 0) {
-        setNikSlots((prev) => {
-          const next = [...prev]
-          next[index - 1] = ""
-          return next
-        })
-        focusSlot(index - 1)
-      }
-      return
-    }
-
-    if (e.key === "Delete") {
-      e.preventDefault()
-      setNikError(null)
-      setNikSlots((prev) => {
-        const next = [...prev]
-        next[index] = ""
-        return next
-      })
-      return
-    }
-
-    if (e.key === "ArrowLeft") {
-      e.preventDefault()
-      if (index > 0) focusSlot(index - 1)
-      return
-    }
-
-    if (e.key === "ArrowRight") {
-      e.preventDefault()
-      if (index < 15) focusSlot(index + 1)
-      return
-    }
-
-    if (e.key === "Home") {
-      e.preventDefault()
-      focusSlot(0)
-      return
-    }
-
-    if (e.key === "End") {
-      e.preventDefault()
-      focusSlot(15)
-      return
-    }
-
-    // Overwrite existing digit seamlessly when typing a number on an already-filled slot
-    if (/^\d$/.test(e.key) && nikSlots[index]) {
-      e.preventDefault()
-      const digit = e.key
-      setNikError(null)
-      setNikSlots((prev) => {
-        const next = [...prev]
-        next[index] = digit
-        return next
-      })
-      if (index < 15) {
-        focusSlot(index + 1)
-      }
-    }
-  }
-
-  function handleSlotPaste(
-    index: number,
-    e: React.ClipboardEvent<HTMLInputElement>,
-  ) {
-    e.preventDefault()
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "")
-    if (!pasted) return
-    setNikError(null)
-    const startIdx = pasted.length >= 12 ? 0 : index
-    setNikSlots((prev) => {
-      const next = [...prev]
-      for (let i = 0; i < pasted.length && startIdx + i < 16; i++) {
-        next[startIdx + i] = pasted[i]
-      }
-      return next
-    })
-    focusSlot(Math.min(15, startIdx + pasted.length - 1))
-  }
 
   const googleLoginHandlerRef = useRef(handleGoogleCoachLogin)
   googleLoginHandlerRef.current = handleGoogleCoachLogin
@@ -1158,13 +1017,11 @@ export function LoginScreen() {
                   Sistem Pembinaan &amp; Seleksi Paskibraka
                 </p>
                 <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-stone-950 sm:text-3xl lg:text-[2.15rem] leading-[1.15]">
-                  Manajemen Latihan, Evaluasi Fisik, dan Seleksi Terpadu
+                  Portal pembinaan Paskibraka
                 </h1>
                 <p className="mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-stone-600">
-                  Pusat data pemantauan kesiapan calon Paskibraka utusan MA
-                  Mu&apos;allimin Yogyakarta. Mencakup rekapitulasi berkas,
-                  antropometri kesehatan, latihan baris-berbaris, kesamaptaan
-                  jasmani, hingga simulasi ujian CAT.
+                  Lihat jadwal dan progres pembinaan, kerjakan ujian, serta kelola
+                  hasil latihan calon Paskibraka MA Mu&apos;allimin.
                 </p>
 
                 {/* Institutional Editorial Metrics Strip */}
@@ -1200,15 +1057,15 @@ export function LoginScreen() {
               </div>
 
               {/* 8-Stage Specification Index */}
-              <div className="mt-5 sm:mt-6">
-                <div className="flex items-center justify-between pb-2.5 sm:pb-3">
+              <details className="mt-5 sm:mt-6">
+                <summary className="flex cursor-pointer items-center justify-between gap-2 pb-2.5 sm:pb-3">
                   <span className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.14em] text-stone-500">
                     Cakupan 8 Materi Pembinaan &amp; Seleksi
                   </span>
                   <span className="rounded-md bg-stone-200/70 px-2 py-0.5 font-mono text-3xs font-bold text-stone-600">
                     Acuan BPIP
                   </span>
-                </div>
+                </summary>
 
                 <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-8px_rgba(28,25,23,0.06)]">
                   <div className="grid grid-cols-1 divide-y divide-stone-100 sm:grid-cols-2 sm:divide-y-0">
@@ -1316,7 +1173,7 @@ export function LoginScreen() {
                     })}
                   </div>
                 </div>
-              </div>
+              </details>
             </div>
 
             {/* Right Column: Authentication Panel (First on Mobile, Above the Fold) */}
@@ -1369,12 +1226,10 @@ export function LoginScreen() {
                     <div className="space-y-4 sm:space-y-5">
                       <div>
                         <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-stone-950">
-                          Akses Portal Santri
+                          Masuk sebagai santri
                         </h2>
                         <p className="mt-1 text-xs leading-relaxed text-stone-500">
-                          Lihat progres pembinaan fisik, kelengkapan berkas,
-                          panduan materi, hasil penilaian lapangan, serta akses
-                          ujian yang dijadwalkan.
+                          Masukkan NIK yang terdaftar untuk melihat jadwal, latihan, dan hasil Anda.
                         </p>
                       </div>
 
@@ -1382,211 +1237,25 @@ export function LoginScreen() {
                         onSubmit={handleCandidateSubmit}
                         className="space-y-4"
                       >
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <label
-                              htmlFor="nik-mobile-input"
-                              className="text-xs font-bold text-stone-700 sm:hidden"
-                            >
-                              16 Digit NIK Santri
-                            </label>
-                            <label
-                              htmlFor="nik-otp-0"
-                              className="hidden sm:inline text-xs font-bold text-slate-700"
-                            >
-                              Nomor Induk Kependudukan (NIK)
-                            </label>
-                            <div className="flex items-center gap-2.5">
-                              {filledCount > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNikSlots(Array(16).fill(""))
-                                    setNikError(null)
-                                    focusSlot(0)
-                                  }}
-                                  className="text-2xs font-semibold text-slate-400 hover:text-red-600 transition"
-                                >
-                                  Reset
-                                </button>
-                              )}
-                              <span
-                                className={`font-mono text-2xs font-bold tabular-nums ${
-                                  filledCount === 16
-                                    ? "text-emerald-700"
-                                    : "text-slate-400"
-                                }`}
-                              >
-                                {filledCount}/16 digit
-                              </span>
-                            </div>
+                            <label htmlFor="nik-mobile-input" className="text-sm font-semibold text-slate-700">NIK santri</label>
+                            <span className="text-xs font-medium tabular-nums text-slate-500">{filledCount}/16 digit</span>
                           </div>
-
-                          {/* Mobile-First Large Numeric NIK Input (< sm) */}
-                          <div className="sm:hidden space-y-2">
-                            <div className="relative">
-                              <input
-                                id="nik-mobile-input"
-                                type="tel"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                autoComplete="off"
-                                maxLength={16}
-                                value={cleanNik}
-                                onChange={(e) => {
-                                  const digits = e.target.value
-                                    .replace(/\D/g, "")
-                                    .slice(0, 16)
-                                  setNikError(null)
-                                  const next = Array(16).fill("")
-                                  for (let i = 0; i < digits.length; i++) {
-                                    next[i] = digits[i]
-                                  }
-                                  setNikSlots(next)
-                                }}
-                                placeholder="Ketik atau tempel 16 digit NIK"
-                                className={`min-h-12 w-full rounded-xl border px-4 pr-10 font-mono text-base font-bold tracking-[0.08em] outline-none transition-all ${
-                                  filledCount === 16
-                                    ? "border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:ring-4 focus:ring-emerald-100"
-                                    : "border-slate-300 bg-white text-slate-950 focus:border-red-600 focus:ring-4 focus:ring-red-100"
-                                }`}
-                              />
-                              {filledCount > 0 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNikSlots(Array(16).fill(""))
-                                    setNikError(null)
-                                  }}
-                                  aria-label="Hapus NIK"
-                                  className="absolute right-2 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                >
-                                  <X className="size-4" />
-                                </button>
-                              ) : null}
-                            </div>
-                            {cleanNik.length > 0 ? (
-                              <p className="font-mono text-2xs tracking-wider text-slate-500 px-1">
-                                Format:{" "}
-                                <span className="font-bold text-slate-800">
-                                  {[
-                                    cleanNik.slice(0, 3),
-                                    cleanNik.slice(3, 6),
-                                    cleanNik.slice(6, 12),
-                                    cleanNik.slice(12, 16),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" - ")}
-                                </span>
-                              </p>
-                            ) : null}
+                          <div className="relative">
+                            <input id="nik-mobile-input" type="text" inputMode="numeric" autoComplete="off"
+                              aria-describedby="nik-help" aria-invalid={Boolean(nikError)}
+                              value={cleanNik} placeholder="Masukkan 16 digit NIK"
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, "").slice(0, 16)
+                                setNikError(null)
+                                setNikSlots(Array.from({ length: 16 }, (_, i) => digits[i] || ""))
+                              }}
+                              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3.5 pr-12 font-mono text-base text-slate-950 outline-none focus:border-red-600 focus:ring-4 focus:ring-red-100"
+                            />
+                            {filledCount > 0 && <button type="button" aria-label="Hapus NIK" className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={() => { setNikSlots(Array(16).fill("")); setNikError(null) }}><X className="size-4" /></button>}
                           </div>
-
-                          {/* Tablet/Desktop 16-Box OTP Style Input: 3 - 3 - 6 - 4 (sm+) */}
-                          <div className="space-y-2">
-                            <div className="hidden sm:flex items-center justify-between gap-x-1">
-                              {[
-                                { indices: [0, 1, 2], label: "Wil. I (3)" },
-                                { indices: [3, 4, 5], label: "Wil. II (3)" },
-                                {
-                                  indices: [6, 7, 8, 9, 10, 11],
-                                  label: "Tgl Lahir (6)",
-                                },
-                                {
-                                  indices: [12, 13, 14, 15],
-                                  label: "Urut (4)",
-                                },
-                              ].map((group, groupIdx) => (
-                                <div key={group.label} className="contents">
-                                  {groupIdx > 0 && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="font-mono text-xs font-bold text-slate-300 select-none shrink-0"
-                                    >
-                                      -
-                                    </span>
-                                  )}
-                                  <div
-                                    className="grid gap-[3px] min-w-0"
-                                    style={{
-                                      flex: group.indices.length,
-                                      gridTemplateColumns: `repeat(${group.indices.length}, minmax(0, 1fr))`,
-                                    }}
-                                  >
-                                    {group.indices.map((slotIdx) => {
-                                      const val = nikSlots[slotIdx] || ""
-                                      const isCompleteMatch =
-                                        filledCount === 16
-                                      return (
-                                        <input
-                                          key={slotIdx}
-                                          id={
-                                            slotIdx === 0
-                                              ? "nik-otp-0"
-                                              : undefined
-                                          }
-                                          ref={(el) => {
-                                            otpRefs.current[slotIdx] = el
-                                          }}
-                                          type="text"
-                                          inputMode="numeric"
-                                          pattern="[0-9]*"
-                                          maxLength={1}
-                                          autoComplete="off"
-                                          aria-label={`Digit NIK ke-${slotIdx + 1}`}
-                                          value={val}
-                                          onFocus={(e) =>
-                                            e.currentTarget.select()
-                                          }
-                                          onChange={(e) =>
-                                            handleSlotChange(
-                                              slotIdx,
-                                              e.target.value,
-                                            )
-                                          }
-                                          onKeyDown={(e) =>
-                                            handleSlotKeyDown(slotIdx, e)
-                                          }
-                                          onPaste={(e) =>
-                                            handleSlotPaste(slotIdx, e)
-                                          }
-                                          className={`aspect-square w-full rounded-md border text-center font-mono text-xs sm:text-sm font-bold p-0 outline-none transition-all duration-150 focus:z-10 focus:border-red-600 focus:bg-white focus:ring-[3px] focus:ring-red-500/20 ${
-                                            isCompleteMatch
-                                              ? "border-emerald-500 bg-emerald-50/50 text-emerald-950"
-                                              : val
-                                                ? "border-slate-400 bg-slate-50/40 text-slate-950"
-                                                : "border-slate-300 bg-white text-slate-900 hover:border-slate-400"
-                                          }`}
-                                        />
-                                      )
-                                    })}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Visual Progress Bar + Segment Guide */}
-                            <div className="h-1.5 sm:h-1 w-full overflow-hidden rounded-full bg-slate-100">
-                              <div
-                                className={`h-full rounded-full transition-all duration-200 ${
-                                  filledCount === 16
-                                    ? "bg-emerald-500"
-                                    : filledCount === 16
-                                      ? "bg-red-600"
-                                      : "bg-red-500/75"
-                                }`}
-                                style={{
-                                  width: `${Math.round((filledCount / 16) * 100)}%`,
-                                }}
-                              />
-                            </div>
-
-                            <div className="hidden sm:flex items-center justify-between text-3xs font-mono text-slate-400 px-0.5">
-                              <span>Kode Wil. (3-3)</span>
-                              <span>Tgl Lahir DDMMYY (6)</span>
-                              <span>No. Urut (4)</span>
-                            </div>
-                          </div>
+                          <p id="nik-help" className="text-xs text-slate-600">Gunakan 16 angka tanpa spasi. Anda juga bisa menempelkan NIK.</p>
                         </div>
 
                         {nikError && (
@@ -1610,7 +1279,7 @@ export function LoginScreen() {
                     <div className="space-y-5">
                       <div>
                         <h2 className="font-display text-lg font-extrabold tracking-tight text-slate-950">
-                          Akses Pelatih, Juri &amp; Tim Penyeleksi
+                          Masuk sebagai pelatih atau petugas
                         </h2>
                         <p className="mt-1 text-xs leading-relaxed text-slate-500">
                           Input skor lapangan (PBB, Samapta, Parade &amp;
@@ -1648,13 +1317,10 @@ export function LoginScreen() {
 
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-2xs leading-relaxed text-slate-500">
                         <p className="font-bold text-slate-700">
-                          Otorisasi Pelatih, Juri &amp; Medis
+                          Akun yang dapat masuk
                         </p>
                         <p className="mt-1">
-                          Akses penilaian dan manajemen hanya diberikan bagi
-                          akun Google pelatih, juri (tim penyeleksi), serta
-                          petugas medis yang terdaftar di daftar izin
-                          (allowlist) sistem.
+                          Gunakan akun Google yang sudah didaftarkan oleh admin. Hubungi admin jika akun Anda belum memiliki akses.
                         </p>
                       </div>
                     </div>

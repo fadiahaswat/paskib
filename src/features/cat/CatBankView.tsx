@@ -144,6 +144,23 @@ type SessionPhase =
   | "tiu-ishihara"
   | "completed"
 
+function ExamJourney({ phase, dark = false }: { phase: SessionPhase; dark?: boolean }) {
+  const steps = ["PIP", "Kesehatan", "TIU", "Buta warna"]
+  const index = phase === "idle" ? -1 : phase === "pip" ? 0 : phase === "pip-anamnesis" ? 1 : phase === "pip-final" || phase === "tiu" ? 2 : phase === "tiu-ishihara" ? 3 : 4
+  return (
+    <div aria-label="Rangkaian ujian" className={`shrink-0 min-w-0 px-3 py-2.5 ${dark ? "bg-slate-950 border-b border-slate-800 text-slate-300" : "rounded-xl border border-slate-200 bg-slate-50 text-slate-700"}`}>
+      <ol className="mx-auto grid max-w-4xl grid-cols-4 gap-1.5 sm:gap-3">
+        {steps.map((label, idx) => (
+          <li key={label} aria-current={idx === index ? "step" : undefined} className="min-w-0 text-center">
+            <div className={`h-1 rounded-full ${idx < index ? "bg-emerald-500" : idx === index ? "bg-red-500" : dark ? "bg-slate-700" : "bg-slate-200"}`} />
+            <span className={`mt-1.5 block text-[11px] leading-tight font-semibold break-words sm:text-xs ${idx === index ? dark ? "text-white" : "text-red-700" : ""}`}>{idx < index ? "✓ " : `${idx+1}. `}{label}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 export default function CatBankView() {
   const {
     questions,
@@ -753,7 +770,7 @@ export default function CatBankView() {
         setHasPendingSession(false)
         showToast(
           sessionData.sessionPhase === "pip-anamnesis"
-            ? "Silakan selesaikan & simpan Survey 21 Anamnesa Kesehatan sebelum lanjut ke Sesi 2 (TIU)."
+            ? "Silakan selesaikan & simpan Skrining kesehatan (21 pertanyaan) sebelum lanjut ke Sesi 2 (TIU)."
             : sessionData.sessionPhase === "tiu-ishihara"
               ? "Silakan selesaikan Tes Buta Warna untuk menampilkan seluruh nilai & pembahasan."
               : sessionData.sessionPhase === "pip-final"
@@ -995,7 +1012,7 @@ export default function CatBankView() {
             saved.sessionPhase === "pip"
               ? "Sesi 1 (PIP) sedang berlangsung"
               : saved.sessionPhase === "pip-anamnesis"
-                ? "Menunggu Survey 21 Anamnesa"
+                ? "Menunggu Skrining kesehatan 21 pertanyaan"
                 : saved.sessionPhase === "pip-final"
                   ? "Menunggu kelanjutan Sesi 2 (TIU)"
                   : saved.sessionPhase === "tiu"
@@ -1356,7 +1373,7 @@ export default function CatBankView() {
     currentAttemptIdRef.current = attemptId
 
     showToast(
-      "Sesi 1 (PIP) terkumpul! Isi & simpan Survey 21 Anamnesa Kesehatan sebelum lanjut ke Sesi 2 (TIU).",
+      "Sesi 1 (PIP) terkumpul! Isi & simpan Skrining kesehatan (21 pertanyaan) sebelum lanjut ke Sesi 2 (TIU).",
       "info",
     )
   }
@@ -1391,7 +1408,7 @@ export default function CatBankView() {
     currentAttemptIdRef.current = attemptId
     const nowIso = new Date().toISOString()
 
-    // Simpan hasil Survey 21 Anamnesa Kesehatan ke Rikkes Tahap 4 (nilai PIP ditahan hingga akhir setelah Tes Buta Warna)
+    // Simpan hasil Skrining kesehatan (21 pertanyaan) ke Rikkes Tahap 4 (nilai PIP ditahan hingga akhir setelah Tes Buta Warna)
     if (!isCoachTest && selectedCandidate) {
       let activeMedicalSession: Session | undefined = sessions.find(
         (s) => s.type === "medical",
@@ -1437,7 +1454,7 @@ export default function CatBankView() {
         stamina: existingMedRec?.stamina ?? "4",
         note:
           existingMedRec?.note ??
-          "Survey 21 Anamnesa Kesehatan terintegrasi CAT",
+          "Skrining kesehatan (21 pertanyaan) terintegrasi CAT",
         metrics: patchedMetrics,
         result: gateAnamnesisEval.status,
         savedAt: nowIso,
@@ -1492,9 +1509,9 @@ export default function CatBankView() {
     logAudit(
       isCoachTest
         ? "Simulasi Anamnesa & PIP Pelatih"
-        : "Survey 21 Anamnesa & CAT PIP Tersimpan",
+        : "Skrining kesehatan 21 pertanyaan & CAT PIP Tersimpan",
       isCoachTest ? currentUser.name : (selectedCandidate?.name ?? "Peserta"),
-      `Jawaban Sesi 1 (PIP) & Survey 21 Anamnesa telah diamankan (${gateAnamnesisEval.yesCount} YA). Menunggu Sesi 2 (TIU) & Tes Buta Warna sebelum seluruh nilai dirilis.`,
+      `Jawaban Sesi 1 (PIP) & Skrining kesehatan 21 pertanyaan telah diamankan (${gateAnamnesisEval.yesCount} YA). Menunggu Sesi 2 (TIU) & Tes Buta Warna sebelum seluruh nilai dirilis.`,
     )
 
     setShowPipResultModal(false)
@@ -1503,7 +1520,7 @@ export default function CatBankView() {
       enterFullscreen()
     }
     showToast(
-      "Survey 21 Anamnesa tersimpan! Silakan lanjutkan ke Sesi 2 (CAT TIU). Seluruh nilai keluar di akhir.",
+      "Skrining kesehatan 21 pertanyaan tersimpan! Silakan lanjutkan ke Sesi 2 (CAT TIU). Seluruh nilai keluar di akhir.",
       "success",
     )
   }
@@ -2772,12 +2789,12 @@ export default function CatBankView() {
                       Siapkan paket tryout CAT
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Pastikan peserta dan alur ujian sudah benar sebelum
-                      memulai.
+                      Periksa jadwal dan peserta, lalu ikuti empat tahap hingga selesai.
                     </p>
                   </div>
                 </div>
 
+                <div className="mt-4"><ExamJourney phase="idle" /></div>
                 <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
                   {currentUser.role === "candidate" ? (
                     <div className="flex min-h-16 items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
@@ -2885,7 +2902,7 @@ export default function CatBankView() {
                   <summary className="cursor-pointer list-none text-xs font-bold uppercase tracking-wider text-slate-700 marker:hidden">
                     Ketentuan ujian · 75 menit total + Skrining Rikkes
                     <span className="ml-2 text-3xs font-medium normal-case tracking-normal text-slate-500">
-                      PIP → Survey 21 Anamnesa → TIU → Tes Buta Warna · Lihat rincian
+                      PIP → Skrining kesehatan 21 pertanyaan → TIU → Tes Buta Warna · Lihat rincian
                     </span>
                   </summary>
 
@@ -2908,7 +2925,7 @@ export default function CatBankView() {
                       </ul>
                       <div className="mt-3 border-t border-slate-100 pt-2 text-2xs font-semibold text-red-700 flex items-center gap-1.5">
                         <HeartPulse className="size-3.5 shrink-0 text-red-600" />{" "}
-                        <span>Lanjut isi Survey 21 Anamnesa (Nilai PIP keluar serentak di akhir)</span>
+                        <span>Lanjut isi Skrining kesehatan 21 pertanyaan (Nilai PIP keluar serentak di akhir)</span>
                       </div>
                     </div>
 
@@ -2942,7 +2959,7 @@ export default function CatBankView() {
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <Info className="size-4 text-blue-500 shrink-0" />
-                    <span>Jawaban tersimpan otomatis saat memilih opsi.</span>
+                    <span>Jawaban disimpan otomatis di perangkat. Jangan tutup tab selama ujian.</span>
                   </div>
 
                   <Button
@@ -2950,7 +2967,7 @@ export default function CatBankView() {
                     disabled={!selectedCandidate}
                     className="!px-6 !py-2.5 !text-sm !font-bold shadow-md bg-red-600 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Play className="size-4" /> Mulai sesi 1 · PIP
+                    <Play className="size-4" /> Mulai ujian PIP
                   </Button>
                 </div>
               </Card>
@@ -3195,8 +3212,9 @@ export default function CatBankView() {
                       <button
                         type="button"
                         onClick={() => openAdminTokenModal("exit")}
-                        className="flex items-center gap-1 rounded-lg bg-slate-800/90 px-2 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer whitespace-nowrap shrink-0"
-                        title="Keluar Darurat dari Kiosk (Wajib Token Admin)"
+                        aria-label="Panggil pengawas untuk keluar darurat"
+                        className="flex min-h-9 items-center gap-1 rounded-lg bg-slate-800/90 px-2 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer whitespace-nowrap shrink-0"
+                        title="Keluar darurat dengan pengawas"
                       >
                         <KeyRound className="size-3 shrink-0 text-amber-400" />
                         <span className="hidden md:inline">Token Admin</span>
@@ -3243,6 +3261,7 @@ export default function CatBankView() {
                   </div>
                 </div>
 
+                <ExamJourney phase={sessionPhase} dark={isKioskLocked} />
                 {/* MAIN QUESTION WORKSPACE & 50-MATRIX */}
                 <div
                   className={
@@ -3259,7 +3278,7 @@ export default function CatBankView() {
                     }
                   >
                   {/* QUESTION AREA */}
-                  <Card className="p-6 border-slate-200 flex flex-col justify-between min-h-[28rem]">
+                  <Card className="p-4 sm:p-6 border-slate-200 flex min-w-0 flex-col justify-between sm:min-h-[28rem]">
                     <div>
                       {/* QUESTION HEADER */}
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -3509,10 +3528,10 @@ export default function CatBankView() {
                         <Lock className="size-7" />
                       </div>
                       <h3 className="mt-4 font-display text-lg font-black text-white">
-                        Layar Penuh Wajib Aktif — Survey 21 Anamnesa
+                        Layar Penuh Wajib Aktif — Skrining kesehatan 21 pertanyaan
                       </h3>
                       <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                        Selesaikan &amp; simpan <strong className="text-white">Survey 21 Anamnesa Kesehatan</strong> dalam mode layar penuh sebelum melanjutkan ke Sesi 2 (CAT TIU).
+                        Selesaikan &amp; simpan <strong className="text-white">Skrining kesehatan (21 pertanyaan)</strong> dalam mode layar penuh sebelum melanjutkan ke Sesi 2 (CAT TIU).
                       </p>
                       <div className="mt-6 grid gap-2.5">
                         <button
@@ -3580,7 +3599,8 @@ export default function CatBankView() {
                       <button
                         type="button"
                         onClick={() => openAdminTokenModal("exit")}
-                        className="flex items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer"
+                        aria-label="Panggil pengawas untuk keluar darurat"
+                        className="flex min-h-9 items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer"
                       >
                         <KeyRound className="size-3 shrink-0 text-amber-400" />
                         <span className="hidden sm:inline">Token Admin</span>
@@ -3590,7 +3610,8 @@ export default function CatBankView() {
                 </div>
               </div>
 
-              {/* SCROLLABLE 21 ANAMNESIS SURVEY CONTENT */}
+              <ExamJourney phase={sessionPhase} dark={isKioskLocked} />
+                {/* SCROLLABLE 21 ANAMNESIS SURVEY CONTENT */}
               <div
                 className={
                   isKioskLocked
@@ -3616,7 +3637,7 @@ export default function CatBankView() {
                             </span>
                           </div>
                           <h2 className="mt-1 font-display text-base sm:text-lg font-extrabold text-slate-950">
-                            Survey 21 Anamnesa Kesehatan Calon Paskibraka
+                            Skrining kesehatan (21 pertanyaan) Calon Paskibraka
                           </h2>
                           <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
                             Jawaban Sesi 1 (PIP) Anda telah diamankan. Jawab seluruh <strong>21 pertanyaan kondisi kesehatan</strong> di bawah secara jujur untuk melanjutkan ke Sesi 2 (TIU). <em>Seluruh nilai akan ditampilkan serentak di akhir ujian.</em>
@@ -3764,7 +3785,7 @@ export default function CatBankView() {
                         }`}
                       >
                         <Save className="size-4 shrink-0" />
-                        <span>Simpan Survey Anamnesa &amp; Lanjut ke Sesi 2 (TIU)</span>
+                        <span>Simpan &amp; lanjut ke TIU</span>
                       </Button>
                     </div>
                   </Card>
@@ -3862,6 +3883,7 @@ export default function CatBankView() {
                 </div>
               )}
 
+              <ExamJourney phase={sessionPhase} dark={isKioskLocked} />
               <div
                 className={
                   isKioskLocked
@@ -3887,7 +3909,7 @@ export default function CatBankView() {
                             </span>
                           </div>
                           <h2 className="mt-2 font-display text-xl sm:text-2xl font-extrabold text-white">
-                            Sesi 1 (PIP) &amp; Survey 21 Anamnesa Selesai — Lanjutkan ke Sesi 2 (CAT TIU)
+                            Sesi 1 (PIP) &amp; Skrining kesehatan 21 pertanyaan Selesai — Lanjutkan ke Sesi 2 (CAT TIU)
                           </h2>
                         </div>
 
@@ -3908,7 +3930,7 @@ export default function CatBankView() {
                         <Lock className="size-4 shrink-0 text-amber-400 mt-0.5" />
                         <p className="leading-relaxed">
                           <strong className="text-amber-300">Nilai Ditampilkan Serentak di Akhir:</strong>{" "}
-                          Jawaban Sesi 1 (PIP) dan Survey 21 Anamnesa Anda telah diamankan. Seluruh nilai{" "}
+                          Jawaban Sesi 1 (PIP) dan Skrining kesehatan 21 pertanyaan Anda telah diamankan. Seluruh nilai{" "}
                           <strong>(PIP, TIU, Anamnesa &amp; Tes Buta Warna)</strong> beserta{" "}
                           <strong>pembahasan lengkap 100 soal</strong> akan langsung ditampilkan setelah Anda menuntaskan{" "}
                           <strong>Sesi 2: CAT TIU</strong> dan <strong>Tes Buta Warna</strong>.
@@ -4042,7 +4064,8 @@ export default function CatBankView() {
                       <button
                         type="button"
                         onClick={() => openAdminTokenModal("exit")}
-                        className="flex items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer"
+                        aria-label="Panggil pengawas untuk keluar darurat"
+                        className="flex min-h-9 items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-2xs font-bold text-amber-300 border border-amber-500/30 hover:bg-slate-800 transition cursor-pointer"
                       >
                         <KeyRound className="size-3 shrink-0 text-amber-400" />
                         <span className="hidden sm:inline">Token Admin</span>
@@ -4052,7 +4075,8 @@ export default function CatBankView() {
                 </div>
               </div>
 
-              {/* SCROLLABLE ISHIHARA WORKSPACE */}
+              <ExamJourney phase={sessionPhase} dark={isKioskLocked} />
+                {/* SCROLLABLE ISHIHARA WORKSPACE */}
               <div
                 className={
                   isKioskLocked
@@ -4076,7 +4100,7 @@ export default function CatBankView() {
                             Tes Buta Warna — Standar 25 Piringan Resmi Ishihara
                           </h2>
                           <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            Jawaban Sesi 1 (PIP), Survey 21 Anamnesa, dan Sesi 2 (CAT TIU) Anda telah diamankan. Tuntaskan 25 piringan persepsi warna ini untuk menampilkan seluruh nilai serta pembahasan soal.
+                            Jawaban Sesi 1 (PIP), Skrining kesehatan 21 pertanyaan, dan Sesi 2 (CAT TIU) Anda telah diamankan. Tuntaskan 25 piringan persepsi warna ini untuk menampilkan seluruh nilai serta pembahasan soal.
                           </p>
                         </div>
                       </div>
@@ -4270,7 +4294,7 @@ export default function CatBankView() {
                           >
                             <Save className="size-4 shrink-0" />
                             <span>
-                              Simpan Tes Buta Warna &amp; Tampilkan Seluruh Nilai + Pembahasan
+                              Simpan &amp; lihat hasil
                             </span>
                           </Button>
                         </div>
@@ -4366,13 +4390,14 @@ export default function CatBankView() {
                       className="flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-2xs sm:text-xs font-extrabold text-slate-950 shadow-sm transition cursor-pointer"
                     >
                       <KeyRound className="size-3.5 shrink-0" />
-                      <span>Keluar Kiosk (Token Admin)</span>
+                      <span>Keluar ujian (pengawas)</span>
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* SCROLLABLE COMBINED REPORT & 100 QUESTIONS EXPLANATION */}
+              <ExamJourney phase={sessionPhase} dark={isKioskLocked} />
+                {/* SCROLLABLE COMBINED REPORT & 100 QUESTIONS EXPLANATION */}
               <div
                 className={
                   isKioskLocked
@@ -4444,7 +4469,7 @@ export default function CatBankView() {
                               onClick={() => openAdminTokenModal("complete-exit")}
                               className="!px-3.5 !py-2 !text-xs font-extrabold shadow-md bg-amber-500 hover:bg-amber-400 !text-slate-950 whitespace-nowrap cursor-pointer"
                             >
-                              <KeyRound className="size-3.5" /> Selesai &amp; Keluar Kiosk (Token Admin)
+                              <KeyRound className="size-3.5" /> Selesai &amp; Keluar ujian (pengawas)
                             </Button>
                           ) : (
                             <Button
@@ -4527,7 +4552,7 @@ export default function CatBankView() {
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                               <HeartPulse className="size-3.5 text-red-400 shrink-0" />
-                              Survey 21 Anamnesa Kesehatan
+                              Skrining kesehatan (21 pertanyaan)
                             </span>
                             <Badge
                               tone={
@@ -6781,7 +6806,7 @@ export default function CatBankView() {
                 </h3>
                 <p className="text-xs text-slate-500">
                   {sessionPhase === "pip"
-                    ? "Setelah PIP dikumpulkan, Anda diarahkan ke Survey 21 Anamnesa Kesehatan lalu lanjut ke Sesi 2 (TIU). Seluruh nilai keluar di akhir."
+                    ? "Setelah PIP dikumpulkan, Anda diarahkan ke Skrining kesehatan (21 pertanyaan) lalu lanjut ke Sesi 2 (TIU). Seluruh nilai keluar di akhir."
                     : "Setelah TIU dikumpulkan, Anda diarahkan ke Tes Buta Warna lalu seluruh nilai & pembahasan 100 soal akan ditampilkan."}
                 </p>
               </div>
