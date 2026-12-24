@@ -873,10 +873,10 @@ export default function IshiharaView() {
   }
 
   return (
-    <div className="grid gap-4 sm:gap-5">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5">
       {/* Wadah Header Halaman Ishihara */}
       <Card className="p-4 sm:p-5 border-slate-200/90 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-950">
@@ -899,15 +899,15 @@ export default function IshiharaView() {
           {activeTab === "runner" &&
             !isCandidate && /* Pemilihan Santri yang Dites */
             (
-              <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 shadow-2xs">
-                <span className="text-xs font-semibold text-slate-500 pl-1.5">
+              <div className="grid min-w-0 w-full gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 lg:max-w-sm">
+                <span className="text-xs font-semibold text-slate-600">
                   Santri yang dites:
                 </span>
                 <select
                   value={selectedCandidateId}
                   onChange={(e) => setSelectedCandidateId(e.target.value)}
                   disabled={isStarted}
-                  className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-800 outline-none focus:border-red-400"
+                  aria-label="Pilih santri yang dites" className="min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-base sm:text-sm font-semibold text-slate-800 outline-none focus:border-red-400"
                 >
                   {candidates.map((cand) => (
                     <option key={cand.id} value={cand.id}>
@@ -922,23 +922,23 @@ export default function IshiharaView() {
 
       {/* Tab Navigasi Modul Ishihara */}
       {!isCandidate ? (
-        <div className="flex border-b border-slate-200 gap-1 overflow-x-auto pb-px">
+        <nav aria-label="Navigasi Ishihara" className="grid min-w-0 grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 sm:grid-cols-4">
           <button
             onClick={() => setActiveTab("runner")}
-            className={`flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-2 text-xs font-semibold leading-tight text-center transition-colors cursor-pointer ${
               activeTab === "runner"
-                ? "border-red-600 text-red-600 bg-red-50/40"
+                ? "!border-red-200 text-red-700 bg-red-50"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <Play className="size-3.5" /> Uji Skrining (Stimulus Runner)
+            <Play className="size-3.5" /> Uji Skrining
           </button>
 
           <button
             onClick={() => setActiveTab("sessions")}
-            className={`flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-2 text-xs font-semibold leading-tight text-center transition-colors cursor-pointer ${
               activeTab === "sessions"
-                ? "border-brand-600 text-brand-600 bg-brand-50/40"
+                ? "!border-red-200 text-red-700 bg-red-50"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -950,29 +950,27 @@ export default function IshiharaView() {
 
           <button
             onClick={() => setActiveTab("allowlist")}
-            className={`flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-2 text-xs font-semibold leading-tight text-center transition-colors cursor-pointer ${
               activeTab === "allowlist"
-                ? "border-emerald-600 text-emerald-600 bg-emerald-50/40"
+                ? "!border-red-200 text-red-700 bg-red-50"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <Shield className="size-3.5" /> Allowlist Akun Internal
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-3xs bg-emerald-100 text-emerald-700 font-bold">
-              Google
-            </span>
+            <Shield className="size-3.5" /> Akses Internal
+
           </button>
 
           <button
             onClick={() => setActiveTab("reports")}
-            className={`flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-2 text-xs font-semibold leading-tight text-center transition-colors cursor-pointer ${
               activeTab === "reports"
-                ? "border-purple-600 text-purple-600 bg-purple-50/40"
+                ? "!border-red-200 text-red-700 bg-red-50"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <FileSpreadsheet className="size-3.5" /> Rekap & Laporan Seleksi
+            <FileSpreadsheet className="size-3.5" /> Rekap & Laporan
           </button>
-        </div>
+        </nav>
       ) : null}
 
       {/* Tab Content */}
@@ -1018,7 +1016,7 @@ export default function IshiharaView() {
           {!isStarted && !isFinished ? (
             /* Konfigurasi & Mulai Tes */
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-2 p-6 flex flex-col justify-between">
+              <Card className="lg:col-span-2 p-4 sm:p-6 flex min-w-0 flex-col justify-between">
                 <div>
                   <h2 className="font-display text-lg font-bold text-slate-900">
                     {isCandidate
@@ -1081,8 +1079,7 @@ export default function IshiharaView() {
                           Latihan 10 Soal Acak
                         </h3>
                         <p className="text-xs text-slate-500 mt-1">
-                          Screening cepat dengan 10 piringan acak procedurally
-                          generated.
+                          Latihan cepat dengan 10 piringan yang dibuat secara acak.
                         </p>
                       </button>
 

@@ -206,13 +206,26 @@ article {
   }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* Tailwind preflight supplies inherited fonts. Do not override utility typography. */
+@layer base {
+  input, select, textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  select {
+    text-overflow: ellipsis;
+  }
+  input[type="date"], input[type="datetime-local"], input[type="time"] {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    -webkit-min-logical-width: 0;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-width: 0;
+  }
 }
-
 button {
   cursor: pointer;
 }

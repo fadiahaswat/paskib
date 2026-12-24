@@ -2513,11 +2513,11 @@ export default function CatBankView() {
   // RENDER INTERACTION
   // --------------------------------------------------------------------------
   const content = (
-    <div className="grid gap-4 sm:gap-5">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5">
       {/* ======================= TOP NAVIGATION & BANNER ======================= */}
       <Card className="p-4 sm:p-6 border-slate-200/90 shadow-sm">
-        <div className="flex items-start gap-3.5 sm:gap-4">
-          <div className="grid size-10 sm:size-12 shrink-0 place-items-center rounded-xl sm:rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-600/15">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
+          <div className="hidden size-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600 ring-1 ring-red-600/15 sm:grid sm:size-12 sm:rounded-2xl">
             <GraduationCap className="size-5 sm:size-6" />
           </div>
           <div className="min-w-0 flex-1">
@@ -2529,9 +2529,9 @@ export default function CatBankView() {
                 Tryout Sekuensial (PIP 45m &rarr; TIU 30m)
               </span>
               {isCoachOrAdmin && (
-                <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-2xs font-bold text-amber-950">
+                <div className="flex min-w-0 w-full flex-wrap items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950 sm:w-auto">
                   <KeyRound className="size-3.5 text-amber-700 shrink-0" />
-                  <span>Token Keluar Kiosk:</span>
+                  <span className="flex-1 min-w-0">Token Kiosk</span>
                   <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono text-xs font-black tracking-wider text-slate-950">
                     {catExitToken}
                   </code>
@@ -2541,15 +2541,15 @@ export default function CatBankView() {
                       navigator.clipboard?.writeText(catExitToken).catch(() => {})
                       showToast(`Token Admin "${catExitToken}" disalin.`, "info")
                     }}
-                    className="rounded p-0.5 text-amber-800 hover:bg-amber-200/80 transition cursor-pointer"
-                    title="Salin Token Admin"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg text-amber-800 hover:bg-amber-200/80 transition cursor-pointer"
+                    title="Salin Token Admin" aria-label="Salin Token Admin"
                   >
                     <Copy className="size-3" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("settings")}
-                    className="ml-0.5 underline decoration-amber-600/60 hover:text-amber-700 cursor-pointer"
+                    className="min-h-9 shrink-0 rounded-lg border border-amber-200 px-2 text-xs hover:bg-amber-100 cursor-pointer"
                     title="Ubah Token Admin"
                   >
                     Ubah
@@ -2585,14 +2585,14 @@ export default function CatBankView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("tryout")}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition text-center ${
+                  className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2.5 ${
                     activeTab === "tryout"
                       ? "bg-white text-slate-950 shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                   }`}
                 >
                   <Play className="size-3.5 shrink-0 text-red-600" />
-                  <span className="whitespace-nowrap">
+                  <span className="min-w-0 text-center break-words">
                     Simulasi<span className="hidden sm:inline"> Ujian</span>
                   </span>
                   {sessionPhase !== "idle" && (
@@ -2604,14 +2604,14 @@ export default function CatBankView() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("rekap")}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition text-center ${
+                    className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2 ${
                       activeTab === "rekap"
                         ? "bg-white text-slate-950 shadow-xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                     }`}
                   >
                     <UsersRound className="size-3.5 shrink-0 text-emerald-600" />
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 text-center break-words">
                       Rekap
                       <span className="hidden sm:inline">
                         {" "}
@@ -2624,15 +2624,15 @@ export default function CatBankView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("history")}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition text-center ${
+                  className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2.5 ${
                     activeTab === "history"
                       ? "bg-white text-slate-950 shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                   }`}
                 >
                   <History className="size-3.5 shrink-0 text-indigo-600" />
-                  <span className="whitespace-nowrap">
-                    {currentUser.role === "candidate" ? "Riwayat Saya" : "Riwayat Sesi"}
+                  <span className="min-w-0 text-center break-words">
+                    Riwayat<span className="hidden sm:inline">{currentUser.role === "candidate" ? " Saya" : " Sesi"}</span>
                   </span>
                 </button>
               </div>
@@ -2651,7 +2651,7 @@ export default function CatBankView() {
                       setCategoryFilter("all")
                       setSearch("")
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition text-center ${
+                    className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2 ${
                       activeTab === "pip-bank"
                         ? "bg-blue-600 text-white shadow-xs"
                         : "text-slate-700 hover:bg-white hover:text-slate-900"
@@ -2664,7 +2664,7 @@ export default function CatBankView() {
                           : "text-blue-600"
                       }`}
                     />
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 text-center break-words">
                       <span className="hidden sm:inline">Bank </span>PIP
                     </span>
                   </button>
@@ -2675,7 +2675,7 @@ export default function CatBankView() {
                       setCategoryFilter("all")
                       setSearch("")
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition text-center ${
+                    className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2 ${
                       activeTab === "tiu-bank"
                         ? "bg-purple-600 text-white shadow-xs"
                         : "text-slate-700 hover:bg-white hover:text-slate-900"
@@ -2688,14 +2688,14 @@ export default function CatBankView() {
                           : "text-purple-600"
                       }`}
                     />
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 text-center break-words">
                       <span className="hidden sm:inline">Bank </span>TIU
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("settings")}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition text-center ${
+                    className={`flex min-w-0 min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition text-center sm:flex-row sm:gap-1.5 sm:px-2 ${
                       activeTab === "settings"
                         ? "bg-slate-800 text-white shadow-xs"
                         : "text-slate-700 hover:bg-white hover:text-slate-900"
@@ -2709,7 +2709,7 @@ export default function CatBankView() {
                           : "text-slate-500"
                       }`}
                     />
-                    <span className="whitespace-nowrap">
+                    <span className="min-w-0 text-center break-words">
                       <span className="hidden sm:inline">Pengaturan </span>Paket
                     </span>
                   </button>
@@ -2798,7 +2798,7 @@ export default function CatBankView() {
                         id="cat-candidate-select"
                         value={selectedCandidateId}
                         onChange={(e) => setSelectedCandidateId(e.target.value)}
-                        className="min-h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-200 cursor-pointer"
+                        className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-sm font-semibold text-slate-900 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-200 cursor-pointer"
                       >
                         <option value="">
                           Saya sendiri (Uji coba pelatih)

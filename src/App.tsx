@@ -1475,6 +1475,7 @@ function Header({
 function MobileNav({
   view,
   onView,
+  onMenu,
 }: {
   view: View
   onView: (view: View) => void
@@ -1537,47 +1538,49 @@ function MobileNav({
             icon: Trophy,
           },
         ]
+  const outsideShortcuts = !items.some((item) => item.id === view)
 
   return (
     <nav
-      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[400px] mx-auto rounded-2xl border border-stone-200/95 bg-white/95 p-1.5 shadow-[0_14px_38px_-6px_rgba(28,25,23,0.18)] backdrop-blur-2xl ring-1 ring-stone-900/5 lg:hidden print:hidden"
+      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[480px] mx-auto rounded-2xl border border-stone-200/95 bg-white/95 p-1.5 shadow-[0_14px_38px_-6px_rgba(28,25,23,0.18)] backdrop-blur-2xl ring-1 ring-stone-900/5 lg:hidden print:hidden"
       aria-label="Navigasi mobile"
     >
-      <div className="flex items-center justify-between gap-1 w-full">
+      <div className={`grid w-full gap-0.5 ${currentUser.role !== "candidate" ? "grid-cols-6" : "grid-cols-5"}`}>
         {items.map((item) => {
           const Icon = item.icon
           const active = view === item.id
-          if (active) {
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onView(item.id)}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-3.5 py-2 text-white font-bold text-xs shadow-md shadow-red-900/25 ring-1 ring-inset ring-white/15 transition-all duration-200 active:scale-95 shrink-0"
-                title={item.label}
-                aria-label={item.label}
-                aria-current="page"
-              >
-                <Icon className="size-4.5 stroke-[2.25] shrink-0 text-amber-100" />
-                <span className="font-bold text-xs tracking-tight whitespace-nowrap">
-                  {item.label}
-                </span>
-              </button>
-            )
-          }
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onView(item.id)}
-              className="flex size-11 items-center justify-center rounded-xl text-stone-400 hover:text-stone-800 hover:bg-stone-100/90 transition-all duration-150 active:scale-90 shrink-0"
+              className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 transition-colors active:scale-95 ${
+                active
+                  ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100"
+                  : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+              }`}
               title={item.label}
               aria-label={item.label}
+              aria-current={active ? "page" : undefined}
             >
-              <Icon className="size-5 stroke-[1.8]" />
+              <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.4]" : "stroke-[1.8]"}`} />
+              <span className="max-w-full text-[10px] font-semibold leading-tight tracking-tight text-center break-words">
+                {item.label}
+              </span>
             </button>
           )
         })}
+        {currentUser.role !== "candidate" && (
+          <button
+            type="button"
+            onClick={onMenu}
+            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 transition-colors active:scale-95 ${outsideShortcuts ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100" : "text-stone-500 hover:bg-stone-100"}`}
+            aria-label="Buka semua modul"
+          >
+            <Menu className="size-5 shrink-0" />
+            <span className="text-[10px] font-semibold leading-tight">Modul</span>
+          </button>
+        )}
       </div>
     </nav>
   )
@@ -8153,7 +8156,7 @@ function StandardsView() {
   }, [runDist, pushup, situp, backup, shuttle])
 
   return (
-    <div className="grid gap-4 sm:gap-5">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5">
       {/* Wadah Header Kalkulator Nilai & Standar BPIP */}
       <Card className="p-4 sm:p-5 border-slate-200/90 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2">
@@ -8174,7 +8177,7 @@ function StandardsView() {
       </Card>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
                 Kalkulator usia
@@ -8199,14 +8202,14 @@ function StandardsView() {
               onChange={(event) => setBirthDate(event.target.value)}
             />
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-3">
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
             {[
               ["Tahun", age.years],
               ["Bulan", age.months],
               ["Hari", age.days],
             ].map(([label, value]) => (
               <div
-                className="rounded-2xl bg-slate-50 p-4 text-center"
+                className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 px-2 py-3 text-center sm:p-4"
                 key={label}
               >
                 <p className="font-display text-2xl font-bold text-slate-950">
@@ -8225,7 +8228,7 @@ function StandardsView() {
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
                 Kalkulator BMI / IMT
@@ -8236,7 +8239,7 @@ function StandardsView() {
             </div>
             <Badge tone="info">Kalkulator</Badge>
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-4">
+          <div className="mt-5 grid min-w-0 grid-cols-2 gap-2.5 sm:gap-4">
             <Input
               label="Tinggi badan (cm)"
               type="number"

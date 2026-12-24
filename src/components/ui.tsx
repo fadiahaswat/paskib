@@ -59,7 +59,7 @@ export function Input({
 }: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }) {
   const inputEl = (
     <input
-      className={`min-h-11 w-full rounded-xl border border-stone-200/95 bg-white px-3.5 text-sm font-normal text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.03)] outline-none transition-all duration-150 placeholder:text-stone-400 hover:border-stone-300 focus:border-red-600 focus:ring-4 focus:ring-red-600/10 ${className}`}
+      className={`min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-200/95 bg-white px-3.5 text-base sm:text-sm font-normal text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.03)] outline-none transition-all duration-150 placeholder:text-stone-400 hover:border-stone-300 focus:border-red-600 focus:ring-4 focus:ring-red-600/10 ${className}`}
       {...props}
     />
   )
@@ -69,7 +69,7 @@ export function Input({
   }
 
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-stone-700">
+    <label className="grid min-w-0 max-w-full gap-1.5 text-sm font-semibold text-stone-700">
       {label ? <span>{label}</span> : null}
       {inputEl}
       {hint ? (

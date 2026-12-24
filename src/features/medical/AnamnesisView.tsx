@@ -577,7 +577,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
   }
 
   return (
-    <div className="grid gap-4 print:p-0">
+    <div className="grid min-w-0 grid-cols-1 gap-4 print:p-0">
       {/* Header Banner - Ringkas & Padat */}
       <Card className="border-slate-200/90 p-3 sm:p-4 shadow-2xs print:border-none print:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -608,12 +608,12 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           </div>
 
           {targetCandidate ? (
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex min-w-0 w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="text-slate-500">
                 Terjawab: <strong className="text-slate-900">{answeredCount}/21</strong>
               </span>
               <span className="text-slate-300">|</span>
-              <span className="font-semibold text-slate-800 truncate max-w-[180px] sm:max-w-xs">
+              <span className="min-w-0 font-semibold text-slate-800 break-words">
                 {targetCandidate.name} ({targetCandidate.number})
               </span>
             </div>
@@ -622,7 +622,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
 
         {/* Candidate Selector for Staff/Coach */}
         {!isCandidate && candidates.length > 0 ? (
-          <div className="mt-2.5 flex items-center gap-2 border-t border-slate-100 pt-2 text-xs print:hidden">
+          <div className="mt-3 grid min-w-0 w-full gap-2 border-t border-slate-100 pt-3 text-xs print:hidden sm:flex sm:items-center">
             <span className="flex items-center gap-1 text-2xs font-semibold text-slate-500 uppercase tracking-wide">
               <UserCheck className="size-3.5 text-slate-400" /> Kandidat:
             </span>
@@ -632,7 +632,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                 setSelectedCandidateId(e.target.value)
                 setIsFillingSecondAttempt(false)
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-2xs focus:border-red-500 focus:outline-none"
+              aria-label="Pilih kandidat screening kesehatan" className="block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-sm font-medium text-slate-800 shadow-2xs focus:border-red-500 focus:outline-none sm:flex-1"
             >
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -646,8 +646,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
 
       {/* Banner Notifikasi Ketentuan Pengisian Bulanan (Min 1x, Maks 2x, Jeda Min 2 Minggu) */}
       {monthlyAttemptsCount === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/70 p-3 sm:p-3.5 text-xs text-amber-900">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex flex-col items-stretch gap-3 rounded-2xl border sm:flex-row sm:items-center sm:justify-between border-amber-200/90 bg-amber-50/70 p-3 sm:p-3.5 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <AlertCircle className="size-4 shrink-0 text-amber-600" />
             <p className="leading-snug">
               <strong>Kewajiban Bulanan ({currentMonthLabel}):</strong> Anda belum mengisi screening bulan ini (<strong>0/2 kali</strong>). Calon wajib mengisi <strong>minimal 1 kali</strong> dan maksimal 2 kali setiap bulan, dengan <strong>jeda minimal 2 minggu</strong> antar tes. Hasil otomatis tersimpan ke sub-nilai Rikkes.
@@ -655,8 +655,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           </div>
         </div>
       ) : isMaxMonthlyReached ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-100/90 p-3 sm:p-3.5 text-xs text-slate-700">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex flex-col items-stretch gap-3 rounded-2xl border sm:flex-row sm:items-center sm:justify-between border-slate-200 bg-slate-100/90 p-3 sm:p-3.5 text-xs text-slate-700">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <Lock className="size-4 shrink-0 text-slate-500" />
             <p className="leading-snug">
               <strong>Batas Maksimal Tercapai ({currentMonthLabel}):</strong> Anda telah mengisi <strong>2 dari maksimal 2 kali</strong> screening kesehatan bulan ini. Nilai dari screening terbaru telah tersimpan secara resmi di Sub-Nilai Rikkes Tahap 4. Anda dapat mengisi kembali pada bulan berikutnya.
@@ -667,8 +667,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           </span>
         </div>
       ) : isFillingSecondAttempt ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-3 sm:p-3.5 text-xs text-blue-900">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex flex-col items-stretch gap-3 rounded-2xl border sm:flex-row sm:items-center sm:justify-between border-blue-200 bg-blue-50/80 p-3 sm:p-3.5 text-xs text-blue-900">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <HeartPulse className="size-4 shrink-0 text-blue-600" />
             <p className="leading-snug">
               <strong>Sedang Mengisi Screening ke-2 ({currentMonthLabel}):</strong> Silakan perbarui jawaban 21 butir sesuai kondisi medis terkini. Setiap pilihan otomatis tersimpan ke sub-nilai Rikkes.
@@ -683,8 +683,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           </button>
         </div>
       ) : !twoWeekIntervalInfo.isEligible ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/80 p-3 sm:p-3.5 text-xs text-blue-950">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex flex-col items-stretch gap-3 rounded-2xl border sm:flex-row sm:items-center sm:justify-between border-blue-200/80 bg-blue-50/80 p-3 sm:p-3.5 text-xs text-blue-950">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <Clock className="size-4 shrink-0 text-blue-600" />
             <p className="leading-snug">
               <strong>Target Bulanan Terpenuhi (1/2 kali):</strong> Sub-nilai Rikkes aktif tersimpan. Sesuai ketentuan, tes ke-2 baru dapat diisi setelah <strong>jeda minimal 2 minggu</strong> (tersisa <strong>{twoWeekIntervalInfo.daysRemaining} hari</strong> lagi, tersedia mulai <strong>{formattedNextEligibleDate}</strong>).
@@ -696,8 +696,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
           </span>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 sm:p-3.5 text-xs text-emerald-950">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex flex-col items-stretch gap-3 rounded-2xl border sm:flex-row sm:items-center sm:justify-between border-emerald-200 bg-emerald-50/80 p-3 sm:p-3.5 text-xs text-emerald-950">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
             <p className="leading-snug">
               <strong>Target Bulanan Terpenuhi (1/2 kali):</strong> Jeda minimal 2 minggu telah terpenuhi. Anda dapat melakukan screening ke-2 bulan ini jika ingin memperbarui catatan kondisi kesehatan.
@@ -707,7 +707,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             size="sm"
             variant="secondary"
             onClick={handleStartSecondAttempt}
-            className="border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50 text-2xs font-bold shrink-0"
+            className="border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50 min-h-11 text-xs font-bold sm:shrink-0"
           >
             <PlusCircle className="size-3 text-emerald-600" /> Mulai Screening ke-2
           </Button>
@@ -715,7 +715,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
       )}
 
       {/* 1 Baris 3 Ringkas: Sub-Score, YA Count, Kuota Bulanan */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         {/* Card 1: Sub-Nilai Rikkes */}
         <div
           className={`rounded-2xl border p-2.5 sm:p-3.5 shadow-2xs transition-all ${
@@ -728,8 +728,8 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                   : "border-slate-200 bg-white"
           }`}
         >
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-3xs sm:text-2xs font-bold uppercase tracking-wider text-slate-500 truncate">
+          <div className="flex flex-wrap items-start justify-between gap-x-1.5 gap-y-1">
+            <span className="text-2xs font-bold uppercase tracking-wide text-slate-600 break-words">
               Sub-Nilai Rikkes
             </span>
             <Badge
@@ -742,7 +742,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
                       ? "warning"
                       : "neutral"
               }
-              className="scale-90 origin-right px-1.5 py-0"
+              className="px-1.5 py-0"
             >
               {criticalTriggered.length > 0
                 ? "TMS"
@@ -769,20 +769,20 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             </span>
             <span className="text-3xs sm:text-2xs font-semibold text-slate-400">/ 100</span>
           </div>
-          <p className="mt-0.5 text-3xs text-slate-500 truncate">
+          <p className="mt-0.5 text-2xs leading-snug text-slate-600 break-words">
             Target kelulusan: ≥ 70
           </p>
         </div>
 
         {/* Card 2: Jumlah Jawaban YA */}
         <div className="rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-3xs sm:text-2xs font-bold uppercase tracking-wider text-slate-500 truncate">
+          <div className="flex flex-wrap items-start justify-between gap-x-1.5 gap-y-1">
+            <span className="text-2xs font-bold uppercase tracking-wide text-slate-600 break-words">
               Jawaban YA
             </span>
             <Badge
               tone={yesCount > 5 ? "danger" : yesCount > 0 ? "warning" : "success"}
-              className="scale-90 origin-right px-1.5 py-0"
+              className="px-1.5 py-0"
             >
               Maks 5
             </Badge>
@@ -797,20 +797,20 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             </span>
             <span className="text-3xs sm:text-2xs text-slate-500">/ 21 butir</span>
           </div>
-          <p className="mt-0.5 text-3xs text-slate-500 truncate">
+          <p className="mt-0.5 text-2xs leading-snug text-slate-600 break-words">
             {yesCount > 5 ? "Melebihi batas aman" : "Dalam batas aman"}
           </p>
         </div>
 
         {/* Card 3: Frekuensi Bulan Ini */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-3xs sm:text-2xs font-bold uppercase tracking-wider text-slate-500 truncate">
+        <div className="col-span-2 min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:col-span-1 sm:p-3.5 shadow-2xs">
+          <div className="flex flex-wrap items-start justify-between gap-x-1.5 gap-y-1">
+            <span className="text-2xs font-bold uppercase tracking-wide text-slate-600 break-words">
               Kuota Bulan Ini
             </span>
             <Badge
               tone={isMaxMonthlyReached ? "neutral" : isMinQuotaMet ? "success" : "warning"}
-              className="scale-90 origin-right px-1.5 py-0"
+              className="px-1.5 py-0"
             >
               {isMaxMonthlyReached ? "Maksimal" : isMinQuotaMet ? "Min. Terpenuhi" : "Wajib Min. 1x"}
             </Badge>
@@ -821,7 +821,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
             </span>
             <span className="text-3xs sm:text-2xs text-slate-500">/ 2 kali</span>
           </div>
-          <p className="mt-0.5 text-3xs text-slate-500 truncate">
+          <p className="mt-0.5 text-2xs leading-snug text-slate-600 break-words">
             {isMaxMonthlyReached
               ? "Bulan ini lengkap"
               : monthlyAttemptsCount === 1 && !twoWeekIntervalInfo.isEligible
@@ -837,7 +837,7 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
       <Card className="overflow-hidden border-slate-200/90 shadow-2xs">
         <div className="border-b border-slate-100 bg-slate-50/70 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-sm sm:text-base font-bold text-slate-950">
                 21 Pertanyaan Screening Kesehatan
               </h2>
