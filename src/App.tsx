@@ -8559,10 +8559,6 @@ function AppShell() {
     return () => window.removeEventListener("hashchange", onHashChange)
   }, [isAuthenticated, isCandidate])
 
-  if (!isAuthenticated) {
-    return <LoginScreen />
-  }
-
   const handleViewChange = (nextView: View) => {
     if (isCandidate && hasCandidateActiveCatSession() && nextView !== "cat-bank") {
       setSelectedCandidateId(null)
@@ -8586,6 +8582,10 @@ function AppShell() {
       : "overview"
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      document.title = "BACAPASMUIN! — Seleksi Paskibraka 2027"
+      return
+    }
     const viewTitles: Record<View, string> = {
       overview: "Ringkasan",
       stages: "Tahapan Seleksi",
@@ -8610,7 +8610,11 @@ function AppShell() {
     document.title = label
       ? `${label} — BACAPASMUIN!`
       : "BACAPASMUIN! — Seleksi Paskibraka 2027"
-  }, [effectiveView])
+  }, [effectiveView, isAuthenticated])
+
+  if (!isAuthenticated) {
+    return <LoginScreen />
+  }
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-stone-900">
