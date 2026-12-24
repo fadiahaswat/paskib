@@ -48,11 +48,14 @@ try{
  }
  globalThis.window={setTimeout:(callback)=>{callback();return 0}}
  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{canShare:()=>true,share:async()=>{shareCount++}}})
- const report={title:"Rapor perkembangan santri",subtitle:"Santri Simulasi Nama Panjang untuk Uji Tata Letak",filename:"rapor-uji",summary:[{label:"Tahap tuntas",value:"5/8"},{label:"PBB",value:"92.5/100"},{label:"Berkas lengkap",value:"6/6"}],columns:[{label:"Materi",weight:1.5},{label:"Hasil yang tercatat",weight:1},{label:"Status"}],rows:[["Lari 12 menit","2.800 m","Tuntas"],["Push-up","42 kali","Dalam pembinaan"],["Kesamaptaan","88/100","Memenuhi target"]],note:"Ringkasan pembinaan, bukan keputusan seleksi resmi."}
+ const report={layout:"individual",title:"Rapor perkembangan santri",subtitle:"SANTRI SIMULASI NAMA PANJANG",identityDetail:"TEST-001 · Ringkasan hasil pembinaan",status:"5 DARI 8 TAHAP TUNTAS",filename:"rapor-uji",summary:[{label:"Tahap tuntas",value:"5/8",tone:"gold"},{label:"Berkas lengkap",value:"6/6",tone:"green"}],bars:[{label:"CAT PIP",value:64,target:70},{label:"CAT TIU",value:82,target:70},{label:"PBB",value:92.5,target:80},{label:"Samapta",value:88}],columns:[{label:"Parameter",weight:1.5},{label:"Hasil tercatat",weight:1.1},{label:"Konversi"}],rows:[[{text:"Lari 12 menit",subtext:"Target 3.000 m",emphasis:true},"2.800 m",{text:"88/100",tone:"green",pill:true}],[{text:"Push-up",subtext:"Target 45 kali",emphasis:true},"42 kali",{text:"93/100",tone:"green",pill:true}]],note:"Ringkasan pembinaan, bukan keputusan seleksi resmi."}
  const images=makeReportCanvases(report)
  assert.equal(images.length,1);assert.equal(images[0].width,1080)
  if(createCanvas){const png=images[0].toBuffer("image/png");assert.equal(png.subarray(1,4).toString(),"PNG");if(process.env.PNG_PREVIEW_DIR)await writeFile(process.env.PNG_PREVIEW_DIR+"/rapor-simulasi.png",png)}
- const long={...report,title:"Rekap peringkat sementara",subtitle:"Skenario 41 peserta sintetis",rows:Array.from({length:41},(_,i)=>[`Peserta Simulasi ${i+1} Nama Panjang`,String(i+1),"Dalam pembinaan"])}
+ const group={layout:"table",title:"Rekap peringkat sementara",subtitle:"8 santri simulasi · hasil pembinaan",filename:"peringkat-uji",columns:[{label:"#",weight:.4},{label:"Nama santri",weight:3},{label:"Nilai",weight:1}],rows:Array.from({length:8},(_,i)=>[{text:String(i+1),tone:i<3?"gold":"neutral",emphasis:true},{text:`SANTRI SIMULASI ${i+1}${i===2?" DENGAN NAMA PANJANG":""}`,subtext:`TEST-00${i+1}`,emphasis:true},{text:`${92-i*3}/100`,tone:i<3?"gold":"blue",pill:true,emphasis:true}]),note:"Peringkat sementara dari hasil yang tercatat."}
+ const recap=makeReportCanvases(group)
+ if(createCanvas&&process.env.PNG_PREVIEW_DIR)await writeFile(process.env.PNG_PREVIEW_DIR+"/rekap-simulasi.png",recap[0].toBuffer("image/png"))
+ const long={...group,title:"Rekap peringkat sementara",subtitle:"Skenario 41 peserta sintetis",rows:Array.from({length:41},(_,i)=>[String(i+1),`Peserta Simulasi ${i+1} Nama Panjang`,"88/100"])}
  const pages=makeReportCanvases(long)
  assert.equal(pages.length,3)
  assert(drawLog.some(row=>row.text.includes("41")))

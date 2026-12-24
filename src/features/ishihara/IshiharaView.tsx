@@ -1492,8 +1492,8 @@ export default function IshiharaView() {
                   {/* Aksi Selesai */}
                   <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     {selectedCandidate&&canExportMedicalReport(currentUser.role,selectedCandidate.id===currentUser.candidateId)&&<ReportPngButton disabled={!hasSavedResult} report={{
-                      title:"Ringkasan hasil Ishihara",subtitle:`Kode peserta ${selectedCandidate.number}`,filename:"hasil-ishihara-internal",privateOnly:true,
-                      summary:[{label:"Butir benar",value:`${stats.correctCount}/${stats.total}`},{label:"Akurasi",value:`${stats.accuracy}%`}],
+                      layout:"individual",title:"Ringkasan hasil Ishihara",subtitle:`Kode peserta ${selectedCandidate.number}`,filename:"hasil-ishihara-internal",privateOnly:true,
+                      summary:[{label:"Butir benar",value:`${stats.correctCount}/${stats.total}`,tone:"blue"},{label:"Akurasi",value:`${stats.accuracy}%`,tone:"blue"}],
                       note:"Hasil skrining tersimpan. Tidak memuat jawaban per butir atau diagnosis. Hanya untuk pembinaan dan petugas yang berwenang.",
                     }} />}
                     <Button

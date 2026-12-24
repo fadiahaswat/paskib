@@ -1,5 +1,5 @@
 import { ReportPngButton } from "./components/ReportPngButton"
-import { canExportNamedReport, reportDate, reportScore, reportExerciseValue } from "./lib/reportPng"
+import { canExportNamedReport, reportDate, reportScore, reportExerciseValue, reportScoreCell, reportScoreTone } from "./lib/reportPng"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
@@ -3529,13 +3529,17 @@ function CandidateProgress() {
             </p>
           </div>
           <ReportPngButton label="Rapor PNG" report={{
-            title: "Rapor perkembangan santri", subtitle: candidate.name, filename: "rapor-perkembangan",
-            summary: [{label:"Tahap tuntas",value:`${completed}/8`},{label:"Berkas lengkap",value:`${(candidate.documents ?? []).filter(Boolean).length}/6`}],
-            columns: [{label:"Materi",weight:1.25},{label:"Nilai / hasil",weight:1}],
-            rows: [
-              ["CAT PIP",reportScore(latestAttempt?.pipScore ?? candidate.pip)],
-              ["CAT TIU",reportScore(latestAttempt?.tiuScoreScaled ?? candidate.tiu)],
-              ["PBB",reportScore(candidate.pbb)],["Samapta",reportScore(candidate.fitness)],
+            layout:"individual",title:"Rapor perkembangan santri",subtitle:candidate.name,filename:"rapor-perkembangan",
+            identityDetail:`${candidate.number} · Ringkasan hasil pembinaan`,status:`${completed} dari 8 tahap tuntas`,
+            summary:[{label:"Tahap tuntas",value:`${completed}/8`,tone:completed===8?"green":"gold"},{label:"Berkas lengkap",value:`${(candidate.documents ?? []).filter(Boolean).length}/6`,tone:(candidate.documents??[]).filter(Boolean).length===6?"green":"gold"}],
+            bars:[
+              {label:"CAT PIP",value:latestAttempt?.pipScore??candidate.pip,target:70},
+              {label:"CAT TIU",value:latestAttempt?.tiuScoreScaled??candidate.tiu,target:70},
+              {label:"PBB",value:candidate.pbb,target:80},
+              {label:"Samapta",value:candidate.fitness},
+            ],
+            columns:[{label:"Materi",weight:1.25},{label:"Hasil tercatat",weight:1}],
+            rows:[
               ...["lari","push","sit","back","shuttle"].map((term,i)=>[["Lari 12 menit","Push-up","Sit-up","Back-up","Shuttle run"][i],reportExerciseValue(metricFor(term)?.current)]),
               ["Kepribadian",reportScore(candidate.personality)],
             ],
@@ -4181,10 +4185,12 @@ function CandidateResults({
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ReportPngButton label="Riwayat PNG" disabled={!attempts.length} report={{
-              title:"Riwayat CAT saya",subtitle:candidate.name,filename:"riwayat-cat-saya",
-              summary:[{label:"Percobaan",value:String(attempts.length)},{label:"Hasil terakhir",value:latest?reportScore(latest.combinedScore):"Belum dinilai"}],
-              columns:[{label:"Tanggal",weight:1.15},{label:"PIP"},{label:"TIU"},{label:"Gabungan"}],
-              rows:attempts.map(a=>[reportDate(a.finalizedAt),reportScore(a.pipScore),reportScore(a.tiuScoreScaled),reportScore(a.combinedScore)]),
+              layout:"individual",title:"Riwayat CAT saya",subtitle:candidate.name,filename:"riwayat-cat-saya",
+              identityDetail:`${candidate.number} · ${attempts.length} percobaan`,
+              summary:[{label:"Gabungan terakhir",value:reportScore(latest?.combinedScore),tone:"blue",detail:latest?reportDate(latest.finalizedAt):"Belum ada percobaan"},{label:"Gabungan terbaik",value:reportScore(attempts.length?Math.max(...attempts.map(a=>a.combinedScore)):null),tone:"gold",detail:`Rekor dari ${attempts.length} percobaan`}],
+              bars:[{label:"PIP terbaik",value:attempts.length?Math.max(...attempts.map(a=>a.pipScore)):null,target:70},{label:"TIU terbaik",value:attempts.length?Math.max(...attempts.map(a=>a.tiuScoreScaled)):null,target:70}],
+              columns:[{label:"Tanggal",weight:1.2},{label:"PIP"},{label:"TIU"},{label:"Gabungan"}],
+              rows:attempts.map(a=>[reportDate(a.finalizedAt),reportScoreCell(a.pipScore,70),reportScoreCell(a.tiuScoreScaled,70),reportScoreCell(a.combinedScore)]),
               note:"Nilai tryout yang tersimpan. Tidak memuat jawaban soal atau hasil pemeriksaan kesehatan.",
             }} />
             <Button variant="secondary" onClick={() => onNavigate("anamnesis")}>
@@ -5735,8 +5741,12 @@ function StagesView({
             filename:"rekap-tahap-seleksi",
             columns:viewMode==="matrix"||activeStage===3||activeStage===4?[{label:"Tahap",weight:2},{label:"Tuntas"},{label:"Belum tuntas"}]:[{label:"Santri",weight:2},{label:"Hasil",weight:1.2},{label:"Status",weight:1}],
             rows:viewMode==="matrix"||activeStage===3||activeStage===4
-              ?selectionStages.map((item,index)=>{const ready=stageCandidates.filter(c=>c.stageStatuses[index]==="passed").length;return [item.label,String(ready),String(stageCandidates.length-ready)]})
-              :visibleCandidates.map(c=>[c.name,activeStage===5?reportScore(c.pbb):activeStage===6?reportScore(c.fitness):activeStage===1?reportScore(c.pip):activeStage===2?reportScore(c.tiu):activeStage===7?reportScore(c.personality):`${(c.documents??[]).filter(Boolean).length}/6 berkas`,stageLabel(c.stageStatuses[activeStage])??"Belum dinilai"]),
+              ?selectionStages.map((item,index)=>{const ready=stageCandidates.filter(c=>c.stageStatuses[index]==="passed").length;return [{text:item.label,emphasis:true},{text:String(ready),tone:"green",pill:true},{text:String(stageCandidates.length-ready),tone:"gold",pill:true}]})
+              :visibleCandidates.map(c=>[
+                {text:c.name,subtext:c.number,emphasis:true},
+                activeStage===5?reportScoreCell(c.pbb,80):activeStage===6?reportScoreCell(c.fitness):activeStage===1?reportScoreCell(c.pip,70):activeStage===2?reportScoreCell(c.tiu,70):activeStage===7?reportScoreCell(c.personality):`${(c.documents??[]).filter(Boolean).length}/6 berkas`,
+                {text:stageLabel(c.stageStatuses[activeStage])??"Belum dinilai",tone:c.stageStatuses[activeStage]==="passed"?"green":c.stageStatuses[activeStage]==="failed"?"red":"gold",pill:true},
+              ]),
             note:"Rekap pembinaan sementara. Informasi kesehatan dan antropometri ditampilkan hanya secara agregat.",
           }} />}
           <Button variant="secondary" onClick={onNavigateSessions}>
@@ -6775,15 +6785,15 @@ function ProgressView({
 
         {canExportNamedReport(currentUser.role) && <div className="mt-3">
           <ReportPngButton label={candidate?"Rapor PNG":"Rekap santri PNG"} report={candidate?{
-            title:"Rapor perkembangan santri",subtitle:candidate.name,filename:"rapor-perkembangan",
-            summary:[{label:"Tahap tuntas",value:`${passedCount}/8`},{label:"Berkas lengkap",value:`${docsValidCount}/6`}],
-            columns:[{label:"Materi",weight:1.4},{label:"Hasil",weight:1}],
-            rows:examScores.map(item=>[item.label,reportScore(item.label==="Samapta"?effectiveCandidateFitness:item.value)]),
+            layout:"individual",title:"Rapor perkembangan santri",subtitle:candidate.name,filename:"rapor-perkembangan",
+            identityDetail:`${candidate.number} · Ringkasan hasil pembinaan`,status:`${passedCount} dari 8 tahap tuntas`,
+            summary:[{label:"Tahap tuntas",value:`${passedCount}/8`,tone:passedCount===8?"green":"gold"},{label:"Berkas lengkap",value:`${docsValidCount}/6`,tone:docsValidCount===6?"green":"gold"}],
+            bars:examScores.map(item=>({label:item.label,value:item.label==="Samapta"?effectiveCandidateFitness:item.value,target:item.target})),
             note:"Ringkasan pembinaan, bukan keputusan seleksi resmi. Data kesehatan tidak disertakan.",
           }:{
             title:"Rekap perkembangan santri",subtitle:`${candidates.length} santri aktif`,filename:"rekap-perkembangan",
             columns:[{label:"Santri",weight:2},{label:"PBB"},{label:"Samapta"},{label:"Tahap"}],
-            rows:candidates.map(c=>[c.name,reportScore(c.pbb),reportScore(c.fitness),`${getProgressStageStatuses(c,catTryoutAttempts,sessions,records).filter(st=>st==="passed").length}/8`]),
+            rows:candidates.map(c=>{const ready=getProgressStageStatuses(c,catTryoutAttempts,sessions,records).filter(st=>st==="passed").length;return [{text:c.name,subtext:c.number,emphasis:true},reportScoreCell(c.pbb,80),reportScoreCell(c.fitness),{text:`${ready}/8`,tone:ready===8?"green":"gold",pill:true}]}),
             note:"Nilai yang belum tercatat tidak diganti dengan nol.",
           }} />
         </div>}
@@ -7070,10 +7080,11 @@ function ProgressView({
                     </div>
                   )}
                   {canExportNamedReport(currentUser.role) && <ReportPngButton label="Samapta PNG" report={{
-                    title:"Hasil kesamaptaan & PBB",subtitle:candidate.name,filename:"hasil-samapta-pbb",
-                    summary:[{label:"Nilai Samapta",value:reportScore(effectiveCandidateFitness)},{label:"Nilai PBB",value:reportScore(candidate.pbb)}],
+                    layout:"individual",title:"Hasil kesamaptaan & PBB",subtitle:candidate.name,filename:"hasil-samapta-pbb",
+                    identityDetail:`${candidate.number} · Rekap nilai latihan`,
+                    summary:[{label:"Nilai Samapta",value:reportScore(effectiveCandidateFitness),tone:reportScoreTone(effectiveCandidateFitness)},{label:"Nilai PBB",value:reportScore(candidate.pbb),tone:reportScoreTone(candidate.pbb,80)}],
                     columns:[{label:"Tes",weight:1.5},{label:"Hasil"},{label:"Konversi"}],
-                    rows:defaultPhysicalList.map(m=>[m.label,reportExerciseValue(m.current),reportScore(m.score)]),
+                    rows:defaultPhysicalList.map(m=>[{text:m.label,subtext:`Target ${m.target}`,emphasis:true},reportExerciseValue(m.current),reportScoreCell(m.score)]),
                     note:"Rekap hasil latihan yang tercatat; bukan surat kelulusan.",
                   }} />}
                   <Button
@@ -7598,9 +7609,12 @@ function RankingView({
       {(canExportNamedReport(currentUser.role)||currentUser.role==="candidate")&&<div className="flex flex-wrap items-center gap-2">
         <ReportPngButton label={currentUser.role==="candidate"?"Peringkat saya PNG":"Rekap peringkat PNG"} disabled={currentUser.role==="candidate"?!ranked.some(r=>r.candidate.id===currentUser.candidateId):!filteredRanked.length} report={{
           title:currentUser.role==="candidate"?"Peringkat saya":"Rekap peringkat sementara",
-          subtitle:"Simulasi evaluasi pembinaan",filename:"peringkat-sementara",
-          columns:[{label:"Peringkat",weight:.8},{label:"Nama santri",weight:2.4},{label:"Nilai",weight:1}],
-          rows:(currentUser.role==="candidate"?ranked.filter(r=>r.candidate.id===currentUser.candidateId):filteredRanked).map(r=>[String(ranked.findIndex(v=>v.candidate.id===r.candidate.id)+1),r.candidate.name,reportScore(r.score)]),
+          layout:currentUser.role==="candidate"?"individual":"table",
+          subtitle:currentUser.role==="candidate"?ranked.find(r=>r.candidate.id===currentUser.candidateId)?.candidate.name??"Peserta":`${filteredRanked.length} santri · simulasi evaluasi pembinaan`,
+          filename:"peringkat-sementara",
+          columns:[{label:"#",weight:.4},{label:"Nama santri",weight:3},{label:"Nilai",weight:1}],
+          summary:currentUser.role==="candidate"?[{label:"Peringkat sementara",value:`#${ranked.findIndex(r=>r.candidate.id===currentUser.candidateId)+1}`,tone:"gold"},{label:"Nilai gabungan",value:reportScore(ranked.find(r=>r.candidate.id===currentUser.candidateId)?.score),tone:"blue"}]:undefined,
+          rows:currentUser.role==="candidate"?[]:filteredRanked.map(r=>{const pos=ranked.findIndex(v=>v.candidate.id===r.candidate.id)+1;return [{text:String(pos),tone:pos<=3?"gold":"neutral",emphasis:true},{text:r.candidate.name,subtext:r.candidate.number,emphasis:true},{text:reportScore(r.score),tone:pos<=3?"gold":"blue",pill:true,emphasis:true}]}),
           note:"Peringkat sementara dari nilai yang tersedia; bukan keputusan seleksi resmi.",
         }} />
       </div>}

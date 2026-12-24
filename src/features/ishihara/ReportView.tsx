@@ -149,9 +149,9 @@ export default function ReportView() {
             title:"Rekap skrining Ishihara",subtitle:"Ringkasan agregat dari filter aktif",filename:"rekap-ishihara-internal",privateOnly:true,
             summary:[
               {label:"Rekaman hasil",value:String(filteredResults.length)},
-              {label:"Tes selesai",value:String(filteredResults.filter(r=>r.completionStatus==="completed").length)},
+              {label:"Tes selesai",value:String(filteredResults.filter(r=>r.completionStatus==="completed").length),tone:"green"},
               {label:"Memenuhi",value:String(filteredResults.filter(r=>r.selectionDecision==="eligible").length)},
-              {label:"Perlu evaluasi / lainnya",value:String(filteredResults.filter(r=>r.selectionDecision!=="eligible").length)},
+              {label:"Perlu evaluasi / lainnya",value:String(filteredResults.filter(r=>r.selectionDecision!=="eligible").length),tone:"gold"},
             ],
             note:"Tidak menampilkan nama, NIK, jawaban butir, atau diagnosis individual. Hasil skrining perlu ditafsirkan oleh petugas kesehatan berwenang.",
           }} />}

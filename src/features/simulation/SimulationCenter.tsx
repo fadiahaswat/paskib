@@ -1,6 +1,6 @@
 import { ALL_PBB_ITEMS, calculatePbbSummary } from "../../data/pbbEvaluation"
 import { ReportPngButton } from "../../components/ReportPngButton"
-import { canExportNamedReport, reportDate, reportScore, reportExerciseValue } from "../../lib/reportPng"
+import { canExportNamedReport, reportDate, reportScore, reportExerciseValue, reportScoreCell, reportScoreTone, type ReportCell } from "../../lib/reportPng"
 import { useEffect, useMemo, useState } from "react"
 import {
   Activity,
@@ -2529,7 +2529,7 @@ export default function SimulationCenter() {
           {canExportNamedReport(currentUser.role)&&<ReportPngButton label="Jadwal PNG" disabled={!visibleSessions.length} report={{
             title:"Jadwal sesi latihan & seleksi",subtitle:`${visibleSessions.length} sesi · ${sessionFilter}`,filename:"jadwal-sesi",
             columns:[{label:"Tanggal / jam",weight:1.15},{label:"Sesi",weight:1.8},{label:"Lokasi",weight:1.2},{label:"Status",weight:.85}],
-            rows:[...visibleSessions].sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(item=>[`${reportDate(item.date)} · ${item.time||"—"}`,item.title,item.location||"—",item.status==="completed"?"Selesai":item.status==="scheduled"?"Terjadwal":"Berjalan"]),
+            rows:[...visibleSessions].sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(item=>[{text:reportDate(item.date),subtext:item.time||"—",emphasis:true},{text:item.title,emphasis:true},item.location||"—",{text:item.status==="completed"?"Selesai":item.status==="scheduled"?"Terjadwal":"Berjalan",tone:item.status==="completed"?"green":item.status==="scheduled"?"blue":"gold",pill:true}]),
             note:"Periksa jadwal terbaru di portal sebelum hadir. Daftar nama peserta tidak disertakan.",
           }} />}
 
@@ -3031,13 +3031,14 @@ export default function SimulationCenter() {
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               {canExportNamedReport(currentUser.role)&&candidate&&record.savedAt&&(session.type==="pbb"||session.type==="fitness")&&<ReportPngButton label="Hasil PNG" report={{
-                title:session.type==="pbb"?"Hasil sesi PBB":"Hasil sesi kesamaptaan",subtitle:candidate.name,filename:"hasil-sesi-latihan",
-                summary:[{label:"Tanggal",value:reportDate(session.date)},{label:"Sesi",value:session.title}],
+                layout:"individual",title:session.type==="pbb"?"Hasil sesi PBB":"Hasil sesi kesamaptaan",subtitle:candidate.name,filename:"hasil-sesi-latihan",
+                identityDetail:`${candidate.number} · ${session.title} · ${reportDate(session.date)}`,
+                summary:session.type==="pbb"?[{label:"Skor PBB tercatat",value:reportScore(calculatePbbSummary(record.metrics).finalScore),tone:reportScoreTone(calculatePbbSummary(record.metrics).finalScore)},{label:"Butir dinilai",value:`${calculatePbbSummary(record.metrics).gradedCount}/${calculatePbbSummary(record.metrics).totalItems}`,tone:"gold"}]:[{label:"Jarak tercatat (m)",value:reportExerciseValue(record.metrics.distance),tone:"blue"},{label:"Push-up",value:reportExerciseValue(record.metrics.pushup),tone:"gold"}],
                 columns:[{label:"Parameter",weight:1.4},{label:"Hasil",weight:1}],
                 rows:session.type==="pbb"?[
                   ["Skor PBB tercatat",reportScore(calculatePbbSummary(record.metrics).finalScore)],
                   ["Butir dinilai",`${calculatePbbSummary(record.metrics).gradedCount}/${calculatePbbSummary(record.metrics).totalItems}`],
-                  ...ALL_PBB_ITEMS.map(item=>{const grade=record.metrics[`pbb_${item.id}`];return [item.name,["A","B","C","D"].includes(grade)?grade:"Belum dinilai"]}),
+                  ...ALL_PBB_ITEMS.map<ReportCell[]>(item=>{const grade=record.metrics[`pbb_${item.id}`];return [{text:item.name,emphasis:true},{text:["A","B","C","D"].includes(grade)?grade:"Belum dinilai",tone:grade==="A"||grade==="B"?"green":grade==="C"?"gold":grade==="D"?"red":"neutral",pill:true}]}),
                 ]:[
                   ["Jarak tercatat (m)",reportExerciseValue(record.metrics.distance)],
                   ["Push-up",reportExerciseValue(record.metrics.pushup)],["Sit-up",reportExerciseValue(record.metrics.situp)],
