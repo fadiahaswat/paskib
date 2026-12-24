@@ -49,6 +49,8 @@ import {
   CandidateAvatar,
   Card,
   Input,
+  ReadinessRing,
+  StageStepper,
   UserAvatar,
 } from "./components/ui"
 import { ErrorBoundary } from "./components/ErrorBoundary"
@@ -283,21 +285,24 @@ function Sidebar({
       {mobileOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden print:hidden"
+          className="fixed inset-0 z-40 bg-stone-950/55 backdrop-blur-[2px] lg:hidden print:hidden"
           onClick={onClose}
           aria-label="Tutup navigasi"
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-950 p-3.5 text-white transition-transform lg:translate-x-0 print:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#1A1514] border-r border-amber-100/10 p-3.5 text-stone-100 transition-transform duration-200 lg:translate-x-0 print:hidden ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-2 pt-1 pb-3 mb-2 border-b border-white/[0.08]">
+        {/* Subtle ceremonial top crimson-gold hairline */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-red-800 via-red-600 to-amber-500" />
+
+        <div className="flex items-center justify-between px-2 pt-1.5 pb-3.5 mb-2 border-b border-white/[0.08]">
           <Brand />
           <Button
             variant="ghost"
-            className="!px-1.5 text-slate-300 lg:hidden"
+            className="!px-1.5 text-stone-300 hover:bg-white/10 hover:text-white lg:hidden"
             onClick={onClose}
             aria-label="Tutup menu"
           >
@@ -311,7 +316,7 @@ function Sidebar({
         >
           {sectionsToRender.map((section) => (
             <div key={section.title} className="space-y-0.5">
-              <p className="px-2.5 pt-2 pb-1 text-3xs font-bold uppercase tracking-widest text-slate-400">
+              <p className="px-2.5 pt-2 pb-1 text-3xs font-bold uppercase tracking-[0.16em] text-stone-400/90">
                 {section.title}
               </p>
               <div className="space-y-0.5">
@@ -327,17 +332,17 @@ function Sidebar({
                         onView(item.id)
                         onClose()
                       }}
-                      className={`group flex h-8.5 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs transition ${
+                      className={`group relative flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs transition-all duration-150 ${
                         active
-                          ? "bg-red-600/90 text-white font-medium shadow-xs shadow-red-950/40"
-                          : "text-slate-300 hover:bg-white/[0.06] hover:text-white font-normal"
+                          ? "bg-gradient-to-r from-red-700 to-red-600 text-white font-semibold shadow-sm shadow-red-950/40 ring-1 ring-inset ring-white/15"
+                          : "text-stone-300 hover:bg-white/[0.06] hover:text-white font-medium"
                       }`}
                     >
                       <Icon
                         className={`size-4 shrink-0 transition-colors ${
                           active
-                            ? "text-white"
-                            : "text-slate-400 group-hover:text-slate-200"
+                            ? "text-amber-100"
+                            : "text-stone-400 group-hover:text-stone-200"
                         }`}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
@@ -345,8 +350,8 @@ function Sidebar({
                         <span
                           className={`text-3xs px-1.5 py-0.5 rounded-full font-bold tabular-nums tracking-tight ${
                             active
-                              ? "bg-red-700/80 text-white"
-                              : "bg-white/10 text-slate-300"
+                              ? "bg-black/20 text-amber-100"
+                              : "bg-white/10 text-stone-300"
                           }`}
                         >
                           {candidates.length}
@@ -744,7 +749,7 @@ function Header({
   // CANDIDATE RESTRICTED HEADER
   if (currentUser.role === "candidate") {
     return (
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/80 bg-white/95 px-2.5 sm:px-4 backdrop-blur-xl md:px-6 print:hidden">
+      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-stone-200/85 surface-glass px-2.5 sm:px-4 md:px-6 print:hidden">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -764,14 +769,14 @@ function Header({
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-display text-sm font-black tracking-tight text-slate-900 leading-none">
+                <span className="font-display text-sm font-extrabold tracking-tight text-stone-950 leading-none">
                   BACAPASMUIN!
                 </span>
-                <span className="hidden md:inline rounded bg-emerald-100 px-1.5 py-0.5 text-3xs font-bold text-emerald-800">
+                <span className="hidden md:inline rounded-full bg-amber-50 px-2 py-0.5 text-3xs font-bold text-amber-900 ring-1 ring-inset ring-amber-600/25">
                   Portal Santri
                 </span>
               </div>
-              <p className="text-3xs font-bold text-red-600 uppercase tracking-wider leading-none mt-0.5 truncate">
+              <p className="text-3xs font-bold text-red-700 uppercase tracking-wider leading-none mt-0.5 truncate">
                 Paskibraka
               </p>
             </div>
@@ -903,7 +908,7 @@ function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-xl sm:px-4 md:px-6 print:hidden">
+      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-stone-200/85 surface-glass px-3 sm:px-4 md:px-6 print:hidden">
         {/* Sisi Kiri: Menu + Logo Paskib & Judul di Mobile, Periode di Desktop */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -1535,7 +1540,7 @@ function MobileNav({
 
   return (
     <nav
-      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[400px] mx-auto rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-2xl ring-1 ring-slate-900/5 lg:hidden print:hidden"
+      className="fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-40 max-w-[400px] mx-auto rounded-2xl border border-stone-200/95 bg-white/95 p-1.5 shadow-[0_14px_38px_-6px_rgba(28,25,23,0.18)] backdrop-blur-2xl ring-1 ring-stone-900/5 lg:hidden print:hidden"
       aria-label="Navigasi mobile"
     >
       <div className="flex items-center justify-between gap-1 w-full">
@@ -1548,12 +1553,12 @@ function MobileNav({
                 key={item.id}
                 type="button"
                 onClick={() => onView(item.id)}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-white font-bold text-xs shadow-md shadow-red-600/25 transition-all duration-200 active:scale-95 shrink-0"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-3.5 py-2 text-white font-bold text-xs shadow-md shadow-red-900/25 ring-1 ring-inset ring-white/15 transition-all duration-200 active:scale-95 shrink-0"
                 title={item.label}
                 aria-label={item.label}
                 aria-current="page"
               >
-                <Icon className="size-4.5 stroke-[2.25] shrink-0" />
+                <Icon className="size-4.5 stroke-[2.25] shrink-0 text-amber-100" />
                 <span className="font-bold text-xs tracking-tight whitespace-nowrap">
                   {item.label}
                 </span>
@@ -1565,7 +1570,7 @@ function MobileNav({
               key={item.id}
               type="button"
               onClick={() => onView(item.id)}
-              className="flex size-11 items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-all duration-150 active:scale-90 shrink-0"
+              className="flex size-11 items-center justify-center rounded-xl text-stone-400 hover:text-stone-800 hover:bg-stone-100/90 transition-all duration-150 active:scale-90 shrink-0"
               title={item.label}
               aria-label={item.label}
             >
@@ -2811,49 +2816,106 @@ function CandidateHome({ onNavigate }: { onNavigate: (view: View) => void }) {
   ]
   const completedTaskCount = defaultTasks.filter((t) => dailyTasks[t.id]).length
 
+  const readinessPct = Math.round((completedStages / Math.max(1, selectionStages.length)) * 100)
+
   return (
-    <div className="grid gap-5">
-      {/* 1. Profil Santri - Dark Mode Bersih & Elegan */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 shadow-sm text-white">
-        <div className="flex flex-col gap-4.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4 sm:gap-4.5 min-w-0">
+    <div className="grid gap-4 sm:gap-5">
+      {/* 1. Profil Santri — Modern Presidential / Garuda Editorial */}
+      <section className="relative overflow-hidden rounded-2xl surface-presidential p-5 sm:p-6 text-white">
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-700" />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
             <CandidateAvatar
               name={candidate.name}
               avatar={candidate.avatar}
               photoUrl={candidate.photoUrl}
-              className="size-14 sm:size-16 shrink-0 border border-slate-700/80 text-sm shadow-2xs"
+              className="size-14 sm:size-16 shrink-0 border-2 border-amber-200/30 text-sm shadow-md"
               rounded="rounded-2xl"
             />
             <div className="min-w-0 space-y-1">
-              <p className="text-xs text-slate-400 font-medium truncate">
-                {candidate.school} · {candidate.gender}
+              <p className="text-3xs sm:text-2xs font-bold uppercase tracking-[0.14em] text-amber-300/90 truncate">
+                {candidate.number} · {candidate.gender}
               </p>
-              <h1 className="font-display text-base sm:text-xl font-bold tracking-tight text-white leading-snug">
+              <h1 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
                 {candidate.name}
               </h1>
-              <p className="text-xs text-slate-400 font-medium">
-                Peserta Seleksi Paskibraka 2027
+              <p className="text-xs text-stone-300 font-medium truncate">
+                {candidate.school} · Seleksi Paskibraka 2027
               </p>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("cat-bank")}
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-3.5 text-xs font-bold text-white ring-1 ring-inset ring-white/15 transition hover:from-red-500 hover:to-red-600 active:scale-95 whitespace-nowrap shadow-md shadow-red-950/40"
+                >
+                  <GraduationCap className="size-3.5 text-amber-100" /> Mulai Ujian / Latihan CAT
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate("standards")}
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-stone-100 transition hover:bg-white/15 hover:text-white active:scale-95 whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="size-3.5 text-amber-200" /> Kalkulator BPIP
+                </button>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t border-slate-800/80 sm:border-0">
-            <button
-              type="button"
-              onClick={() => onNavigate("cat-bank")}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 text-xs font-bold text-white transition hover:bg-red-500 active:scale-95 whitespace-nowrap shadow-2xs"
-            >
-              <GraduationCap className="size-3.5" /> Latihan CAT
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("standards")}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-bold text-slate-200 transition hover:bg-slate-700 hover:text-white active:scale-95 whitespace-nowrap shadow-2xs"
-            >
-              <SlidersHorizontal className="size-3.5" /> Kalkulator BPIP
-            </button>
+
+          <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t border-white/10 sm:border-0 shrink-0">
+            <div className="sm:text-right">
+              <p className="text-3xs font-bold uppercase tracking-wider text-stone-400">
+                Tahap Tuntas
+              </p>
+              <p className="mt-0.5 font-display text-lg font-extrabold tabular-nums text-white">
+                {completedStages}{" "}
+                <span className="text-xs font-semibold text-stone-400">
+                  / {selectionStages.length} tahap
+                </span>
+              </p>
+              <p className="mt-0.5 text-2xs text-amber-200/85 font-medium truncate max-w-[11rem]">
+                {currentStage ? `Fokus: ${currentStage.label}` : "Seluruh tahap tuntas"}
+              </p>
+            </div>
+            <ReadinessRing
+              value={readinessPct}
+              size={88}
+              strokeWidth={8}
+              label="Progres"
+              tone={readinessPct >= 75 ? "emerald" : readinessPct >= 40 ? "gold" : "crimson"}
+              dark
+            />
           </div>
         </div>
       </section>
+
+      {/* 1B. Peta Visual 8 Tahap Seleksi */}
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <p className="text-3xs font-extrabold uppercase tracking-[0.14em] text-red-700">
+              Alur 8 Tahap Seleksi Paskibraka
+            </p>
+            <h2 className="font-display text-sm sm:text-base font-bold text-stone-950">
+              Peta Kemajuan Tahapan Saya
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate("candidate-stages")}
+            className="text-xs font-bold text-red-700 hover:text-red-800 transition"
+          >
+            Lihat detail tahap →
+          </button>
+        </div>
+        <StageStepper
+          stages={selectionStages.map((s) => ({
+            id: s.id,
+            name: s.label,
+            shortName: s.shortLabel,
+          }))}
+          statuses={stageStatuses}
+        />
+      </Card>
 
       {/* 2. Spotlight: Arahan & Catatan Pelatih */}
       {coachMessage && (
@@ -4903,36 +4965,46 @@ function Overview({
       })
   }, [candidates, catTryoutAttempts, sessions, records])
 
+  const cohortReadinessPct =
+    totalCount > 0
+      ? Math.round((activeInFieldCount / totalCount) * 100)
+      : 0
+
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-5">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-4 sm:p-5 text-white shadow-xs border border-slate-800/80 w-full min-w-0">
-        {/* Subtle glowing ambient accents */}
-        <div className="pointer-events-none absolute -top-12 -right-12 size-48 rounded-full bg-red-600/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-12 -left-12 size-48 rounded-full bg-indigo-600/10 blur-3xl" />
+      <div className="relative overflow-hidden rounded-2xl surface-presidential p-4 sm:p-6 text-white w-full min-w-0">
+        {/* Top ceremonial crimson-gold hairline */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-700" />
 
-        <div className="relative z-10 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between w-full min-w-0">
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between w-full min-w-0">
           <div className="min-w-0 flex-1">
-            <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-md px-2.5 py-0.5 text-3xs sm:text-2xs font-medium text-slate-300">
-              <ShieldCheck className="size-3 text-emerald-400 shrink-0" />
-              <span className="truncate">{activeCycle.name}</span>
-              <span className="text-white/30">·</span>
-              <span className="shrink-0">{activeCycle.level}</span>
-              <span className="text-white/30">·</span>
-              <span className="truncate">MA Mu'allimin</span>
-            </div>
-            <h1 className="mt-1.5 font-display text-lg sm:text-2xl font-bold tracking-tight text-white">
+            <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.16em] text-amber-300/90 truncate">
+              {activeCycle.name} · {activeCycle.level} · MA Mu&apos;allimin
+            </p>
+            <h1 className="mt-1.5 font-display text-lg sm:text-2xl font-extrabold tracking-tight text-white">
               Selamat datang,{" "}
               <span className="capitalize">
                 {currentUser.name.split(" ")[0]}
               </span>
             </h1>
-            <p className="mt-0.5 text-xs text-slate-300/90 leading-relaxed">
-              Pantau progres latihan fisik dan hasil tes santri dari satu
-              tempat.
+            <p className="mt-1 text-xs text-stone-300/90 leading-relaxed max-w-xl">
+              Pusat kendali pembinaan fisik, skrining kesehatan, ujian CAT, dan pemeringkatan santri calon Paskibraka.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center shrink-0 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 shrink-0 w-full sm:w-auto">
+            <div className="hidden md:flex items-center gap-3 pr-3 border-r border-white/10">
+              <ReadinessRing
+                value={cohortReadinessPct}
+                size={76}
+                strokeWidth={7}
+                label="Aktif"
+                tone={cohortReadinessPct >= 75 ? "emerald" : "gold"}
+                dark
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center shrink-0 w-full sm:w-auto">
             {currentUser.role === "medical" ? (
               <>
                 <button
@@ -4991,6 +5063,7 @@ function Overview({
                 </button>
               </>
             )}
+            </div>
           </div>
         </div>
       </div>
@@ -8540,7 +8613,7 @@ function AppShell() {
   }, [effectiveView])
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#F7F5F0] text-stone-900">
       <Sidebar
         view={effectiveView}
         onView={handleViewChange}

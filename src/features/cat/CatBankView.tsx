@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertCircle,
   AlertTriangle,
@@ -9,6 +9,8 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   Copy,
@@ -24,6 +26,7 @@ import {
   HeartPulse,
   HelpCircle,
   History,
+  ImageDown,
   Info,
   KeyRound,
   Layers,
@@ -37,9 +40,11 @@ import {
   Save,
   Search,
   Settings2,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Star,
   Target,
   Trash2,
   Unlock,
@@ -62,6 +67,11 @@ import { useApp } from "../../context/AppContext"
 import { standardCatQuestions } from "../../data/catQuestions"
 import { anamnesisItems } from "../../data/selectionGuide"
 import { CAT_KIOSK_EXIT_TOKEN_RECORD_KEY } from "../../domain/cloudSyncMerge"
+import {
+  exportCandidateCatCardPng,
+  exportCatLeaderboardPng,
+  type CandidateCatSummaryRow,
+} from "../../lib/catShareCardPng"
 import type {
   Candidate,
   CatQuestion,
@@ -169,6 +179,10 @@ export default function CatBankView() {
   const [editingAttempt, setEditingAttempt] = useState<CatTryoutAttempt | null>(
     null,
   )
+  const [expandedHistoryKey, setExpandedHistoryKey] = useState<string | null>(
+    null,
+  )
+  const [exportingPngId, setExportingPngId] = useState<string | null>(null)
   const [categoryFilter, setCategoryFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
   const [bankPage, setBankPage] = useState<number>(1)
@@ -5518,185 +5532,484 @@ export default function CatBankView() {
         </Card>
       )}
 
-      {activeTab === "history" && (
-        <Card className="overflow-hidden border-slate-200">
-          <div className="border-b border-slate-100 p-5">
-            <h3 className="font-display text-base font-bold text-slate-950">
-              Riwayat percobaan CAT
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Daftar hasil tryout yang tersimpan, diurutkan dari aktivitas
-              terbaru.
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[54rem] text-left text-xs">
-              <thead className="bg-slate-50 text-2xs font-bold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-5 py-3.5">Santri</th>
-                  <th className="px-4 py-3.5">Paket</th>
-                  <th className="px-4 py-3.5">Percobaan</th>
-                  <th className="px-4 py-3.5">Tahap 2: PIP</th>
-                  <th className="px-4 py-3.5">Tahap 3: TIU</th>
-                  <th className="px-4 py-3.5">Kualifikasi</th>
-                  <th className="px-5 py-3.5 text-right">Waktu selesai</th>
-                  {(currentUser.role === "admin" ||
-                    currentUser.role === "coach") && (
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(() => {
-                  const activeCandidateIds = new Set(allCandidates.map((c) => c.id))
-                  const activeCandidateNames = new Set(
-                    allCandidates.map((c) => c.name.trim().toLocaleLowerCase()),
-                  )
-                  const staffUserIds = new Set(
-                    users.filter((u) => u.role !== "candidate").map((u) => u.id),
-                  )
-                  const filteredHistoryAttempts = attempts.filter((attempt) => {
-                    if (currentUser.role === "candidate") {
-                      return attempt.candidateId === currentUser.candidateId
-                    }
-                    const isCoachSim =
-                      attempt.candidateId === "coach-self" ||
-                      staffUserIds.has(attempt.candidateId) ||
-                      attempt.candidateName.includes("(Simulasi")
-                    if (isCoachSim) return true
-                    return (
-                      activeCandidateIds.has(attempt.candidateId) ||
-                      activeCandidateNames.has(
-                        attempt.candidateName.trim().toLocaleLowerCase(),
-                      )
-                    )
-                  })
+      {activeTab === "history" && (() => {
+        const activeCandidateIds = new Set(allCandidates.map((c) => c.id))
+        const activeCandidateById = new Map(allCandidates.map((c) => [c.id, c]))
+        const activeCandidateByName = new Map(
+          allCandidates.map((c) => [c.name.trim().toLocaleLowerCase(), c]),
+        )
+        const staffUserIds = new Set(
+          users.filter((u) => u.role !== "candidate").map((u) => u.id),
+        )
 
-                  if (filteredHistoryAttempts.length === 0) {
-                    return (
-                      <tr>
-                        <td
-                          colSpan={currentUser.role === "candidate" ? 7 : 8}
-                          className="py-12 text-center text-sm text-slate-500"
-                        >
-                          Belum ada riwayat CAT yang tersimpan.
-                        </td>
-                      </tr>
-                    )
-                  }
+        const filteredHistoryAttempts = attempts.filter((attempt) => {
+          if (currentUser.role === "candidate") {
+            return attempt.candidateId === currentUser.candidateId
+          }
+          const isCoachSim =
+            attempt.candidateId === "coach-self" ||
+            staffUserIds.has(attempt.candidateId) ||
+            attempt.candidateName.includes("(Simulasi")
+          if (isCoachSim) return true
+          return (
+            activeCandidateIds.has(attempt.candidateId) ||
+            activeCandidateByName.has(
+              attempt.candidateName.trim().toLocaleLowerCase(),
+            )
+          )
+        })
 
-                  return filteredHistoryAttempts
-                    .slice()
-                    .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt))
-                    .map((attempt) => {
-                      const candidate =
-                        allCandidates.find(
-                          (item) => item.id === attempt.candidateId,
-                        ) ??
-                        allCandidates.find(
-                          (item) =>
-                            item.name.trim().toLocaleLowerCase() ===
-                            attempt.candidateName.trim().toLocaleLowerCase(),
-                        )
+        type GroupedHistoryEntry = {
+          summary: CandidateCatSummaryRow
+          candidate?: (typeof allCandidates)[number]
+          attempts: CatTryoutAttempt[]
+        }
+
+        const groupsMap = new Map<string, CatTryoutAttempt[]>()
+        for (const att of filteredHistoryAttempts) {
+          const matchedCand =
+            activeCandidateById.get(att.candidateId) ??
+            activeCandidateByName.get(
+              att.candidateName.trim().toLocaleLowerCase(),
+            )
+          const key = matchedCand
+            ? `cand:${matchedCand.id}`
+            : `other:${att.candidateId || att.candidateName.trim().toLocaleLowerCase()}`
+          const list = groupsMap.get(key)
+          if (list) list.push(att)
+          else groupsMap.set(key, [att])
+        }
+
+        const groupedRows: GroupedHistoryEntry[] = Array.from(
+          groupsMap.entries(),
+        )
+          .map(([key, list]) => {
+            const sorted = list
+              .slice()
+              .sort((a, b) =>
+                (b.finalizedAt || "").localeCompare(a.finalizedAt || ""),
+              )
+            const latest = sorted[0]
+            const matchedCand =
+              activeCandidateById.get(latest.candidateId) ??
+              activeCandidateByName.get(
+                latest.candidateName.trim().toLocaleLowerCase(),
+              )
+
+            let bestPip = latest.pipScore
+            let bestTiu = latest.tiuScoreScaled
+            let bestCombined =
+              (latest.pipScore + latest.tiuScoreScaled) / 2
+
+            for (const item of sorted) {
+              if (item.pipScore > bestPip) bestPip = item.pipScore
+              if (item.tiuScoreScaled > bestTiu) bestTiu = item.tiuScoreScaled
+              const comb = (item.pipScore + item.tiuScoreScaled) / 2
+              if (comb > bestCombined) bestCombined = comb
+            }
+
+            const pgPip = packageConfig.pipPassingGrade || 70
+            const pgTiu = packageConfig.tiuPassingGrade || 70
+            const latestCombined =
+              (latest.pipScore + latest.tiuScoreScaled) / 2
+
+            const summary: CandidateCatSummaryRow = {
+              candidateKey: key,
+              candidateId: matchedCand?.id ?? latest.candidateId,
+              candidateName: matchedCand?.name ?? latest.candidateName,
+              candidateNumber:
+                matchedCand?.number ?? latest.candidateGroup ?? "—",
+              attemptCount: sorted.length,
+              latestAttemptId: latest.id,
+              latestPackageName: latest.packageName,
+              latestPip: latest.pipScore,
+              latestTiu: latest.tiuScoreScaled,
+              latestCombined,
+              latestPipPassed: latest.pipScore >= pgPip,
+              latestTiuPassed: latest.tiuScoreScaled >= pgTiu,
+              latestFinalizedAt: latest.finalizedAt,
+              bestPip,
+              bestTiu,
+              bestCombined,
+              bestPipPassed: bestPip >= pgPip,
+              bestTiuPassed: bestTiu >= pgTiu,
+            }
+
+            return {
+              summary,
+              candidate: matchedCand,
+              attempts: sorted,
+            }
+          })
+          .sort((a, b) =>
+            b.summary.latestFinalizedAt.localeCompare(
+              a.summary.latestFinalizedAt,
+            ),
+          )
+
+        const handleShareCandidatePng = async (
+          row: CandidateCatSummaryRow,
+          preferShare: boolean,
+        ) => {
+          setExportingPngId(row.candidateKey)
+          try {
+            const result = await exportCandidateCatCardPng(row, {
+              preferShare,
+              passingGradePip: packageConfig.pipPassingGrade,
+              passingGradeTiu: packageConfig.tiuPassingGrade,
+            })
+            showToast(
+              result === "shared"
+                ? `Kartu hasil CAT ${row.candidateName} siap dibagikan.`
+                : `Kartu hasil CAT ${row.candidateName} (PNG) berhasil diunduh — siap share ke WA/IG!`,
+              "success",
+            )
+          } catch {
+            showToast("Gagal mengekspor kartu PNG.", "danger")
+          } finally {
+            setExportingPngId(null)
+          }
+        }
+
+        const handleShareLeaderboardPng = async (preferShare: boolean) => {
+          if (groupedRows.length === 0) return
+          setExportingPngId("__board__")
+          try {
+            const result = await exportCatLeaderboardPng(
+              groupedRows.map((g) => g.summary),
+              { preferShare },
+            )
+            showToast(
+              result === "shared"
+                ? "Rekap Riwayat CAT (PNG) siap dibagikan."
+                : "Rekap Riwayat CAT (PNG) berhasil diunduh — siap share ke WA/IG!",
+              "success",
+            )
+          } catch {
+            showToast("Gagal mengekspor rekap PNG.", "danger")
+          } finally {
+            setExportingPngId(null)
+          }
+        }
+
+        const isStaff =
+          currentUser.role === "admin" || currentUser.role === "coach"
+
+        return (
+          <Card className="overflow-hidden border-stone-200/90">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-stone-100 p-4 sm:p-5">
+              <div>
+                <h3 className="font-display text-base font-bold text-stone-950">
+                  Riwayat CAT (Nilai Terakhir &amp; Nilai Terbaik)
+                </h3>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  Setiap santri ditampilkan 1 baris tanpa duplikasi nama. Ekspor
+                  ke PNG untuk dibagikan ke WhatsApp atau Instagram.
+                </p>
+              </div>
+              {groupedRows.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    variant="gold"
+                    size="sm"
+                    loading={exportingPngId === "__board__"}
+                    onClick={() => void handleShareLeaderboardPng(true)}
+                  >
+                    <Share2 className="size-3.5" /> Share PNG (WA/IG)
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={exportingPngId === "__board__"}
+                    onClick={() => void handleShareLeaderboardPng(false)}
+                  >
+                    <ImageDown className="size-3.5" /> Unduh Rekap PNG
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[58rem] text-left text-xs">
+                <thead className="bg-stone-50/90 text-2xs font-bold uppercase tracking-wider text-stone-500">
+                  <tr>
+                    <th className="px-5 py-3.5">Santri</th>
+                    <th className="px-4 py-3.5">Nilai Terakhir (PIP / TIU)</th>
+                    <th className="px-4 py-3.5">★ Nilai Terbaik (PIP / TIU)</th>
+                    <th className="px-4 py-3.5">Kualifikasi Terbaik</th>
+                    <th className="px-4 py-3.5 text-right">Terakhir Ujian</th>
+                    <th className="px-5 py-3.5 text-right">Share &amp; Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {groupedRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="py-12 text-center text-sm text-stone-500"
+                      >
+                        Belum ada riwayat CAT yang tersimpan.
+                      </td>
+                    </tr>
+                  ) : (
+                    groupedRows.map(({ summary, candidate, attempts: candAttempts }) => {
+                      const isExpanded =
+                        expandedHistoryKey === summary.candidateKey
+                      const bestAllPassed =
+                        summary.bestPipPassed && summary.bestTiuPassed
+                      const bestNonePassed =
+                        !summary.bestPipPassed && !summary.bestTiuPassed
+
                       return (
-                        <tr key={attempt.id} className="hover:bg-slate-50/70">
-                          <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-3">
-                              <CandidateAvatar
-                                name={candidate?.name ?? attempt.candidateName}
-                                avatar={candidate?.avatar}
-                                photoUrl={candidate?.photoUrl}
-                                className="size-8 shrink-0 text-xs"
-                              />
-                              <div>
-                                <p className="font-bold text-slate-900">
-                                  {candidate?.name ?? attempt.candidateName}
-                                </p>
-                                <p className="text-2xs text-slate-400">
-                                  {candidate?.number ?? attempt.candidateGroup}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3.5 text-slate-600">
-                            {attempt.packageName}
-                          </td>
-                          <td className="px-4 py-3.5 font-semibold">
-                            #{attempt.attemptNumber}
-                          </td>
-                          <td className="px-4 py-3.5 font-bold tabular-nums">
-                            {attempt.pipScore.toFixed(0)}
-                          </td>
-                          <td className="px-4 py-3.5 font-bold tabular-nums">
-                            {attempt.tiuScoreScaled.toFixed(0)}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <Badge
-                              tone={
-                                attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
-                                  ? "success"
-                                  : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
-                                    ? "danger"
-                                    : "warning"
-                              }
-                              className="font-bold whitespace-nowrap"
-                            >
-                              {attempt.pipStatus === "passed" && attempt.tiuStatus === "passed"
-                                ? "Lolos Tahap 2 & 3"
-                                : attempt.pipStatus !== "passed" && attempt.tiuStatus !== "passed"
-                                  ? "Remedial Tahap 2 & 3"
-                                  : attempt.pipStatus !== "passed"
-                                    ? "Remedial Tahap 2 (PIP)"
-                                    : "Remedial Tahap 3 (TIU)"}
-                            </Badge>
-                          </td>
-                          <td className="px-5 py-3.5 text-right text-slate-500">
-                            {new Date(
-                              attempt.finalizedAt.replace(" ", "T"),
-                            ).toLocaleString("id-ID")}
-                          </td>
-                          {(currentUser.role === "admin" ||
-                            currentUser.role === "coach") && (
+                        <Fragment key={summary.candidateKey}>
+                          <tr
+                            className="hover:bg-stone-50/80 transition-colors"
+                          >
                             <td className="px-5 py-3.5">
-                              <div className="flex justify-end gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingAttempt(attempt)}
-                                  className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"
-                                  title="Perbarui nilai CAT"
-                                  aria-label={`Perbarui hasil CAT ${attempt.candidateName}`}
-                                >
-                                  <Edit3 className="size-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `Hapus riwayat CAT percobaan #${attempt.attemptNumber} milik ${attempt.candidateName}?`,
-                                      )
-                                    ) {
-                                      deleteCatTryoutAttempt(attempt.id)
-                                    }
-                                  }}
-                                  className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
-                                  title="Hapus riwayat CAT"
-                                  aria-label={`Hapus riwayat CAT ${attempt.candidateName}`}
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
+                              <div className="flex items-center gap-3">
+                                <CandidateAvatar
+                                  name={summary.candidateName}
+                                  avatar={candidate?.avatar}
+                                  photoUrl={candidate?.photoUrl}
+                                  className="size-9 shrink-0 text-xs"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <p className="font-bold text-stone-950 truncate">
+                                      {summary.candidateName}
+                                    </p>
+                                    <Badge tone="neutral" size="sm">
+                                      {summary.attemptCount}x CAT
+                                    </Badge>
+                                  </div>
+                                  <p className="text-2xs text-stone-400">
+                                    {summary.candidateNumber} ·{" "}
+                                    {summary.latestPackageName}
+                                  </p>
+                                </div>
                               </div>
                             </td>
+
+                            {/* Nilai Terakhir */}
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`rounded-lg px-2 py-1 font-display font-bold tabular-nums ${
+                                    summary.latestPipPassed
+                                      ? "bg-emerald-50 text-emerald-800"
+                                      : "bg-red-50 text-red-700"
+                                  }`}
+                                >
+                                  PIP {Math.round(summary.latestPip)}
+                                </span>
+                                <span
+                                  className={`rounded-lg px-2 py-1 font-display font-bold tabular-nums ${
+                                    summary.latestTiuPassed
+                                      ? "bg-emerald-50 text-emerald-800"
+                                      : "bg-red-50 text-red-700"
+                                  }`}
+                                >
+                                  TIU {Math.round(summary.latestTiu)}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-3xs font-semibold text-stone-400 tabular-nums">
+                                Rata-rata {summary.latestCombined.toFixed(1)}
+                              </p>
+                            </td>
+
+                            {/* Nilai Terbaik */}
+                            <td className="px-4 py-3.5">
+                              <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200/90 bg-amber-50/70 px-2.5 py-1.5">
+                                <Star className="size-3.5 fill-amber-500 text-amber-600 shrink-0" />
+                                <span className="font-display font-extrabold tabular-nums text-amber-950">
+                                  {Math.round(summary.bestPip)}
+                                </span>
+                                <span className="text-amber-400">/</span>
+                                <span className="font-display font-extrabold tabular-nums text-amber-950">
+                                  {Math.round(summary.bestTiu)}
+                                </span>
+                                <span className="ml-1 rounded-md bg-amber-200/70 px-1.5 py-0.5 text-3xs font-extrabold tabular-nums text-amber-950">
+                                  Avg {summary.bestCombined.toFixed(1)}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Kualifikasi */}
+                            <td className="px-4 py-3.5">
+                              <Badge
+                                tone={
+                                  bestAllPassed
+                                    ? "success"
+                                    : bestNonePassed
+                                      ? "danger"
+                                      : "warning"
+                                }
+                                className="font-bold whitespace-nowrap"
+                              >
+                                {bestAllPassed
+                                  ? "Lolos Tahap 2 & 3"
+                                  : bestNonePassed
+                                    ? "Remedial Tahap 2 & 3"
+                                    : !summary.bestPipPassed
+                                      ? "Remedial Tahap 2 (PIP)"
+                                      : "Remedial Tahap 3 (TIU)"}
+                              </Badge>
+                            </td>
+
+                            {/* Waktu Terakhir */}
+                            <td className="px-4 py-3.5 text-right text-stone-500 whitespace-nowrap">
+                              {new Date(
+                                summary.latestFinalizedAt.replace(" ", "T"),
+                              ).toLocaleString("id-ID", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </td>
+
+                            {/* Share PNG & Detail Actions */}
+                            <td className="px-5 py-3.5">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={
+                                    exportingPngId === summary.candidateKey
+                                  }
+                                  onClick={() =>
+                                    void handleShareCandidatePng(summary, true)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300/80 bg-amber-50 px-2.5 py-1.5 text-2xs font-bold text-amber-900 transition hover:bg-amber-100 active:scale-95 disabled:opacity-50"
+                                  title="Ekspor & Share Kartu Hasil ke WA / IG (PNG)"
+                                >
+                                  <Share2 className="size-3.5" />
+                                  <span>PNG</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    exportingPngId === summary.candidateKey
+                                  }
+                                  onClick={() =>
+                                    void handleShareCandidatePng(summary, false)
+                                  }
+                                  className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50"
+                                  title="Unduh Kartu Hasil PNG"
+                                  aria-label={`Unduh kartu PNG ${summary.candidateName}`}
+                                >
+                                  <ImageDown className="size-4" />
+                                </button>
+                                {isStaff && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedHistoryKey(
+                                        isExpanded
+                                          ? null
+                                          : summary.candidateKey,
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-2xs font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+                                    title="Lihat / kelola semua percobaan"
+                                  >
+                                    <span>Rincian</span>
+                                    {isExpanded ? (
+                                      <ChevronUp className="size-3.5" />
+                                    ) : (
+                                      <ChevronDown className="size-3.5" />
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Expandable Individual Attempts Drawer (Admin/Coach Edit & Delete) */}
+                          {isStaff && isExpanded && (
+                            <tr
+                              key={`${summary.candidateKey}-details`}
+                              className="bg-stone-50/70"
+                            >
+                              <td colSpan={6} className="px-5 py-3">
+                                <div className="rounded-xl border border-stone-200/80 bg-white overflow-hidden">
+                                  <div className="flex items-center justify-between bg-stone-50 px-3.5 py-2 border-b border-stone-100">
+                                    <span className="text-2xs font-bold uppercase tracking-wider text-stone-500">
+                                      Log Percobaan Individual —{" "}
+                                      {summary.candidateName} (
+                                      {candAttempts.length}x)
+                                    </span>
+                                  </div>
+                                  <div className="divide-y divide-stone-100">
+                                    {candAttempts.map((att, idx) => (
+                                      <div
+                                        key={att.id}
+                                        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                                      >
+                                        <div className="flex items-center gap-2.5">
+                                          <span className="font-mono text-2xs font-bold text-stone-500">
+                                            #{att.attemptNumber}
+                                          </span>
+                                          {idx === 0 && (
+                                            <Badge tone="info" size="sm">
+                                              Terakhir
+                                            </Badge>
+                                          )}
+                                          <span className="font-semibold text-stone-800">
+                                            PIP {Math.round(att.pipScore)} · TIU{" "}
+                                            {Math.round(att.tiuScoreScaled)}
+                                          </span>
+                                          <span className="text-2xs text-stone-400">
+                                            {new Date(
+                                              att.finalizedAt.replace(" ", "T"),
+                                            ).toLocaleString("id-ID")}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setEditingAttempt(att)
+                                            }
+                                            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-blue-50 hover:text-blue-700"
+                                            title="Perbarui nilai percobaan ini"
+                                          >
+                                            <Edit3 className="size-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (
+                                                window.confirm(
+                                                  `Hapus riwayat CAT percobaan #${att.attemptNumber} milik ${att.candidateName}?`,
+                                                )
+                                              ) {
+                                                deleteCatTryoutAttempt(att.id)
+                                              }
+                                            }}
+                                            className="rounded-lg p-1.5 text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                                            title="Hapus percobaan ini"
+                                          >
+                                            <Trash2 className="size-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
                           )}
-                        </tr>
+                        </Fragment>
                       )
                     })
-                })()}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )
+      })()}
 
       {editingAttempt &&
         (currentUser.role === "admin" || currentUser.role === "coach") && (
