@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import {
   AlertCircle,
   AlertTriangle,
@@ -2511,7 +2512,7 @@ export default function CatBankView() {
   // --------------------------------------------------------------------------
   // RENDER INTERACTION
   // --------------------------------------------------------------------------
-  return (
+  const content = (
     <div className="grid gap-4 sm:gap-5">
       {/* ======================= TOP NAVIGATION & BANNER ======================= */}
       <Card className="p-4 sm:p-6 border-slate-200/90 shadow-sm">
@@ -3079,7 +3080,7 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "fixed inset-0 z-[100] flex flex-col bg-slate-900 select-none overflow-hidden"
+                    ? "fixed inset-0 z-[100] flex h-dvh min-h-0 w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-slate-900 select-none overflow-hidden"
                     : "grid gap-6"
                 }
               >
@@ -3131,7 +3132,7 @@ export default function CatBankView() {
                 <div
                   className={
                     isKioskLocked
-                      ? "shrink-0 flex items-center justify-between gap-2 bg-slate-950 px-3 py-2 sm:px-5 sm:py-2.5 text-white border-b border-slate-800 shadow-md select-none"
+                      ? "shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-950 sm:flex-nowrap px-3 py-2 sm:px-5 sm:py-2.5 text-white border-b border-slate-800 shadow-md select-none"
                       : "flex items-center justify-between gap-2 rounded-2xl bg-slate-900 p-3 sm:p-4 text-white shadow-lg"
                   }
                 >
@@ -3246,7 +3247,7 @@ export default function CatBankView() {
                 <div
                   className={
                     isKioskLocked
-                      ? "flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6"
+                      ? "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y bg-slate-100 p-4 sm:p-6"
                       : ""
                   }
                 >
@@ -3492,7 +3493,7 @@ export default function CatBankView() {
             <div
               className={
                 isKioskLocked
-                  ? "fixed inset-0 z-[100] flex flex-col bg-slate-900 select-none overflow-hidden"
+                  ? "fixed inset-0 z-[100] flex h-dvh min-h-0 w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-slate-900 select-none overflow-hidden"
                   : "grid gap-5"
               }
             >
@@ -3539,13 +3540,14 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "shrink-0 flex items-center justify-between gap-2 bg-slate-950 px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md"
+                    ? "shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-950 sm:flex-nowrap px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md"
                     : "flex items-center justify-between gap-2 rounded-2xl bg-slate-900 p-3.5 text-white shadow-lg"
                 }
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Badge tone="danger" className="text-2xs font-extrabold px-2 py-0.5 shrink-0">
-                    SURVEY 21 ANAMNESA
+                    <span className="sm:hidden">ANAMNESA</span>
+                    <span className="hidden sm:inline">SURVEY 21 ANAMNESA</span>
                   </Badge>
                   <span className="text-xs sm:text-sm font-bold truncate">
                     {selectedCandidate?.name ?? "Peserta"}
@@ -3592,7 +3594,7 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "flex-1 overflow-y-auto bg-slate-100 p-3.5 sm:p-6"
+                    ? "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y bg-slate-100 p-3.5 sm:p-6"
                     : ""
                 }
               >
@@ -3776,7 +3778,7 @@ export default function CatBankView() {
             <div
               className={
                 isKioskLocked
-                  ? "fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white select-none overflow-hidden"
+                  ? "fixed inset-0 z-[100] flex h-dvh min-h-0 w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-slate-950 text-white select-none overflow-hidden"
                   : ""
               }
             >
@@ -3822,7 +3824,7 @@ export default function CatBankView() {
 
               {/* KIOSK TOP BAR FOR INTER-SESSION */}
               {isKioskLocked && (
-                <div className="shrink-0 flex items-center justify-between gap-2 bg-slate-950 px-3 py-2.5 sm:px-5 text-white border-b border-slate-800">
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-950 sm:flex-nowrap px-3 py-2.5 sm:px-5 text-white border-b border-slate-800">
                   <div className="flex items-center gap-2 min-w-0">
                     <Badge tone="warning" className="text-2xs font-extrabold px-2 py-0.5 shrink-0">
                       TRANSISI SESI 1 &rarr; SESI 2
@@ -3863,7 +3865,7 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "flex-1 overflow-y-auto flex items-center justify-center p-4 sm:p-6 bg-slate-900"
+                    ? "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y flex items-center justify-center p-4 sm:p-6 bg-slate-900"
                     : ""
                 }
               >
@@ -3949,7 +3951,7 @@ export default function CatBankView() {
             <div
               className={
                 isKioskLocked
-                  ? "fixed inset-0 z-[100] flex flex-col bg-slate-900 select-none overflow-hidden"
+                  ? "fixed inset-0 z-[100] flex h-dvh min-h-0 w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-slate-900 select-none overflow-hidden"
                   : "grid gap-5"
               }
             >
@@ -3996,13 +3998,14 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "shrink-0 flex items-center justify-between gap-2 bg-slate-950 px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md"
+                    ? "shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-950 sm:flex-nowrap px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md"
                     : "flex items-center justify-between gap-2 rounded-2xl bg-slate-900 p-3.5 text-white shadow-lg"
                 }
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Badge tone="info" className="text-2xs font-extrabold px-2 py-0.5 shrink-0">
-                    TES BUTA WARNA (ISHIHARA)
+                    <span className="sm:hidden">ISHIHARA</span>
+                    <span className="hidden sm:inline">TES BUTA WARNA (ISHIHARA)</span>
                   </Badge>
                   <span className="text-xs sm:text-sm font-bold truncate">
                     {selectedCandidate?.name ?? "Peserta"}
@@ -4053,7 +4056,7 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "flex-1 overflow-y-auto bg-slate-100 p-3.5 sm:p-6"
+                    ? "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y bg-slate-100 p-3.5 sm:p-6"
                     : ""
                 }
               >
@@ -4284,7 +4287,7 @@ export default function CatBankView() {
             <div
               className={
                 isKioskLocked
-                  ? "fixed inset-0 z-[100] flex flex-col bg-slate-900 select-none overflow-hidden"
+                  ? "fixed inset-0 z-[100] flex h-dvh min-h-0 w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-slate-900 select-none overflow-hidden"
                   : "grid gap-4"
               }
             >
@@ -4331,7 +4334,7 @@ export default function CatBankView() {
 
               {/* KIOSK TOP BAR FOR COMPLETED REVIEW */}
               {isKioskLocked && (
-                <div className="shrink-0 flex items-center justify-between gap-2 bg-slate-950 px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md">
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-950 sm:flex-nowrap px-3 py-2.5 sm:px-5 text-white border-b border-slate-800 shadow-md">
                   <div className="flex items-center gap-2 min-w-0">
                     <Badge tone="success" className="text-2xs font-extrabold px-2 py-0.5 shrink-0">
                       HASIL &amp; PEMBAHASAN
@@ -4373,7 +4376,7 @@ export default function CatBankView() {
               <div
                 className={
                   isKioskLocked
-                    ? "flex-1 overflow-y-auto bg-slate-100 p-3.5 sm:p-6"
+                    ? "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y bg-slate-100 p-3.5 sm:p-6"
                     : "grid gap-4"
                 }
               >
@@ -7157,4 +7160,10 @@ export default function CatBankView() {
       )}
     </div>
   )
+
+  // Fullscreen exam layers must escape the animated AppShell containing block.
+  // Keep the same CatBankView instance and session state while moving its DOM.
+  return isKioskLocked && typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content
 }
