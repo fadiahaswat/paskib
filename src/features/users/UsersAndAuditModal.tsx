@@ -120,7 +120,7 @@ export function CandidateLoginModal({
   onClose: () => void
   onLoggedIn?: () => void
 }) {
-  const { candidates, loginCandidateByNik } = useApp()
+  const { loginCandidateByNik } = useApp()
   const [nikInput, setNikInput] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -131,20 +131,8 @@ export function CandidateLoginModal({
     }
   }, [open])
 
-  const trimmedInput = nikInput.trim().slice(0, 24)
-  const digitsOnly = trimmedInput.replace(/\D/g, "")
-  const isNumericInput = trimmedInput.length > 0 && /^\d+$/.test(trimmedInput)
+  const trimmedInput = nikInput.replace(/\D/g, "").slice(0, 16)
 
-  // Live match candidate identification (supports 16-digit NIK and alphanumeric candidate number)
-  const matchedCandidate = useMemo(() => {
-    if (trimmedInput.length < 4) return null
-    const lower = trimmedInput.toLowerCase()
-    return candidates.find(
-      (c) =>
-        (c.nik && c.nik.replace(/\s+/g, "") === digitsOnly) ||
-        c.number.toLowerCase() === lower,
-    )
-  }, [candidates, trimmedInput, digitsOnly])
 
   if (!open) return null
 
@@ -174,7 +162,7 @@ export function CandidateLoginModal({
                 Portal Mandiri Santri
               </p>
               <h2 className="font-display text-lg font-bold">
-                Masuk Ujian CAT via NIK / No. Peserta
+                Masuk Ujian CAT via NIK
               </h2>
             </div>
           </div>
@@ -192,18 +180,16 @@ export function CandidateLoginModal({
           <form onSubmit={handleSubmitNik} className="space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                16 Digit NIK atau Nomor Peserta
+                16 Digit NIK
               </label>
               <span
                 className={`text-2xs font-mono font-bold px-2 py-0.5 rounded-full ${
-                  isNumericInput && digitsOnly.length === 16
+                  trimmedInput.length === 16
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     : "bg-slate-100 text-slate-500"
                 }`}
               >
-                {isNumericInput
-                  ? `${digitsOnly.length} / 16 Digit`
-                  : `${trimmedInput.length} Karakter`}
+                {`${trimmedInput.length} / 16 Digit`}
               </span>
             </div>
 
@@ -211,42 +197,17 @@ export function CandidateLoginModal({
               <input
                 autoFocus
                 type="text"
-                maxLength={24}
+                maxLength={16}
+                inputMode="numeric"
                 value={nikInput}
                 onChange={(e) => {
-                  setNikInput(e.target.value)
+                  setNikInput(e.target.value.replace(/\D/g, "").slice(0, 16))
                   setErrorMessage(null)
                 }}
-                placeholder="Contoh: 3404071005100005 atau KAB-27-001"
+                placeholder="Masukkan 16 digit NIK"
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-base font-bold tracking-wider text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-50"
               />
             </div>
-
-            {/* LIVE VERIFIED CANDIDATE CARD */}
-            {matchedCandidate && (
-              <div className="flex items-center gap-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 animate-in fade-in duration-200">
-                <CandidateAvatar
-                  name={matchedCandidate.name}
-                  avatar={matchedCandidate.avatar}
-                  photoUrl={matchedCandidate.photoUrl}
-                  className="size-10 shrink-0 text-sm font-bold ring-2 ring-emerald-400"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-emerald-600" />
-                    <p className="text-3xs font-bold uppercase tracking-wider text-emerald-700">
-                      Santri Teridentifikasi
-                    </p>
-                  </div>
-                  <p className="text-sm font-bold text-slate-900 truncate">
-                    {matchedCandidate.name}
-                  </p>
-                  <p className="text-2xs text-slate-500 truncate">
-                    No: {matchedCandidate.number} • {matchedCandidate.school}
-                  </p>
-                </div>
-              </div>
-            )}
 
             {errorMessage && (
               <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">
@@ -257,7 +218,7 @@ export function CandidateLoginModal({
 
             <button
               type="submit"
-              disabled={trimmedInput.length < 4}
+              disabled={trimmedInput.length !== 16}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 active:scale-[0.99] transition disabled:opacity-50"
             >
               <span>Masuk Ruang Ujian CAT</span>
@@ -1008,16 +969,6 @@ export function LoginScreen() {
     focusSlot(Math.min(15, startIdx + pasted.length - 1))
   }
 
-  // Live match candidate identification
-  const matchedCandidate = useMemo(() => {
-    if (cleanNik.length < 4) return null
-    return candidates.find(
-      (c) =>
-        (c.nik && c.nik.replace(/\s+/g, "") === cleanNik) ||
-        c.number.toLowerCase() === cleanNik.toLowerCase(),
-    )
-  }, [candidates, cleanNik])
-
   const googleLoginHandlerRef = useRef(handleGoogleCoachLogin)
   googleLoginHandlerRef.current = handleGoogleCoachLogin
 
@@ -1495,7 +1446,7 @@ export function LoginScreen() {
                                 }}
                                 placeholder="Ketik atau tempel 16 digit NIK"
                                 className={`min-h-12 w-full rounded-xl border px-4 pr-10 font-mono text-base font-bold tracking-[0.08em] outline-none transition-all ${
-                                  Boolean(matchedCandidate) && filledCount === 16
+                                  filledCount === 16
                                     ? "border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:ring-4 focus:ring-emerald-100"
                                     : "border-slate-300 bg-white text-slate-950 focus:border-red-600 focus:ring-4 focus:ring-red-100"
                                 }`}
@@ -1565,7 +1516,6 @@ export function LoginScreen() {
                                     {group.indices.map((slotIdx) => {
                                       const val = nikSlots[slotIdx] || ""
                                       const isCompleteMatch =
-                                        Boolean(matchedCandidate) &&
                                         filledCount === 16
                                       return (
                                         <input
@@ -1619,7 +1569,7 @@ export function LoginScreen() {
                             <div className="h-1.5 sm:h-1 w-full overflow-hidden rounded-full bg-slate-100">
                               <div
                                 className={`h-full rounded-full transition-all duration-200 ${
-                                  matchedCandidate && filledCount === 16
+                                  filledCount === 16
                                     ? "bg-emerald-500"
                                     : filledCount === 16
                                       ? "bg-red-600"
@@ -1638,27 +1588,6 @@ export function LoginScreen() {
                             </div>
                           </div>
                         </div>
-
-                        {matchedCandidate && (
-                          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 animate-page-enter">
-                            <CandidateAvatar
-                              name={matchedCandidate.name}
-                              avatar={matchedCandidate.avatar}
-                              photoUrl={matchedCandidate.photoUrl}
-                              className="size-9 shrink-0 text-xs font-bold"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-bold text-slate-900 truncate">
-                                {matchedCandidate.name}
-                              </p>
-                              <p className="font-mono text-2xs text-emerald-800 truncate">
-                                {matchedCandidate.number} ·{" "}
-                                {matchedCandidate.school}
-                              </p>
-                            </div>
-                            <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-                          </div>
-                        )}
 
                         {nikError && (
                           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
