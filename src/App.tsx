@@ -1,3 +1,5 @@
+import { ReportPngButton } from "./components/ReportPngButton"
+import { canExportNamedReport, reportDate, reportScore, reportExerciseValue } from "./lib/reportPng"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import {
   Activity,
@@ -3514,7 +3516,7 @@ function CandidateProgress() {
     <div className="grid gap-4 sm:gap-5 print:bg-white">
       {/* Wadah Header Perkembangan Saya */}
       <Card className="p-4 sm:p-5 border-slate-200/90 shadow-2xs">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-[0.65rem] font-bold text-red-700 border border-red-200/60 uppercase tracking-wider">
               Rekam Individual
@@ -3526,6 +3528,19 @@ function CandidateProgress() {
               Informasi seleksi pribadi untuk {candidate.name}
             </p>
           </div>
+          <ReportPngButton label="Rapor PNG" report={{
+            title: "Rapor perkembangan santri", subtitle: candidate.name, filename: "rapor-perkembangan",
+            summary: [{label:"Tahap tuntas",value:`${completed}/8`},{label:"Berkas lengkap",value:`${(candidate.documents ?? []).filter(Boolean).length}/6`}],
+            columns: [{label:"Materi",weight:1.25},{label:"Nilai / hasil",weight:1}],
+            rows: [
+              ["CAT PIP",reportScore(latestAttempt?.pipScore ?? candidate.pip)],
+              ["CAT TIU",reportScore(latestAttempt?.tiuScoreScaled ?? candidate.tiu)],
+              ["PBB",reportScore(candidate.pbb)],["Samapta",reportScore(candidate.fitness)],
+              ...["lari","push","sit","back","shuttle"].map((term,i)=>[["Lari 12 menit","Push-up","Sit-up","Back-up","Shuttle run"][i],reportExerciseValue(metricFor(term)?.current)]),
+              ["Kepribadian",reportScore(candidate.personality)],
+            ],
+            note:"Ringkasan pembinaan, bukan keputusan seleksi resmi. Informasi kesehatan dan identitas sensitif tidak disertakan.",
+          }} />
           <Button
             size="sm"
             variant="secondary"
@@ -4164,7 +4179,14 @@ function CandidateResults({
               Hanya hasil ujian Anda yang ditampilkan di halaman ini.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <ReportPngButton label="Riwayat PNG" disabled={!attempts.length} report={{
+              title:"Riwayat CAT saya",subtitle:candidate.name,filename:"riwayat-cat-saya",
+              summary:[{label:"Percobaan",value:String(attempts.length)},{label:"Hasil terakhir",value:latest?reportScore(latest.combinedScore):"Belum dinilai"}],
+              columns:[{label:"Tanggal",weight:1.15},{label:"PIP"},{label:"TIU"},{label:"Gabungan"}],
+              rows:attempts.map(a=>[reportDate(a.finalizedAt),reportScore(a.pipScore),reportScore(a.tiuScoreScaled),reportScore(a.combinedScore)]),
+              note:"Nilai tryout yang tersimpan. Tidak memuat jawaban soal atau hasil pemeriksaan kesehatan.",
+            }} />
             <Button variant="secondary" onClick={() => onNavigate("anamnesis")}>
               <HeartPulse className="size-4 text-red-600" /> Screening Kesehatan
             </Button>
@@ -5583,6 +5605,7 @@ function StagesView({
 }) {
   const {
     candidates,
+    currentUser,
     catTryoutAttempts,
     sessions,
     records,
@@ -5706,6 +5729,16 @@ function StagesView({
             </button>
           </div>
 
+          {canExportNamedReport(currentUser.role) && <ReportPngButton label="Rekap tahap PNG" report={{
+            title:viewMode==="matrix"||activeStage===3||activeStage===4?"Rekap kesiapan 8 tahap":`Rekap ${stage.label}`,
+            subtitle:viewMode==="matrix"||activeStage===3||activeStage===4?`${stageCandidates.length} santri · ringkasan agregat`:`${visibleCandidates.length} santri · sesuai filter`,
+            filename:"rekap-tahap-seleksi",
+            columns:viewMode==="matrix"||activeStage===3||activeStage===4?[{label:"Tahap",weight:2},{label:"Tuntas"},{label:"Belum tuntas"}]:[{label:"Santri",weight:2},{label:"Hasil",weight:1.2},{label:"Status",weight:1}],
+            rows:viewMode==="matrix"||activeStage===3||activeStage===4
+              ?selectionStages.map((item,index)=>{const ready=stageCandidates.filter(c=>c.stageStatuses[index]==="passed").length;return [item.label,String(ready),String(stageCandidates.length-ready)]})
+              :visibleCandidates.map(c=>[c.name,activeStage===5?reportScore(c.pbb):activeStage===6?reportScore(c.fitness):activeStage===1?reportScore(c.pip):activeStage===2?reportScore(c.tiu):activeStage===7?reportScore(c.personality):`${(c.documents??[]).filter(Boolean).length}/6 berkas`,stageLabel(c.stageStatuses[activeStage])??"Belum dinilai"]),
+            note:"Rekap pembinaan sementara. Informasi kesehatan dan antropometri ditampilkan hanya secara agregat.",
+          }} />}
           <Button variant="secondary" onClick={onNavigateSessions}>
             <ClipboardCheck className="size-4 text-red-600" />
             <span>Input Sesi Latihan</span>
@@ -6255,6 +6288,7 @@ function ProgressView({
 }) {
   const {
     candidates,
+    currentUser,
     activeCycle,
     updateCandidate,
     catTryoutAttempts,
@@ -6739,6 +6773,20 @@ function ProgressView({
           </div>
         </div>
 
+        {canExportNamedReport(currentUser.role) && <div className="mt-3">
+          <ReportPngButton label={candidate?"Rapor PNG":"Rekap santri PNG"} report={candidate?{
+            title:"Rapor perkembangan santri",subtitle:candidate.name,filename:"rapor-perkembangan",
+            summary:[{label:"Tahap tuntas",value:`${passedCount}/8`},{label:"Berkas lengkap",value:`${docsValidCount}/6`}],
+            columns:[{label:"Materi",weight:1.4},{label:"Hasil",weight:1}],
+            rows:examScores.map(item=>[item.label,reportScore(item.label==="Samapta"?effectiveCandidateFitness:item.value)]),
+            note:"Ringkasan pembinaan, bukan keputusan seleksi resmi. Data kesehatan tidak disertakan.",
+          }:{
+            title:"Rekap perkembangan santri",subtitle:`${candidates.length} santri aktif`,filename:"rekap-perkembangan",
+            columns:[{label:"Santri",weight:2},{label:"PBB"},{label:"Samapta"},{label:"Tahap"}],
+            rows:candidates.map(c=>[c.name,reportScore(c.pbb),reportScore(c.fitness),`${getProgressStageStatuses(c,catTryoutAttempts,sessions,records).filter(st=>st==="passed").length}/8`]),
+            note:"Nilai yang belum tercatat tidak diganti dengan nol.",
+          }} />
+        </div>}
         {candidate && (
           <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 min-w-0">
             {/* Yang Kiri: Kembali */}
@@ -7009,7 +7057,7 @@ function ProgressView({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 self-start sm:self-auto">
                   {effectiveCandidateFitness !== null && (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-950">
                       <span className="text-3xs font-bold uppercase text-emerald-700">
@@ -7021,6 +7069,13 @@ function ProgressView({
                       <span className="text-3xs text-emerald-600">/ 100</span>
                     </div>
                   )}
+                  {canExportNamedReport(currentUser.role) && <ReportPngButton label="Samapta PNG" report={{
+                    title:"Hasil kesamaptaan & PBB",subtitle:candidate.name,filename:"hasil-samapta-pbb",
+                    summary:[{label:"Nilai Samapta",value:reportScore(effectiveCandidateFitness)},{label:"Nilai PBB",value:reportScore(candidate.pbb)}],
+                    columns:[{label:"Tes",weight:1.5},{label:"Hasil"},{label:"Konversi"}],
+                    rows:defaultPhysicalList.map(m=>[m.label,reportExerciseValue(m.current),reportScore(m.score)]),
+                    note:"Rekap hasil latihan yang tercatat; bukan surat kelulusan.",
+                  }} />}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -7540,6 +7595,15 @@ function RankingView({
         </div>
       </Card>
 
+      {(canExportNamedReport(currentUser.role)||currentUser.role==="candidate")&&<div className="flex flex-wrap items-center gap-2">
+        <ReportPngButton label={currentUser.role==="candidate"?"Peringkat saya PNG":"Rekap peringkat PNG"} disabled={currentUser.role==="candidate"?!ranked.some(r=>r.candidate.id===currentUser.candidateId):!filteredRanked.length} report={{
+          title:currentUser.role==="candidate"?"Peringkat saya":"Rekap peringkat sementara",
+          subtitle:"Simulasi evaluasi pembinaan",filename:"peringkat-sementara",
+          columns:[{label:"Peringkat",weight:.8},{label:"Nama santri",weight:2.4},{label:"Nilai",weight:1}],
+          rows:(currentUser.role==="candidate"?ranked.filter(r=>r.candidate.id===currentUser.candidateId):filteredRanked).map(r=>[String(ranked.findIndex(v=>v.candidate.id===r.candidate.id)+1),r.candidate.name,reportScore(r.score)]),
+          note:"Peringkat sementara dari nilai yang tersedia; bukan keputusan seleksi resmi.",
+        }} />
+      </div>}
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
           <div>

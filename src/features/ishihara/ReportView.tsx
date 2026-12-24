@@ -1,3 +1,5 @@
+import { ReportPngButton } from "../../components/ReportPngButton"
+import { canExportMedicalReport } from "../../lib/reportPng"
 import React, { useState, useMemo } from "react"
 import {
   FileSpreadsheet,
@@ -26,7 +28,7 @@ import type {
 } from "./types"
 
 export default function ReportView() {
-  const { ishiharaResults, ishiharaSessions, candidates, showToast } = useApp()
+  const { ishiharaResults, ishiharaSessions, candidates, showToast, currentUser } = useApp()
 
   const [selectedSessionFilter, setSelectedSessionFilter] =
     useState<string>("all")
@@ -142,7 +144,17 @@ export default function ReportView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {canExportMedicalReport(currentUser.role,false)&&<ReportPngButton disabled={!filteredResults.length} report={{
+            title:"Rekap skrining Ishihara",subtitle:"Ringkasan agregat dari filter aktif",filename:"rekap-ishihara-internal",privateOnly:true,
+            summary:[
+              {label:"Rekaman hasil",value:String(filteredResults.length)},
+              {label:"Tes selesai",value:String(filteredResults.filter(r=>r.completionStatus==="completed").length)},
+              {label:"Memenuhi",value:String(filteredResults.filter(r=>r.selectionDecision==="eligible").length)},
+              {label:"Perlu evaluasi / lainnya",value:String(filteredResults.filter(r=>r.selectionDecision!=="eligible").length)},
+            ],
+            note:"Tidak menampilkan nama, NIK, jawaban butir, atau diagnosis individual. Hasil skrining perlu ditafsirkan oleh petugas kesehatan berwenang.",
+          }} />}
           <Button
             onClick={exportToCsv}
             variant="secondary"

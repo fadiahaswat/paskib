@@ -1,3 +1,5 @@
+import { ReportPngButton } from "../../components/ReportPngButton"
+import { canExportMedicalReport, reportDate, reportScore } from "../../lib/reportPng"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import {
   HeartPulse,
@@ -990,9 +992,16 @@ export default function AnamnesisView({ onNavigate }: AnamnesisViewProps) {
               </p>
             </div>
           </div>
-          <Badge tone="info" className="text-2xs font-bold">
-            {candidateHistory.length} Riwayat Tersimpan
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="info" className="text-2xs font-bold">{candidateHistory.length} Riwayat Tersimpan</Badge>
+            {targetCandidate&&canExportMedicalReport(currentUser.role,targetCandidate.id===currentUser.candidateId)&&<ReportPngButton disabled={!candidateHistory.length} report={{
+              title:"Ringkasan skrining kesehatan",subtitle:`Kode peserta ${targetCandidate.number}`,filename:"skrining-kesehatan-internal",privateOnly:true,
+              summary:[{label:"Riwayat tersimpan",value:String(candidateHistory.length)},{label:"Bulan ini",value:`${monthlyAttemptsCount}/2`}],
+              columns:[{label:"Tanggal",weight:1.4},{label:"Subnilai"},{label:"Status",weight:1.3}],
+              rows:candidateHistory.map(item=>[reportDate(item.timestamp),reportScore(item.score),item.status==="passed"?"Memenuhi":item.status==="failed"?"Perlu tindak lanjut":"Perlu ditinjau"]),
+              note:"Ringkasan internal tanpa jawaban kuesioner, keluhan individual, NIK, nama, atau diagnosis. Bukan pengganti pemeriksaan medis.",
+            }} />}
+          </div>
         </div>
 
         {candidateHistory.length === 0 ? (

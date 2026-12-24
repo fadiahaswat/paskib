@@ -1,3 +1,6 @@
+import { ALL_PBB_ITEMS, calculatePbbSummary } from "../../data/pbbEvaluation"
+import { ReportPngButton } from "../../components/ReportPngButton"
+import { canExportNamedReport, reportDate, reportScore, reportExerciseValue } from "../../lib/reportPng"
 import { useEffect, useMemo, useState } from "react"
 import {
   Activity,
@@ -804,6 +807,7 @@ function Profile({
 
 export default function SimulationCenter() {
   const {
+    currentUser,
     candidates,
     syncCandidateFromSession,
     showToast,
@@ -2521,7 +2525,14 @@ export default function SimulationCenter() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {canExportNamedReport(currentUser.role)&&<ReportPngButton label="Jadwal PNG" disabled={!visibleSessions.length} report={{
+            title:"Jadwal sesi latihan & seleksi",subtitle:`${visibleSessions.length} sesi · ${sessionFilter}`,filename:"jadwal-sesi",
+            columns:[{label:"Tanggal / jam",weight:1.15},{label:"Sesi",weight:1.8},{label:"Lokasi",weight:1.2},{label:"Status",weight:.85}],
+            rows:[...visibleSessions].sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(item=>[`${reportDate(item.date)} · ${item.time||"—"}`,item.title,item.location||"—",item.status==="completed"?"Selesai":item.status==="scheduled"?"Terjadwal":"Berjalan"]),
+            note:"Periksa jadwal terbaru di portal sebelum hadir. Daftar nama peserta tidak disertakan.",
+          }} />}
+
           <button
             type="button"
             onClick={() => setShowCreate((value) => !value)}
@@ -3018,7 +3029,23 @@ export default function SimulationCenter() {
                 Input Hasil &amp; Penilaian
               </h2>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {canExportNamedReport(currentUser.role)&&candidate&&record.savedAt&&(session.type==="pbb"||session.type==="fitness")&&<ReportPngButton label="Hasil PNG" report={{
+                title:session.type==="pbb"?"Hasil sesi PBB":"Hasil sesi kesamaptaan",subtitle:candidate.name,filename:"hasil-sesi-latihan",
+                summary:[{label:"Tanggal",value:reportDate(session.date)},{label:"Sesi",value:session.title}],
+                columns:[{label:"Parameter",weight:1.4},{label:"Hasil",weight:1}],
+                rows:session.type==="pbb"?[
+                  ["Skor PBB tercatat",reportScore(calculatePbbSummary(record.metrics).finalScore)],
+                  ["Butir dinilai",`${calculatePbbSummary(record.metrics).gradedCount}/${calculatePbbSummary(record.metrics).totalItems}`],
+                  ...ALL_PBB_ITEMS.map(item=>{const grade=record.metrics[`pbb_${item.id}`];return [item.name,["A","B","C","D"].includes(grade)?grade:"Belum dinilai"]}),
+                ]:[
+                  ["Jarak tercatat (m)",reportExerciseValue(record.metrics.distance)],
+                  ["Push-up",reportExerciseValue(record.metrics.pushup)],["Sit-up",reportExerciseValue(record.metrics.situp)],
+                  ["Back-up",reportExerciseValue(record.metrics.backup)],["Shuttle run",reportExerciseValue(record.metrics.shuttle)],
+                ],
+                note:"Hasil sesi yang tersimpan. Catatan penilai dan data kesehatan tidak disertakan.",
+              }} />}
+
               {candidate && (
                 <ResultBadge
                   status={
