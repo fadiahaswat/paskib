@@ -974,7 +974,7 @@ export function LoginScreen() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#F7F5F0] text-stone-900 flex flex-col font-sans selection:bg-amber-200 selection:text-amber-950">
+    <div className="relative min-h-screen overflow-hidden bg-[#F5F5F7] text-[#1D1D1F] flex flex-col font-sans selection:bg-amber-200 selection:text-amber-950">
       {/* Institutional red accent */}
       <div className="relative z-10 h-1 w-full bg-red-800" />
 
@@ -991,11 +991,11 @@ export function LoginScreen() {
               className="h-8 sm:h-9 w-auto object-contain drop-shadow-2xs shrink-0"
             />
             <div className="flex items-baseline gap-2.5 min-w-0">
-              <span className="font-display text-sm font-extrabold tracking-tight text-stone-950 sm:text-base truncate">
+              <span className="font-display text-sm font-extrabold tracking-tight text-[#1D1D1F] sm:text-base truncate">
                 BACAPASMUIN!
               </span>
               <span className="hidden text-stone-300 sm:inline">/</span>
-              <span className="hidden text-xs font-medium text-stone-500 sm:inline truncate">
+              <span className="hidden text-xs font-medium text-[#5F5F63] sm:inline truncate">
                 Madrasah Mu&apos;allimin Muhammadiyah Yogyakarta
               </span>
             </div>
@@ -1019,10 +1019,10 @@ export function LoginScreen() {
                 <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.12em] text-red-700">
                   Madrasah Mu’allimin Muhammadiyah Yogyakarta
                 </p>
-                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[0.009em] text-stone-950 sm:text-3xl sm:tracking-[0.005em] lg:text-[2.15rem] lg:tracking-[0.003em] leading-[1.15]">
+                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[0.009em] text-[#1D1D1F] sm:text-3xl sm:tracking-[0.005em] lg:text-[2.15rem] lg:tracking-[0.003em] leading-[1.15]">
                   Portal Pembinaan Paskibraka Mu’allimin
                 </h1>
-                <p className="mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-stone-600">
+                <p className="mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-[#5F5F63]">
                   Lihat jadwal dan progres pembinaan, kerjakan ujian, serta kelola
                   hasil latihan calon Paskibraka MA Mu&apos;allimin.
                 </p>
@@ -1030,26 +1030,26 @@ export function LoginScreen() {
                 {/* Institutional Editorial Metrics Strip */}
                 <div className="mt-5 grid grid-cols-3 divide-x divide-stone-200/90 rounded-xl border border-stone-200/85 bg-white/80 py-2.5 px-1">
                   <div className="px-3">
-                    <p className="text-3xs font-bold uppercase tracking-wider text-stone-400">
+                    <p className="text-3xs font-bold uppercase tracking-wider text-[#5F5F63]">
                       Terdaftar
                     </p>
-                    <p className="mt-0.5 font-display text-sm sm:text-base font-extrabold tabular-nums text-stone-950">
+                    <p className="mt-0.5 font-display text-sm sm:text-base font-extrabold tabular-nums text-[#1D1D1F]">
                       {candidates.length}{" "}
-                      <span className="font-sans text-2xs font-semibold text-stone-500">
+                      <span className="font-sans text-2xs font-semibold text-[#5F5F63]">
                         santri
                       </span>
                     </p>
                   </div>
                   <div className="px-3">
-                    <p className="text-3xs font-bold uppercase tracking-wider text-stone-400">
+                    <p className="text-3xs font-bold uppercase tracking-wider text-[#5F5F63]">
                       Tingkat
                     </p>
-                    <p className="mt-0.5 font-display text-xs sm:text-sm font-bold text-stone-900 truncate">
+                    <p className="mt-0.5 font-display text-xs sm:text-sm font-bold text-[#1D1D1F] truncate">
                       Kab / Kota
                     </p>
                   </div>
                   <div className="px-3">
-                    <p className="text-3xs font-bold uppercase tracking-wider text-stone-400">
+                    <p className="text-3xs font-bold uppercase tracking-wider text-[#5F5F63]">
                       Metode
                     </p>
                     <p className="mt-0.5 font-display text-xs sm:text-sm font-bold text-amber-800 truncate">
@@ -1062,10 +1062,10 @@ export function LoginScreen() {
               {/* 8-Stage Specification Index */}
               <details className="mt-5 sm:mt-6">
                 <summary className="flex cursor-pointer items-center justify-between gap-2 pb-2.5 sm:pb-3">
-                  <span className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.14em] text-stone-500">
+                  <span className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.14em] text-[#5F5F63]">
                     Cakupan 8 Materi Pembinaan &amp; Seleksi
                   </span>
-                  <span className="rounded-md bg-stone-200/70 px-2 py-0.5 font-mono text-3xs font-bold text-stone-600">
+                  <span className="rounded-md bg-stone-200/70 px-2 py-0.5 font-mono text-3xs font-bold text-[#5F5F63]">
                     Acuan BPIP
                   </span>
                 </summary>
@@ -1160,14 +1160,14 @@ export function LoginScreen() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-3xs font-bold text-stone-400">
+                              <span className="font-mono text-3xs font-bold text-[#5F5F63]">
                                 {item.num}
                               </span>
-                              <p className="text-xs font-bold text-stone-900 truncate">
+                              <p className="text-xs font-bold text-[#1D1D1F] truncate">
                                 {item.title}
                               </p>
                             </div>
-                            <p className="mt-0.5 text-2xs leading-snug text-stone-500">
+                            <p className="mt-0.5 text-2xs leading-snug text-[#5F5F63]">
                               {item.desc}
                             </p>
                           </div>
@@ -1196,8 +1196,8 @@ export function LoginScreen() {
                     }}
                     className={`flex min-h-11 items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all sm:text-sm ${
                       loginTab === "candidate"
-                        ? "bg-white text-stone-950 shadow-xs ring-1 ring-stone-200/90"
-                        : "text-stone-500 hover:bg-white/60 hover:text-stone-800"
+                        ? "bg-white text-[#1D1D1F] shadow-xs ring-1 ring-stone-200/90"
+                        : "text-[#5F5F63] hover:bg-white/60 hover:text-stone-800"
                     }`}
                   >
                     <GraduationCap
@@ -1215,8 +1215,8 @@ export function LoginScreen() {
                     }}
                     className={`flex min-h-11 items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-bold transition-all sm:text-sm ${
                       loginTab === "coach"
-                        ? "bg-white text-stone-950 shadow-xs ring-1 ring-stone-200/90"
-                        : "text-stone-500 hover:bg-white/60 hover:text-stone-800"
+                        ? "bg-white text-[#1D1D1F] shadow-xs ring-1 ring-stone-200/90"
+                        : "text-[#5F5F63] hover:bg-white/60 hover:text-stone-800"
                     }`}
                   >
                     <Shield
@@ -1230,10 +1230,10 @@ export function LoginScreen() {
                   {loginTab === "candidate" ? (
                     <div className="space-y-4 sm:space-y-5">
                       <div>
-                        <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-stone-950">
+                        <h2 className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#1D1D1F]">
                           Masuk sebagai santri
                         </h2>
-                        <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                        <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">
                           Masukkan NIK yang terdaftar untuk melihat jadwal, latihan, dan hasil Anda.
                         </p>
                       </div>
@@ -1245,7 +1245,7 @@ export function LoginScreen() {
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <label htmlFor="nik-mobile-input" className="text-sm font-semibold text-slate-700">NIK santri</label>
-                            <span className="text-xs font-medium tabular-nums text-slate-500">{filledCount}/16 digit</span>
+                            <span className="text-xs font-medium tabular-nums text-[#5F5F63]">{filledCount}/16 digit</span>
                           </div>
                           <div className="relative">
                             <input id="nik-mobile-input" type="text" inputMode="numeric" autoComplete="off"
@@ -1256,11 +1256,11 @@ export function LoginScreen() {
                                 setNikError(null)
                                 setNikSlots(Array.from({ length: 16 }, (_, i) => digits[i] || ""))
                               }}
-                              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3.5 pr-12 font-mono text-base text-slate-950 outline-none focus:border-red-600 focus:ring-4 focus:ring-red-100"
+                              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3.5 pr-12 font-mono text-base text-[#1D1D1F] outline-none focus:border-red-600 focus:ring-4 focus:ring-red-100"
                             />
-                            {filledCount > 0 && <button type="button" aria-label="Hapus NIK" className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" onClick={() => { setNikSlots(Array(16).fill("")); setNikError(null) }}><X className="size-4" /></button>}
+                            {filledCount > 0 && <button type="button" aria-label="Hapus NIK" className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-[#5F5F63] hover:bg-slate-100" onClick={() => { setNikSlots(Array(16).fill("")); setNikError(null) }}><X className="size-4" /></button>}
                           </div>
-                          <p id="nik-help" className="text-xs text-slate-600">Gunakan 16 angka tanpa spasi. Anda juga bisa menempelkan NIK.</p>
+                          <p id="nik-help" className="text-xs text-[#5F5F63]">Gunakan 16 angka tanpa spasi. Anda juga bisa menempelkan NIK.</p>
                         </div>
 
                         {nikError && (
@@ -1273,7 +1273,7 @@ export function LoginScreen() {
                         <button
                           type="submit"
                           disabled={filledCount !== 16}
-                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-xs font-bold text-white shadow-sm shadow-red-900/15 transition-all hover:bg-red-700 hover:shadow-md hover:shadow-red-900/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:text-sm"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-xs font-bold text-white shadow-sm shadow-red-900/15 transition-all hover:bg-red-700 hover:shadow-md hover:shadow-red-900/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-[#5F5F63] disabled:shadow-none sm:text-sm"
                         >
                           <span>Masuk sebagai Santri</span>
                           <ArrowRight className="size-4" />
@@ -1283,10 +1283,10 @@ export function LoginScreen() {
                   ) : (
                     <div className="space-y-5">
                       <div>
-                        <h2 className="font-display text-lg font-extrabold tracking-tight text-slate-950">
+                        <h2 className="font-display text-lg font-extrabold tracking-tight text-[#1D1D1F]">
                           Masuk sebagai pelatih atau petugas
                         </h2>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                        <p className="mt-1 text-xs leading-relaxed text-[#6E6E73]">
                           Input skor lapangan (PBB, Samapta, Parade &amp;
                           Wawancara), verifikasi berkas &amp; pemeriksaan medis,
                           kelola sesi ujian, serta pantau klasemen seleksi.
@@ -1320,7 +1320,7 @@ export function LoginScreen() {
                         )}
                       </div>
 
-                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-2xs leading-relaxed text-slate-500">
+                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-2xs leading-relaxed text-[#5F5F63]">
                         <p className="font-bold text-slate-700">
                           Akun yang dapat masuk
                         </p>
@@ -1331,13 +1331,13 @@ export function LoginScreen() {
                     </div>
                   )}
 
-                  <details className="mt-4 rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
+                  <details className="mt-4 rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-[#6E6E73]">
                     <summary className="cursor-pointer font-semibold text-slate-800">Privasi &amp; penggunaan portal</summary>
                     <p className="mt-2">Portal digunakan untuk pembinaan dan seleksi Paskibraka internal. Data identitas, latihan, hasil evaluasi dan skrining kesehatan diproses untuk keperluan tersebut.</p>
                     <p className="mt-2">Gunakan identitas sendiri dan jangan membagikan NIK maupun hasil pribadi. Peserta di bawah umur agar meminta izin orang tua atau wali sebelum menggunakan portal. Sebagian data dapat tersimpan di browser, jadi gunakan perangkat tepercaya dan keluar setelah selesai. Hubungi pelatih/admin untuk permintaan akses, koreksi, penghapusan, atau informasi masa penyimpanan. Panduan ini bersifat informatif.</p>
                   </details>
 
-                  <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
+                  <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between gap-3 text-xs text-[#5F5F63]">
                     <div className="flex items-center gap-3">
                       <img
                         src={logoTontiUrl}
@@ -1358,11 +1358,11 @@ export function LoginScreen() {
                         className="h-9 sm:h-10 w-auto object-contain"
                       />
                       <span className="h-6 w-px bg-slate-200" />
-                      <span className="text-xs font-semibold text-slate-600">
+                      <span className="text-xs font-semibold text-[#5F5F63]">
                         Utusan MA Mu&apos;allimin
                       </span>
                     </div>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-500">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-[#5F5F63]">
                       BPIP-STD
                     </span>
                   </div>
@@ -1374,7 +1374,7 @@ export function LoginScreen() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-200/80 bg-white/85 backdrop-blur-xs py-3.5 text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-slate-200/80 bg-white/85 backdrop-blur-xs py-3.5 text-xs text-[#5F5F63]">
         <div className="mx-auto flex max-w-[84rem] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <p>© 2026–2027 Madrasah Mu&apos;allimin Muhammadiyah Yogyakarta</p>
           <p className="text-2xs text-slate-400">
