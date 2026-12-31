@@ -1010,7 +1010,7 @@ export function LoginScreen() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 flex items-start sm:items-center animate-page-enter">
+      <main className="relative z-10 flex-1 flex items-start sm:items-center">
         <div className="mx-auto w-full max-w-[84rem] px-3.5 py-5 sm:px-6 sm:py-10 lg:px-8">
           <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[1fr_1.02fr] lg:gap-12">
             {/* Left Column: System Overview & Complete 8-Stage Index */}
@@ -1019,10 +1019,10 @@ export function LoginScreen() {
                 <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.12em] text-red-700">
                   Madrasah Mu’allimin Muhammadiyah Yogyakarta
                 </p>
-                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[0.009em] text-[#1D1D1F] sm:text-3xl sm:tracking-[0.005em] lg:text-[2.15rem] lg:tracking-[0.003em] leading-[1.15]">
+                <h1 className="login-reveal mt-2 font-display text-2xl font-extrabold tracking-[0.009em] text-[#1D1D1F] sm:text-3xl sm:tracking-[0.005em] lg:text-[2.15rem] lg:tracking-[0.003em] leading-[1.15]">
                   Portal Pembinaan Paskibraka Mu’allimin
                 </h1>
-                <p className="mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-[#5F5F63]">
+                <p className="login-reveal login-reveal-delayed mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-[#5F5F63]">
                   Lihat jadwal dan progres pembinaan, kerjakan ujian, serta kelola
                   hasil latihan calon Paskibraka MA Mu&apos;allimin.
                 </p>
