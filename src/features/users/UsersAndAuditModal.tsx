@@ -975,11 +975,11 @@ export function LoginScreen() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#F7F5F0] text-stone-900 flex flex-col font-sans selection:bg-amber-200 selection:text-amber-950">
-      {/* Top Ceremonial Crimson-Gold Accent Ribbon */}
-      <div className="relative z-10 h-1 w-full bg-gradient-to-r from-red-900 via-red-600 to-amber-500" />
+      {/* Institutional red accent */}
+      <div className="relative z-10 h-1 w-full bg-red-800" />
 
       {/* Top Institutional Bar */}
-      <header className="relative z-10 border-b border-stone-200/85 surface-glass">
+      <header className="relative z-10 border-b border-stone-200/85 bg-white">
         <div className="mx-auto flex h-14 sm:h-16 max-w-[84rem] items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <img
@@ -1016,11 +1016,11 @@ export function LoginScreen() {
             {/* Left Column: System Overview & Complete 8-Stage Index */}
             <div className="order-2 lg:order-1">
               <div className="border-b border-stone-200/90 pb-5 sm:pb-6">
-                <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.18em] text-red-700">
-                  Sistem Pembinaan &amp; Seleksi Paskibraka
+                <p className="text-3xs sm:text-2xs font-extrabold uppercase tracking-[0.12em] text-red-700">
+                  Madrasah Mu’allimin Muhammadiyah Yogyakarta
                 </p>
-                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.03em] text-stone-950 sm:text-3xl lg:text-[2.15rem] leading-[1.15]">
-                  Portal pembinaan Paskibraka
+                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[0.009em] text-stone-950 sm:text-3xl sm:tracking-[0.005em] lg:text-[2.15rem] lg:tracking-[0.003em] leading-[1.15]">
+                  Portal Pembinaan Paskibraka Mu’allimin
                 </h1>
                 <p className="mt-3 max-w-xl text-xs sm:text-sm leading-relaxed text-stone-600">
                   Lihat jadwal dan progres pembinaan, kerjakan ujian, serta kelola
@@ -1183,12 +1183,13 @@ export function LoginScreen() {
             <div className="order-1 lg:order-2">
               <div className="overflow-hidden rounded-2xl border border-stone-200/95 bg-white shadow-[0_2px_8px_rgba(28,25,23,0.05),0_20px_48px_-14px_rgba(28,25,23,0.12)]">
                 {/* Ceremonial Top Accent Strip */}
-                <div className="h-1 w-full bg-gradient-to-r from-red-700 via-red-600 to-amber-500" />
+                <div className="h-1 w-full bg-red-700" />
 
                 {/* Role Switcher Tabs (48px mobile touch targets) */}
                 <div className="grid grid-cols-2 border-b border-stone-200/80 bg-stone-50/90 p-1.5 gap-1.5">
                   <button
                     type="button"
+                    aria-pressed={loginTab === "candidate"}
                     onClick={() => {
                       setLoginTab("candidate")
                       setNikError(null)
@@ -1207,6 +1208,7 @@ export function LoginScreen() {
 
                   <button
                     type="button"
+                    aria-pressed={loginTab === "coach"}
                     onClick={() => {
                       setLoginTab("coach")
                       setGoogleError(null)
@@ -1332,7 +1334,7 @@ export function LoginScreen() {
                   <details className="mt-4 rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
                     <summary className="cursor-pointer font-semibold text-slate-800">Privasi &amp; penggunaan portal</summary>
                     <p className="mt-2">Portal digunakan untuk pembinaan dan seleksi Paskibraka internal. Data identitas, latihan, hasil evaluasi dan skrining kesehatan diproses untuk keperluan tersebut.</p>
-                    <p className="mt-2">Gunakan identitas sendiri dan jangan membagikan NIK maupun hasil pribadi. Peserta di bawah umur agar meminta izin orang tua atau wali sebelum menggunakan portal. Hubungi pelatih/admin jika data perlu dikoreksi atau ada pertanyaan tentang penggunaannya.</p>
+                    <p className="mt-2">Gunakan identitas sendiri dan jangan membagikan NIK maupun hasil pribadi. Peserta di bawah umur agar meminta izin orang tua atau wali sebelum menggunakan portal. Sebagian data dapat tersimpan di browser, jadi gunakan perangkat tepercaya dan keluar setelah selesai. Hubungi pelatih/admin untuk permintaan akses, koreksi, penghapusan, atau informasi masa penyimpanan. Panduan ini bersifat informatif.</p>
                   </details>
 
                   <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
