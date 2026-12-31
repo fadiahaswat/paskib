@@ -237,7 +237,7 @@ function Brand() {
         <p className="font-display text-sm font-bold tracking-tight text-white leading-none">
           BACAPASMUIN!
         </p>
-        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-amber-400/90 leading-none mt-1">
+        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-[#dfc8a0] leading-none mt-1">
           Seleksi &amp; Pembinaan Paskibraka
         </p>
       </div>
@@ -289,18 +289,16 @@ function Sidebar({
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#1A1514] border-r border-amber-100/10 p-3.5 text-stone-100 transition-transform duration-200 lg:translate-x-0 print:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#293648] border-r border-slate-600 p-3.5 text-stone-100 transition-transform duration-200 lg:translate-x-0 print:hidden ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Subtle ceremonial top crimson-gold hairline */}
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-red-800 via-red-600 to-amber-500" />
 
         <div className="flex items-center justify-between px-2 pt-1.5 pb-3.5 mb-2 border-b border-white/[0.08]">
           <Brand />
           <Button
             variant="ghost"
-            className="!px-1.5 text-stone-300 hover:bg-white/10 hover:text-white lg:hidden"
+            className="!px-1.5 text-slate-200 hover:bg-white/10 hover:text-white lg:hidden"
             onClick={onClose}
             aria-label="Tutup menu"
           >
@@ -312,14 +310,14 @@ function Sidebar({
           className="flex-1 space-y-1 overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Navigasi utama"
         >
-          <p className="px-2.5 pt-2 pb-1 text-xs font-semibold text-stone-400">Ruang kerja</p>
+          <p className="px-2.5 pt-2 pb-1 text-xs font-semibold text-slate-300">Ruang kerja</p>
           {sectionsToRender.map((section) => {
             const Icon = section.icon
             const active = section.items.some((item) => item.id === view)
             return <button key={section.primary} type="button" aria-current={active ? "page" : undefined}
               onClick={() => { onView(section.primary); onClose() }}
-              className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors ${active ? "bg-red-700 text-white" : "text-stone-300 hover:bg-white/10 hover:text-white"}`}>
-              <Icon className={`size-5 shrink-0 ${active ? "text-amber-100" : "text-stone-400"}`} />
+              className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors ${active ? "bg-white/15 text-white ring-1 ring-inset ring-white/10" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
+              <Icon className={`size-5 shrink-0 ${active ? "text-white" : "text-slate-300"}`} />
               <span className="flex-1">{section.title}</span>
               {active && <ChevronRight className="size-4 shrink-0" />}
             </button>
@@ -334,14 +332,14 @@ function Sidebar({
                 onOpenGoogleSync()
                 onClose()
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
             >
               <Cloud className="size-3.5" />
               <span>Sinkronisasi Google Sheet</span>
             </button>
           ) : null}
           {isCandidate ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-red-500/20 bg-red-950/20 p-1.5 pl-2">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-1.5 pl-2">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <CandidateAvatar
                   name={currentCandidate?.name || currentUser.name}
@@ -354,7 +352,7 @@ function Sidebar({
                   <span className="block truncate text-xs font-semibold text-white leading-tight">
                     {currentUser.name}
                   </span>
-                  <span className="block truncate text-3xs text-slate-400 leading-tight mt-0.5">
+                  <span className="block truncate text-3xs text-slate-300 leading-tight mt-0.5">
                     Sesi Mandiri Santri
                   </span>
                 </div>
@@ -365,7 +363,7 @@ function Sidebar({
                   logout()
                   onClose()
                 }}
-                className="flex items-center gap-1 rounded-lg bg-red-500/10 border border-red-500/20 px-2 py-1 text-2xs font-bold text-red-400 hover:bg-red-500/20 transition shrink-0"
+                className="flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-2xs font-bold text-slate-200 hover:bg-white/10 transition shrink-0"
                 title="Keluar dari sesi santri"
               >
                 <LogOut className="size-3" />
@@ -385,7 +383,7 @@ function Sidebar({
                   <span className="block truncate text-xs font-semibold text-white leading-tight">
                     {currentUser.name}
                   </span>
-                  <span className="block truncate text-3xs text-slate-400 leading-tight mt-0.5">
+                  <span className="block truncate text-3xs text-slate-300 leading-tight mt-0.5">
                     {currentUser.title}
                   </span>
                 </div>
@@ -397,7 +395,7 @@ function Sidebar({
                   logout()
                   onClose()
                 }}
-                className="flex items-center gap-1 rounded-lg bg-red-500/10 border border-red-500/20 px-2.5 py-1 text-2xs font-bold text-red-400 hover:bg-red-500/20 transition shrink-0"
+                className="flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-2xs font-bold text-slate-200 hover:bg-white/10 transition shrink-0"
                 title="Keluar Sesi (Logout)"
               >
                 <LogOut className="size-3.5" />
@@ -872,7 +870,7 @@ function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-stone-200/85 surface-glass px-3 sm:px-4 md:px-6 print:hidden">
+      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200 bg-[#f6f8fa] px-3 sm:px-4 md:px-6 print:hidden">
         {/* Sisi Kiri: Menu + Logo Paskib & Judul di Mobile, Periode di Desktop */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -898,7 +896,7 @@ function Header({
               <p className="font-display text-sm font-black tracking-tight text-slate-900 leading-none">
                 BACAPASMUIN!
               </p>
-              <p className="text-3xs font-bold text-red-600 uppercase tracking-wider leading-none mt-0.5 truncate">
+              <p className="text-3xs font-bold text-[#853749] uppercase tracking-wider leading-none mt-0.5 truncate">
                 Paskibraka
               </p>
             </div>
@@ -912,7 +910,7 @@ function Header({
               className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 hover:border-slate-300"
               title="Ubah atau kelola periode seleksi / latihan"
             >
-              <CalendarDays className="size-3.5 text-red-600 shrink-0" />
+              <CalendarDays className="size-3.5 text-[#853749] shrink-0" />
               <span className="font-bold truncate max-w-48 md:max-w-none">
                 {activeCycle?.name || "Periode Seleksi"}
               </span>
@@ -1229,8 +1227,8 @@ function Header({
                 {cloudSyncStatus === "syncing" ||
                 cloudSyncStatus === "pulling" ? (
                   <>
-                    <RotateCw className="size-3.5 animate-spin text-blue-600" />
-                    <span className="text-blue-700">
+                    <RotateCw className="size-3.5 animate-spin text-slate-600" />
+                    <span className="text-slate-700">
                       {cloudSyncStatus === "syncing"
                         ? "Menyimpan..."
                         : "Memuat..."}
@@ -1451,9 +1449,9 @@ function MobileNav({ view, onView }: { view: View; onView: (view: View) => void 
           const active = group.items.some((item) => item.id === view)
           return <button key={group.primary} type="button" onClick={() => onView(group.primary)}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${active ? "bg-red-50 text-red-700" : "text-slate-500 hover:bg-slate-100"}`}>
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${active ? "bg-[#f4e9ec] text-[#803448]" : "text-slate-500 hover:bg-slate-100"}`}>
             <Icon className={`size-5 shrink-0 ${active ? "stroke-[2.4]" : "stroke-[1.8]"}`} />
-            <span className="max-w-full break-words text-[11px] font-semibold leading-tight text-center">{group.title}</span>
+            <span className="max-w-full break-words text-[11px] font-semibold leading-tight text-center">{group.title === "Pengaturan" ? "Setelan" : group.title}</span>
           </button>
         })}
       </div>
@@ -4616,7 +4614,7 @@ function Overview({
           candidate: c,
           category: "dnf",
           statusLabel: "Tes Ulang Lari",
-          statusTone: "bg-rose-50 text-rose-700 border-rose-200",
+          statusTone: "bg-[#f5e9ed] text-[#803448] border-transparent",
           reason: "DNF pada uji lari 12 menit · perlu uji ulang fisik",
         })
       } else if (attendanceWord) {
@@ -4627,10 +4625,10 @@ function Overview({
           statusLabel: `Susulan (${attUpper})`,
           statusTone:
             attendanceWord === "izin"
-              ? "bg-blue-50 text-blue-700 border-blue-200"
+              ? "bg-[#e6eef4] text-[#365470] border-transparent"
               : attendanceWord === "sakit"
-                ? "bg-amber-50 text-amber-700 border-amber-200"
-                : "bg-rose-50 text-rose-700 border-rose-200",
+                ? "bg-[#f3eee3] text-[#745422] border-transparent"
+                : "bg-[#f5e9ed] text-[#803448] border-transparent",
           reason: `Tidak hadir latihan (${attUpper}) · perlu sesi susulan`,
         })
       } else if (noRun) {
@@ -4791,58 +4789,58 @@ function Overview({
   ).values()].sort((a,b) => a.time.localeCompare(b.time))
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-5">
-      <Card className="p-4 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-3 sm:space-y-4">
+      <section className="py-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-500">{activeCycle.name} · {activeCycle.level}</p>
-            <h1 className="mt-1 font-display text-xl font-bold text-slate-950 sm:text-2xl">Halo, {currentUser.name.split(" ")[0]}!</h1>
+            <p className="text-xs font-semibold text-slate-600">{activeCycle.name} · {activeCycle.level}</p>
+            <h1 className="mt-1 font-display text-xl font-bold text-slate-800 sm:text-2xl">Halo, {currentUser.name.split(" ")[0]}!</h1>
             <p className="mt-1 text-sm text-slate-600">Agenda dan tindak lanjut pembinaan hari ini.</p>
           </div>
           <Badge tone="neutral">{totalCount} santri</Badge>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:px-2 sm:[&>button]:px-4 [&>button]:text-xs sm:[&>button]:text-sm">
           {currentUser.role === "medical" ? <>
-            <Button onClick={() => onNavigateView("anamnesis")}><HeartPulse className="size-4" /> Skrining kesehatan</Button>
+            <Button className="overview-action col-span-2" onClick={() => onNavigateView("anamnesis")}><HeartPulse className="size-4" /> Skrining kesehatan</Button>
             <Button variant="secondary" onClick={() => onNavigateView("ishihara")}><Eye className="size-4" /> Tes buta warna</Button>
           </> : <>
-            <Button onClick={() => onNavigateView("sessions")}><ClipboardCheck className="size-4" /> {currentUser.role === "judge" ? "Input penilaian" : "Buka sesi latihan"}</Button>
+            <Button className="overview-action col-span-2" onClick={() => onNavigateView("sessions")}><ClipboardCheck className="size-4" /> {currentUser.role === "judge" ? "Input penilaian" : "Buka sesi latihan"}</Button>
             {currentUser.role !== "judge" && <Button variant="secondary" onClick={onOpenAddCandidate}><Plus className="size-4" /> Tambah santri</Button>}
           </>}
           <Button variant="secondary" onClick={() => onNavigateView("candidates")}><UsersRound className="size-4" /> Daftar santri</Button>
         </div>
-      </Card>
-      <Card className="p-4 sm:p-5">
+      </section>
+      <Card className="overview-panel px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-base font-bold text-slate-950">Agenda hari ini</h2>
+          <h2 className="font-display text-base font-bold text-slate-800">Agenda hari ini</h2>
           <Button size="sm" variant="ghost" onClick={() => onNavigateView("sessions")}>Semua sesi <ChevronRight className="size-4" /></Button>
         </div>
         {todaySchedules.length ? <div className="mt-2 divide-y divide-slate-100">
           {todaySchedules.map((item) => <button key={item.id} type="button" onClick={() => onNavigateView("sessions")} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
             <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-2 tabular-nums text-xs font-bold text-slate-700">{item.time || "—"}</span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900 break-words">{item.title}</span><span className="block text-xs text-slate-500 break-words">{item.location || "Lokasi belum ditentukan"}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-900 break-words">{item.title}</span><span className="block text-xs text-slate-600 break-words">{item.location || "Lokasi belum ditentukan"}</span></span>
             <ChevronRight className="size-4 shrink-0 text-slate-400" />
           </button>)}
-        </div> : <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Tidak ada agenda terjadwal hari ini.</p>}
+        </div> : <p className="mt-1 text-sm text-slate-600">Tidak ada agenda terjadwal hari ini.</p>}
       </Card>
       <section aria-label="Perlu tindak lanjut" className="grid min-w-0 gap-4">
-        <Card className="p-4 sm:p-6 flex flex-col justify-between border border-slate-200 shadow-xs min-w-0">
+        <Card className="overview-panel p-4 sm:p-5 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
               <div className="flex items-start gap-2.5 min-w-0">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#f3eee3] text-[#745422] mt-0.5">
                   <AlertTriangle className="size-4" />
                 </span>
                 <div className="min-w-0">
                   <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 leading-snug">
                     Santri perlu tindak lanjut
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Tes ulang, susulan, atau belum mengikuti sesi latihan
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-800 shrink-0">
+              <span className="rounded-full bg-[#f3eee3] border border-transparent px-2.5 py-0.5 text-xs font-bold text-[#745422] shrink-0">
                 {urgentFollowUpCandidates.length} Santri
               </span>
             </div>
@@ -4855,22 +4853,22 @@ function Overview({
                     <div
                       key={cand.id}
                       onClick={() => onSelectCandidate(cand.id)}
-                      className="flex items-center justify-between gap-3 py-2.5 px-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group"
+                      className="flex items-center justify-between gap-3 py-2 px-0 sm:px-2 sm:hover:bg-slate-100 transition cursor-pointer group"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <CandidateAvatar
                           name={cand.name}
                           avatar={cand.avatar}
                           photoUrl={cand.photoUrl}
-                          className="size-9.5 shrink-0 border border-slate-200 text-xs font-bold"
+                          className="overview-avatar size-9.5 shrink-0 border border-slate-200 text-xs font-bold"
                           rounded="rounded-xl"
                         />
 
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs sm:text-sm font-bold text-slate-900 group-hover:text-red-600 transition">
+                          <p className="break-words text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-[#803448] transition">
                             {cand.name}
                           </p>
-                          <p className="mt-0.5 text-2xs text-slate-500 truncate">
+                          <p className="mt-0.5 text-2xs text-slate-600 sm:text-xs">
                             {reason}
                           </p>
                         </div>
@@ -4878,11 +4876,11 @@ function Overview({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-3xs sm:text-2xs font-bold ${statusTone}`}
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-2xs sm:text-xs font-semibold ${statusTone}`}
                         >
                           {statusLabel}
                         </span>
-                        <ChevronRight className="size-4 text-slate-300 group-hover:text-slate-500 transition shrink-0" />
+                        <ChevronRight className="size-4 text-slate-300 group-hover:text-slate-600 transition shrink-0" />
                       </div>
                     </div>
                   )
@@ -4895,13 +4893,13 @@ function Overview({
             <button
               type="button"
               onClick={() => onNavigateView("sessions")}
-              className="w-full flex items-center justify-between gap-1.5 rounded-xl bg-slate-50/90 hover:bg-amber-50 border border-slate-200/80 hover:border-amber-200/80 px-3 py-2 text-2xs sm:text-xs font-semibold text-slate-700 hover:text-amber-800 transition-all duration-200 group active:scale-[0.99]"
+              className="w-full flex items-center justify-between gap-1.5 rounded-xl bg-slate-50/90 hover:bg-amber-50 border border-slate-200/80 hover:border-amber-200/80 px-3 py-2 text-2xs sm:text-xs font-semibold text-slate-700 hover:text-[#745422] transition-all duration-200 group active:scale-[0.99]"
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 <CalendarDays className="size-3.5 text-slate-400 group-hover:text-amber-600 transition shrink-0" />
                 <span className="font-bold truncate">Jadwal sesi susulan</span>
               </span>
-              <span className="flex items-center gap-0.5 font-bold text-amber-700 group-hover:text-amber-800 shrink-0">
+              <span className="flex items-center gap-0.5 font-bold text-[#745422] group-hover:text-[#745422] shrink-0">
                 <span>Jadwal</span>
                 <ChevronRight className="size-3 group-hover:translate-x-0.5 transition shrink-0" />
               </span>
@@ -8425,7 +8423,7 @@ export default function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-slate-900">
+    <div className="min-h-screen bg-[#edf1f5] text-slate-900">
       <Sidebar
         view={effectiveView}
         onView={handleViewChange}

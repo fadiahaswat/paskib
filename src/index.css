@@ -311,3 +311,26 @@ summary:focus-visible {
     font-size: 16px;
   }
 }
+
+/* Soft surfaces on the staff overview only; preserve shared form and exam styles. */
+.overview-panel {
+  background: #f9fafc;
+  border-color: #dae1e8;
+  box-shadow: none;
+}
+
+.overview-action {
+  background: #803448;
+  box-shadow: none;
+}
+
+.overview-action:hover {
+  background: #69283a;
+  box-shadow: none;
+}
+
+span.overview-avatar {
+  background: #e3e9f0;
+  color: #37465b;
+  box-shadow: none;
+}
