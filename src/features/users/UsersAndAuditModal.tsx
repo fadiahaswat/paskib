@@ -985,6 +985,9 @@ export function LoginScreen() {
             <img
               src={logoUrl}
               alt="BACAPASMUIN!"
+              width={480}
+              height={455}
+              decoding="async"
               className="h-8 sm:h-9 w-auto object-contain drop-shadow-2xs shrink-0"
             />
             <div className="flex items-baseline gap-2.5 min-w-0">
@@ -1331,11 +1334,19 @@ export function LoginScreen() {
                       <img
                         src={logoTontiUrl}
                         alt="Tonti Mu'allimin — Caraka Bhaskara Muda"
+                        width={600}
+                        height={600}
+                        loading="lazy"
+                        decoding="async"
                         className="h-10 sm:h-11 w-auto object-contain"
                       />
                       <img
                         src={logoMualliminUrl}
                         alt="Madrasah Mu'allimin Muhammadiyah Yogyakarta"
+                        width={600}
+                        height={204}
+                        loading="lazy"
+                        decoding="async"
                         className="h-9 sm:h-10 w-auto object-contain"
                       />
                       <span className="h-6 w-px bg-slate-200" />

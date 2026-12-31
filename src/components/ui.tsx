@@ -515,6 +515,10 @@ export function CandidateAvatar({
       <img
         src={resolvedPhoto}
         alt={name ?? avatar ?? "Kandidat"}
+        loading="lazy"
+        decoding="async"
+        width={40}
+        height={40}
         className={`${className} ${rounded} object-cover shrink-0 border border-stone-200/90 shadow-2xs`}
         onError={() => setImgFailed(true)}
       />
@@ -567,6 +571,10 @@ export function UserAvatar({
       <img
         src={avatar}
         alt={name ?? "User"}
+        loading="lazy"
+        decoding="async"
+        width={32}
+        height={32}
         className={`${className} ${rounded} object-cover shrink-0 border border-white/15 shadow-xs`}
         onError={() => setImgFailed(true)}
       />
