@@ -311,3 +311,29 @@ summary:focus-visible {
     font-size: 16px;
   }
 }
+
+/* Pill ends: compensate the area lost to rounding on the text edge
+   (1 − π/4), centre the icon or count on the opposite edge.
+   Browsers without :has or lh keep the original utility spacing. */
+@supports selector(button:has(> svg)) and (height: 1lh) {
+  /* Ishihara status: 12px leading icon. */
+  button.rounded-full.inline-flex.py-1.text-2xs:has(> svg.size-3:first-child) {
+    --cap-radius: calc(.25rem + .5lh);
+    padding-inline-start: calc(var(--cap-radius) - .375rem);
+    padding-inline-end: calc(.625rem + .214602 * var(--cap-radius));
+    gap: .375rem;
+    gap: max(.25rem, .625rem - (1lh - 1cap) / 2);
+  }
+  button.rounded-full.inline-flex.py-1.text-2xs > svg.size-3:first-child {
+    flex-shrink: 0;
+  }
+  /* CAT filters: keep a uniform inset around the nested count pill,
+     including multi-digit counts. */
+  button.rounded-full.inline-flex.py-1.text-xs:has(> span.rounded-full.text-3xs:last-child) {
+    --cap-radius: calc(.25rem + .25rem / 2 + var(--text-3xs--line-height) / 2);
+    padding-inline-start: calc(.75rem + .214602 * var(--cap-radius));
+    padding-inline-end: .25rem;
+    gap: .375rem;
+    gap: max(.25rem, .75rem - (1lh - 1cap) / 2);
+  }
+}
