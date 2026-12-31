@@ -1,3 +1,4 @@
+import { ThemeToggle } from "./components/ThemeToggle"
 import { ReportPngButton } from "./components/ReportPngButton"
 import { canExportNamedReport, reportDate, reportScore, reportExerciseValue } from "./lib/reportPng"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
@@ -708,7 +709,7 @@ function Header({
   // CANDIDATE RESTRICTED HEADER
   if (currentUser.role === "candidate") {
     return (
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-stone-200/85 surface-glass px-2.5 sm:px-4 md:px-6 print:hidden">
+      <header className="theme-dark-region sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 sm:gap-3 border-b border-stone-200/85 surface-glass px-2.5 sm:px-4 md:px-6 print:hidden">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -748,6 +749,7 @@ function Header({
         {/* Sisi Kanan: Bersih, Rapi & Tidak Padat */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Lonceng Notifikasi */}
+          <ThemeToggle />
           <div ref={candNotifRef} className="relative">
             <button
               type="button"
@@ -870,7 +872,7 @@ function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200 bg-[#f6f8fa] px-3 sm:px-4 md:px-6 print:hidden">
+      <header className="theme-dark-region sticky top-0 z-30 flex h-14 sm:h-16 w-full max-w-full min-w-0 items-center justify-between gap-2 border-b border-slate-200 bg-[#f6f8fa] px-3 sm:px-4 md:px-6 print:hidden">
         {/* Sisi Kiri: Menu + Logo Paskib & Judul di Mobile, Periode di Desktop */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -1105,7 +1107,7 @@ function Header({
         {/* Tengah: Search Input di Layar Tablet & Desktop (md ke atas) */}
         <div
           ref={searchBoxRef}
-          className="hidden md:block relative min-w-0 flex-1 max-w-md mx-3"
+          className="hidden xl:block relative min-w-0 flex-1 max-w-md mx-3"
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -1206,11 +1208,12 @@ function Header({
 
         {/* Sisi Kanan: Aksi & Notifikasi */}
         <div className="flex items-center gap-1 shrink-0">
+          <ThemeToggle />
           {/* Tombol Cari Cepat di Mobile */}
           <button
             type="button"
             onClick={() => setMobileSearchOpen(true)}
-            className="flex md:hidden size-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition active:scale-90"
+            className="flex xl:hidden size-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition active:scale-90"
             aria-label="Cari kandidat"
             title="Cari kandidat"
           >
@@ -1352,7 +1355,7 @@ function Header({
           role="dialog"
           aria-modal="true"
           aria-label="Pencarian cepat kandidat"
-          className="fixed inset-0 z-50 flex flex-col bg-slate-950/50 p-3 pt-4 backdrop-blur-xs md:hidden print:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-slate-950/50 p-3 pt-4 backdrop-blur-xs xl:hidden print:hidden"
           onClick={() => {
             setMobileSearchOpen(false)
             setSearchQuery("")
@@ -1442,7 +1445,7 @@ function MobileNav({ view, onView }: { view: View; onView: (view: View) => void 
   const isCandidate = currentUser.role === "candidate"
   const groups = isCandidate ? candidateNavSections : navSections
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/98 px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(15,23,42,.06)] backdrop-blur-xl lg:hidden print:hidden" aria-label="Navigasi mobile">
+    <nav className="theme-dark-region fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/98 px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(15,23,42,.06)] backdrop-blur-xl lg:hidden print:hidden" aria-label="Navigasi mobile">
       <div className={`mx-auto grid max-w-[480px] gap-1 ${isCandidate ? "grid-cols-4" : "grid-cols-5"}`}>
         {groups.map((group) => {
           const Icon = group.icon
@@ -8423,7 +8426,7 @@ export default function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-[#edf1f5] text-slate-900">
+    <div className="theme-workspace min-h-screen bg-[#edf1f5] text-slate-900">
       <Sidebar
         view={effectiveView}
         onView={handleViewChange}
@@ -8440,7 +8443,7 @@ export default function AppShell() {
           }}
           onOpenGoogleSync={() => setShowGoogleSync(true)}
         />
-        <main className="workspace-content mx-auto min-w-0 w-full max-w-[90rem] overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-5 md:px-8 md:pt-8 md:pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
+        <main className={`workspace-content mx-auto ${["cat-bank", "ishihara"].includes(effectiveView) ? "theme-test-surface" : "theme-dark-region"} min-w-0 w-full max-w-[90rem] overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-5 md:px-8 md:pt-8 md:pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8`}>
           <ErrorBoundary
             key={`${effectiveView}-${selectedCandidateId ?? "list"}`}
             onReset={() => setSelectedCandidateId(null)}
