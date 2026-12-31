@@ -312,6 +312,75 @@ summary:focus-visible {
   }
 }
 
+/* Soft surfaces on the staff overview only; preserve shared form and exam styles. */
+.overview-panel {
+  background: #f9fafc;
+  border-color: #dae1e8;
+  box-shadow: none;
+}
+
+.overview-action {
+  background: #803448;
+  box-shadow: none;
+}
+
+.overview-action:hover {
+  background: #69283a;
+  box-shadow: none;
+}
+
+span.overview-avatar {
+  background: #e3e9f0;
+  color: #37465b;
+  box-shadow: none;
+}
+
+/* Opt-in workspace regions retain neutral contrast without recoloring photos,
+   test stimuli, canvas exports, or print output. */
+@media screen {
+  html[data-theme="dark"], html[data-theme="dark"] body {
+    background: #151f2e;
+  }
+  html[data-theme="dark"] .theme-workspace { background: #151f2e; color: #e5eaf1; }
+  html[data-theme="dark"] .theme-dark-region {
+    color: #e5eaf1;
+    --color-slate-50:#1e2939; --color-slate-100:#273447; --color-slate-200:#344459;
+    --color-slate-300:#52647b; --color-slate-400:#9baec6; --color-slate-500:#aabbd0;
+    --color-slate-600:#aebed4; --color-slate-700:#c1cee0; --color-slate-800:#dde5f1;
+    --color-slate-900:#e5eaf1; --color-slate-950:#f0f3f8;
+    --color-stone-50:#243143; --color-stone-100:#29384b; --color-stone-200:#344459;
+    --color-stone-300:#50627a; --color-stone-400:#9baec6; --color-stone-500:#aabbd0;
+    --color-stone-600:#aebed4; --color-stone-700:#c1cee0; --color-stone-800:#dde5f1;
+    --color-stone-900:#e5eaf1; --color-stone-950:#f0f3f8;
+    --color-red-50:#362b3b; --color-red-100:#483344; --color-red-200:#685066;
+
+    --color-amber-50:#37312b; --color-amber-100:#40372d; --color-amber-200:#64533b;
+    --color-amber-700:#e2c18d; --color-amber-800:#f1d4a5; --color-amber-900:#f0d4ac;
+    --color-blue-50:#233649; --color-blue-100:#2c425a; --color-blue-200:#4b6581;
+    --color-blue-700:#aac8ef; --color-blue-800:#bed7f3;
+    --color-emerald-50:#213b37; --color-emerald-200:#3b6059;
+    --color-emerald-700:#a4ddca; --color-emerald-800:#bce1d4;
+  }
+  html[data-theme="dark"] :is(header,nav).theme-dark-region {background:#1e2a3a; border-color:#344459; box-shadow:none;}
+  html[data-theme="dark"] .theme-dark-region :is(.bg-white,.bg-white\/95,.bg-white\/90,.surface-glass,.surface-editorial,.overview-panel) {
+    background: #202c3d; border-color:#344459; box-shadow:none;
+  }
+  html[data-theme="dark"] .theme-dark-region :is(.md\:bg-white,.sm\:bg-white) {background:#202c3d;}
+  html[data-theme="dark"] .theme-dark-region :is(.text-red-600,.text-red-700,.text-red-800) {color:#edb1c1;}
+  html[data-theme="dark"] .theme-dark-region :is(input,textarea,select) { color-scheme:dark; background-color:#1b2636; color:#e5eaf1; border-color:#405268; }
+  html[data-theme="dark"] .theme-dark-region :is(input,textarea)::placeholder {color:#a1b1c6;}
+  html[data-theme="dark"] .theme-dark-region .overview-action {background:#984962;color:white;}
+  html[data-theme="dark"] .theme-dark-region .overview-action:hover {background:#a85670;}
+  html[data-theme="dark"] .theme-dark-region span.overview-avatar {background:#35445a;color:#e0e7f2;}
+  html[data-theme="dark"] .theme-dark-region [class*="bg-[#f3eee3]"] {background:#38342d;color:#ebcf9f;}
+  html[data-theme="dark"] .theme-dark-region [class*="bg-[#f5e9ed]"], html[data-theme="dark"] .theme-dark-region [class*="bg-[#f4e9ec]"] {background:#483340;color:#f1bacb;}
+  html[data-theme="dark"] .theme-dark-region [class*="bg-[#e6eef4]"] {background:#293d52;color:#c0d7f0;}
+  html[data-theme="dark"] .theme-dark-region [class~="text-[#745422]"] {color:#ebcf9f;}
+  html[data-theme="dark"] .theme-dark-region [class~="text-[#853749]"] {color:#e4b0bc;}
+  html[data-theme="dark"] .theme-dark-region [class~="text-[#803448]"] {color:#f1bacb;}
+  html[data-theme="dark"] .theme-test-surface {background:#f5f6f8;color:#1c1917;border-radius:12px;}
+}
+
 /* Pill ends: compensate the area lost to rounding on the text edge
    (1 − π/4), centre the icon or count on the opposite edge.
    Browsers without :has or lh keep the original utility spacing. */
