@@ -73,6 +73,8 @@ try {
   }
   const login = await render("candidate", "candidate-home", ["nik-mobile-input", "Masuk sebagai santri"], false)
   assert(!login.includes("nik-otp-0"))
+  assert(login.includes("Privasi &amp; penggunaan portal"))
+  assert(login.includes("orang tua atau wali"))
   const candidateRoutes = {
     "candidate-home": ["Beranda santri", "Belum ada jadwal baru", "Latihan mandiri hari ini"],
     "candidate-profile": ["Profil saya", "Kelengkapan berkas", "Keluar akun"],
