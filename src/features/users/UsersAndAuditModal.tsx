@@ -1247,7 +1247,7 @@ export function LoginScreen() {
                           </div>
                           <div className="relative">
                             <input id="nik-mobile-input" type="text" inputMode="numeric" autoComplete="off"
-                              aria-describedby="nik-help" aria-invalid={Boolean(nikError)}
+                              aria-describedby={nikError ? "nik-help nik-error" : "nik-help"} aria-invalid={Boolean(nikError)}
                               value={cleanNik} placeholder="Masukkan 16 digit NIK"
                               onChange={(e) => {
                                 const digits = e.target.value.replace(/\D/g, "").slice(0, 16)
@@ -1262,7 +1262,7 @@ export function LoginScreen() {
                         </div>
 
                         {nikError && (
-                          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                          <div id="nik-error" role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                             <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
                             <span>{nikError}</span>
                           </div>
@@ -1328,6 +1328,12 @@ export function LoginScreen() {
                       </div>
                     </div>
                   )}
+
+                  <details className="mt-4 rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
+                    <summary className="cursor-pointer font-semibold text-slate-800">Privasi &amp; penggunaan portal</summary>
+                    <p className="mt-2">Portal digunakan untuk pembinaan dan seleksi Paskibraka internal. Data identitas, latihan, hasil evaluasi dan skrining kesehatan diproses untuk keperluan tersebut.</p>
+                    <p className="mt-2">Gunakan identitas sendiri dan jangan membagikan NIK maupun hasil pribadi. Peserta di bawah umur agar meminta izin orang tua atau wali sebelum menggunakan portal. Hubungi pelatih/admin jika data perlu dikoreksi atau ada pertanyaan tentang penggunaannya.</p>
+                  </details>
 
                   <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
                     <div className="flex items-center gap-3">
